@@ -1,0 +1,224 @@
+{
+  "id": "070-bidirectional-return-path",
+  "order": 70,
+  "module": 10,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Bidirectional Return Path",
+  "summary": "Install symmetric static routes across two routers so both requests and replies flow end-to-end.",
+  "objective": "Configure R1 -> 192.168.2.0/24 via 10.0.12.2 and R2 -> 192.168.1.0/24 via 10.0.12.1.",
+  "steps": [
+    "On R1, add static route `192.168.2.0 255.255.255.0 10.0.12.2`.",
+    "On R2, add return static route `192.168.1.0 255.255.255.0 10.0.12.1`.",
+    "Inspect `show ip route` on both routers and ping PC2 from PC1."
+  ],
+  "hints": [
+    "Symmetric reachability requires static routes on both R1 and R2."
+  ],
+  "commandChips": [
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a static route entry toward a remote subnet.",
+      "example": "R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "show ip route",
+      "syntax": "show ip route",
+      "mode": "Privileged EXEC",
+      "description": "Displays Connected, Local, Static, and OSPF routes in the routing table.",
+      "example": "R1# show ip route"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 155,
+        "y": 100
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 445,
+        "y": 100
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 735,
+        "y": 100
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 735,
+        "y": 265
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 445,
+        "y": 265
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 155,
+        "y": 265
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.2.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "route_exists",
+      "label": "R1 static route to 192.168.2.0/24",
+      "device": "R1",
+      "prefix": "192.168.2.0",
+      "mask": "255.255.255.0",
+      "protocol": "S",
+      "nextHop": "10.0.12.2"
+    },
+    {
+      "id": "c2",
+      "type": "route_exists",
+      "label": "R2 static route to 192.168.1.0/24",
+      "device": "R2",
+      "prefix": "192.168.1.0",
+      "mask": "255.255.255.0",
+      "protocol": "S",
+      "nextHop": "10.0.12.1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 end-to-end",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "R1: `ip route 192.168.2.0 255.255.255.0 10.0.12.2`",
+    "R2: `ip route 192.168.1.0 255.255.255.0 10.0.12.1`"
+  ]
+}

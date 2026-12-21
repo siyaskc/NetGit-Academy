@@ -1,0 +1,208 @@
+{
+  "id": "080-ospf-passive-interfaces",
+  "order": 80,
+  "module": 11,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "OSPF Passive Interfaces",
+  "summary": "Harden OSPF by suppressing Hello packets on end-user LAN ports while keeping subnet advertisements active.",
+  "objective": "Configure `passive-interface Gi0/0` under `router ospf 1` on both R1 and R2.",
+  "steps": [
+    "Click R1, enter `router ospf 1`, and run `passive-interface Gi0/0`.",
+    "Click R2, enter `router ospf 1`, and run `passive-interface Gi0/0`.",
+    "Confirm R1 and R2 still keep their OSPF neighbor on Gi0/1 and PC1 reaches PC2."
+  ],
+  "hints": [
+    "Passive interfaces still advertise their connected network into OSPF, they just stop sending Hello packets toward PCs."
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <ip> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Enables OSPF on matching interfaces and advertises their networks into an area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "show ip ospf neighbor",
+      "syntax": "show ip ospf neighbor",
+      "mode": "Privileged EXEC",
+      "description": "Verifies OSPF neighbor adjacencies and FULL state.",
+      "example": "R1# show ip ospf neighbor"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/0"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "192.168.1.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          },
+          {
+            "network": "192.168.2.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.2.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_passive",
+      "label": "R1 Gi0/0 is OSPF passive",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "ospf_passive",
+      "label": "R2 Gi0/0 is OSPF passive",
+      "device": "R2",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "R1 & R2: `router ospf 1` -> `passive-interface Gi0/0`"
+  ]
+}

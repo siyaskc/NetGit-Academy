@@ -1,0 +1,149 @@
+{
+  "module": 3,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Align Dual Workstations to /27",
+  "summary": "Align PC1 and Laptop1 to share the 10.5.5.0/27 subnet (mask 255.255.255.224) with SRV1.",
+  "objective": "Set PC1 to 10.5.5.10/27 and Laptop1 to 10.5.5.11/27, then confirm both reach SRV1 (10.5.5.30/27).",
+  "steps": [
+    "A /27 subnet has 32 addresses (.0–.31) -> mask 255.255.255.224.",
+    "Configure PC1 (10.5.5.10/27) and Laptop1 (10.5.5.11/27)."
+  ],
+  "hints": [
+    "Check SRV1 mask first: 255.255.255.224 (/27).",
+    "Laptop1 is wired to SW1:Fa0/2."
+  ],
+  "walkthrough": [
+    "PC1: `10.5.5.10` / `255.255.255.224`",
+    "Laptop1: `10.5.5.11` / `255.255.255.224`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 105
+      },
+      {
+        "id": "LAP1",
+        "name": "Laptop1",
+        "type": "laptop",
+        "x": 180,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "LAP1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.5.5.30",
+          "subnetMask": "255.255.255.224",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 configured 10.5.5.10/27",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "10.5.5.10",
+      "mask": "255.255.255.224"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "Laptop1 configured 10.5.5.11/27",
+      "device": "LAP1",
+      "interface": "Eth0",
+      "ip": "10.5.5.11",
+      "mask": "255.255.255.224"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "Laptop1 reaches SRV1",
+      "fromDevice": "LAP1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "020-multi-host-cidr-slash27-align",
+  "order": 20,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO"
+}

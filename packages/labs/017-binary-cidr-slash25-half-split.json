@@ -1,0 +1,107 @@
+{
+  "module": 3,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Binary Subnetting: The /25 Split",
+  "summary": "Divide 192.168.8.0/24 in half using a /25 mask (255.255.255.128) cleanly isolating Host1 and Host2 into separate halves.",
+  "objective": "Configure PC1 (192.168.8.10/25) in the lower half and PC2 (192.168.8.150/25) in the upper half.",
+  "steps": [
+    "Lower /25 ranges .1–.126; Upper /25 ranges .129–.254.",
+    "Set PC1 to 192.168.8.10 / 255.255.255.128 and PC2 to 192.168.8.150 / 255.255.255.128."
+  ],
+  "hints": [
+    "In binary, borrowing 1 host bit adds 128 -> mask 255.255.255.128 (/25).",
+    "With R1 inactive, PC1 and PC2 in opposite /25 subnets should not reach each other at L3."
+  ],
+  "walkthrough": [
+    "PC1: `192.168.8.10` / `255.255.255.128`",
+    "PC2: `192.168.8.150` / `255.255.255.128`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 IP 192.168.8.10/25",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "192.168.8.10",
+      "mask": "255.255.255.128"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC2 IP 192.168.8.150/25",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "192.168.8.150",
+      "mask": "255.255.255.128"
+    },
+    {
+      "id": "c3",
+      "type": "must_not_reach",
+      "label": "Separate /25 halves do not reach without router",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "017-binary-cidr-slash25-half-split",
+  "order": 17,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO"
+}

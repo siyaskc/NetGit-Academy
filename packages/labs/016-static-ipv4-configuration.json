@@ -1,0 +1,115 @@
+{
+  "id": "016-static-ipv4-configuration",
+  "order": 16,
+  "module": 3,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Static IPv4 Configuration",
+  "summary": "Assign static /24 IPv4 addresses across an office client and local application server.",
+  "objective": "Configure PC1 (10.20.1.10/24) and SRV1 (10.20.1.100/24) and verify bidirectional reachability.",
+  "steps": [
+    "Click PC1 -> IP & VLANs tab and configure Eth0 as 10.20.1.10 with mask 255.255.255.0.",
+    "Click SRV1 -> IP & VLANs tab and configure Eth0 as 10.20.1.100 with mask 255.255.255.0.",
+    "Open CLI Terminal on PC1 and run `ping 10.20.1.100`."
+  ],
+  "hints": [
+    "Hosts in 10.20.1.0/24 share the network prefix 10.20.1.x when using 255.255.255.0."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 191,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 709,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {},
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 is 10.20.1.10 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "10.20.1.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "SRV1 is 10.20.1.100 /24",
+      "device": "SRV1",
+      "interface": "Eth0",
+      "ip": "10.20.1.100",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "PC1 -> IP 10.20.1.10 / 255.255.255.0",
+    "SRV1 -> IP 10.20.1.100 / 255.255.255.0"
+  ]
+}

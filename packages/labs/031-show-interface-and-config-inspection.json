@@ -1,0 +1,163 @@
+{
+  "id": "031-show-interface-and-config-inspection",
+  "order": 31,
+  "module": 5,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Show Interface & Config Inspection",
+  "summary": "Audit saved running configuration and interface status tables to locate an unenabled port.",
+  "objective": "Inspect R1 with `show ip interface brief` and `show running-config`, then bring up Gi0/1.",
+  "steps": [
+    "Click R1 -> CLI Terminal tab, enter `enable`, and run `show ip interface brief`.",
+    "Run `show running-config` to verify Gi0/1 already holds 10.10.2.1/24.",
+    "Re-enable Gi0/1 via the Ports tab or `no shutdown`.",
+    "Confirm PC1 reaches SRV1 (10.10.2.50)."
+  ],
+  "hints": [
+    "`administratively down` means `shutdown` is set on the interface."
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Prints every interface IP, physical status, and line protocol state.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "show running-config",
+      "syntax": "show running-config",
+      "mode": "Privileged EXEC",
+      "description": "Displays the active in-memory configuration across all interfaces and protocols.",
+      "example": "R1# show running-config"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.10.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.10.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.2.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R1 Gi0/1 is up/up",
+      "device": "R1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (10.10.2.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `en` -> `show ip int br` -> `conf t` -> `int g0/1` -> `no sh`"
+  ]
+}

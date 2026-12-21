@@ -1,0 +1,124 @@
+{
+  "id": "014-pc-nic-setup",
+  "order": 14,
+  "module": 3,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "PC NIC Setup",
+  "summary": "Wire a workstation NIC to a switchport and assign its IPv4 address using the visual IP & VLANs panel.",
+  "objective": "Connect PC1 Eth0 to SW1 Fa0/1, assign PC1 IP 192.168.10.10/24, and reach SRV1 (192.168.10.50).",
+  "steps": [
+    "Plug a patch cable from PC1 Eth0 to SW1 Fa0/1.",
+    "Click PC1 and open the IP & VLANs tab (or CLI).",
+    "Set IPv4 Address to 192.168.10.10 and Subnet Mask to 255.255.255.0, then click Apply.",
+    "Test connectivity from PC1 terminal with `ping 192.168.10.50` or click Check Lab."
+  ],
+  "hints": [
+    "Both PC1 and SRV1 sit on the 192.168.10.0/24 LAN, so no default gateway is required here.",
+    "Use `ipconfig` in PC1 CLI to confirm your applied NIC settings."
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Click Port A -> Click Port B",
+      "mode": "Topology Canvas",
+      "description": "Plugs a Cat6 patch or rollover console cable between two open hardware sockets.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 186,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 714,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "PC1:Eth0 cabled to SW1:Fa0/1",
+      "fromDevice": "PC1",
+      "fromInterface": "Eth0",
+      "toDevice": "SW1",
+      "toInterface": "Fa0/1"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC1 IP is 192.168.10.10 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "192.168.10.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (192.168.10.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "Cable Tool -> PC1:Eth0 to SW1:Fa0/1 (Patch)",
+    "PC1 -> IP & VLANs tab -> IP 192.168.10.10, Mask 255.255.255.0 -> Apply IP Settings"
+  ]
+}

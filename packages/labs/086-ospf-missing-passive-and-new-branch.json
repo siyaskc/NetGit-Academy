@@ -1,0 +1,207 @@
+{
+  "module": 11,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Add Branch LAN & Harden OSPF Passive-Interface",
+  "summary": "Advertise Branch R2 LAN 172.16.40.0/24 into Area 0 and suppress Hellos toward PC2 via passive-interface.",
+  "objective": "Add network `172.16.40.0 0.0.0.255 area 0` and set `passive-interface Gi0/1` on R2.",
+  "steps": [
+    "On R2 under `router ospf 1`: add `network 172.16.40.0 0.0.0.255 area 0`.",
+    "Enable `passive-interface Gi0/1` so no OSPF Hellos leak to end users."
+  ],
+  "hints": [
+    "Check R2 OSPF config in Routing tab or CLI.",
+    "Confirm R1 learns 172.16.40.0/24."
+  ],
+  "walkthrough": [
+    "R2: `router ospf 1` -> `network 172.16.40.0 0.0.0.255 area 0` -> `passive-interface Gi0/1`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "Branch-PC",
+        "type": "laptop",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.16.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "172.16.40.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.40.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "172.16.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "172.16.10.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/0"
+        ]
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "172.16.40.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_passive",
+      "label": "R2 Gi0/1 set as OSPF passive-interface",
+      "device": "R2",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "route_exists",
+      "label": "R1 learned 172.16.40.0/24 via OSPF",
+      "device": "R1",
+      "prefix": "172.16.40.0",
+      "mask": "255.255.255.0",
+      "protocol": "O"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches Branch-PC via OSPF",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "086-ospf-missing-passive-and-new-branch",
+  "order": 86,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA"
+}

@@ -1,0 +1,149 @@
+{
+  "id": "009-link-lights-and-port-state",
+  "order": 9,
+  "module": 2,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Link Lights & Port State",
+  "summary": "Interpret dark/red hardware LEDs and restore administratively disabled switch and router ports.",
+  "objective": "Bring up R1 Gi0/0 and SW1 Fa0/2 using the Ports tab or CLI until all hardware LEDs glow green.",
+  "steps": [
+    "Notice the red link cables and dark port LEDs between R1, SW1, and SRV1.",
+    "Click R1 -> Ports tab and toggle Gi0/0 to Up.",
+    "Click SW1 -> Ports tab and toggle Fa0/2 (facing SRV1) to Up.",
+    "Verify in Cable Info or CLI that every interface shows up/up and R1 reaches SRV1."
+  ],
+  "hints": [
+    "A link stays down/down unless BOTH ends of the patch cable are Admin Up.",
+    "In CLI, use `no shutdown` inside interface config mode."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Prints every interface IP, physical status, and line protocol state.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 191,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 709,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      }
+    },
+    "SW1": {
+      "interfaces": {
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 1,
+          "adminUp": false
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.1.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.1.1.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 is up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "SW1 Fa0/2 is up/up",
+      "device": "SW1",
+      "interface": "Fa0/2"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "R1 reaches SRV1 (10.1.1.50)",
+      "fromDevice": "R1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1 -> Ports tab -> set Gi0/0 Admin Up",
+    "SW1 -> Ports tab -> set Fa0/2 Admin Up"
+  ]
+}

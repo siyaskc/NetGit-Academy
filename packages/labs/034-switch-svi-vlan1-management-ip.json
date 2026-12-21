@@ -1,0 +1,144 @@
+{
+  "module": 5,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Configure Switch Management SVI (Vlan1)",
+  "summary": "Give L2 Switch SW1 a remote management IP address on Vlan1 and a default gateway pointing to R1.",
+  "objective": "Configure SW1 Vlan1 to 192.168.10.2/24, bring it up, set ip default-gateway 192.168.10.1, and reach SRV1.",
+  "steps": [
+    "Open SW1 CLI -> `enable` -> `configure terminal` -> `interface Vlan1`.",
+    "Assign `ip address 192.168.10.2 255.255.255.0`, `no shutdown`, then `exit` and `ip default-gateway 192.168.10.1`."
+  ],
+  "hints": [
+    "Layer 2 switches manage traffic via logical SVI `Vlan1`.",
+    "Test ping from SW1 to SRV1 (10.50.0.50)."
+  ],
+  "walkthrough": [
+    "SW1: `int Vlan1` -> `ip add 192.168.10.2 255.255.255.0` -> `no sh` -> `exit` -> `ip default-gateway 192.168.10.1`"
+  ],
+  "commandChips": [
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.50.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.50.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.50.0.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "SW1 Vlan1 is 192.168.10.2/24",
+      "device": "SW1",
+      "interface": "Vlan1",
+      "ip": "192.168.10.2",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "SW1 Vlan1 up/up",
+      "device": "SW1",
+      "interface": "Vlan1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "SW1 manages across R1 to SRV1",
+      "fromDevice": "SW1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "034-switch-svi-vlan1-management-ip",
+  "order": 34,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT"
+}

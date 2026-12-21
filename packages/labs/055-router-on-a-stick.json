@@ -1,0 +1,204 @@
+{
+  "id": "055-router-on-a-stick",
+  "order": 55,
+  "module": 8,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 10,
+  "title": "Router-on-a-Stick",
+  "summary": "Route traffic between VLAN 10 and VLAN 20 over a single trunk using 802.1Q router subinterfaces.",
+  "objective": "Enable R1 Gi0/0 and create Gi0/0.10 (192.168.10.1/24, dot1Q 10) and Gi0/0.20 (192.168.20.1/24, dot1Q 20).",
+  "steps": [
+    "Click R1 -> CLI Terminal tab, enter `configure terminal`, and bring up the parent interface: `interface Gi0/0` -> `no shutdown`.",
+    "Create subinterface `interface Gi0/0.10`, set `encapsulation dot1Q 10`, and assign `ip address 192.168.10.1 255.255.255.0`.",
+    "Create subinterface `interface Gi0/0.20`, set `encapsulation dot1Q 20`, and assign `ip address 192.168.20.1 255.255.255.0`.",
+    "Verify PC1 (VLAN 10) can ping PC2 (VLAN 20)."
+  ],
+  "hints": [
+    "SW1 Fa0/24 is already trunking to R1 Gi0/0. Make sure Gi0/0 itself is `no shutdown`."
+  ],
+  "commandChips": [
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Configures 802.1Q VLAN tagging on an inter-switch or router-on-a-stick uplink.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    },
+    {
+      "command": "ip address",
+      "syntax": "ip address <ip> <mask>",
+      "mode": "Interface Config",
+      "description": "Binds an IPv4 address and subnet mask to a routed port or SVI.",
+      "example": "R1(config-if)# ip address 192.168.1.1 255.255.255.0"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "show ip route",
+      "syntax": "show ip route",
+      "mode": "Privileged EXEC",
+      "description": "Displays Connected, Local, Static, and OSPF routes in the routing table.",
+      "example": "R1# show ip route"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 174,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 174,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 726,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        },
+        {
+          "id": 20,
+          "name": "SALES"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        },
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 20,
+          "adminUp": true
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 parent link up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "R1 Gi0/0.10 is 192.168.10.1 /24",
+      "device": "R1",
+      "interface": "Gi0/0.10",
+      "ip": "192.168.10.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "ip_matches",
+      "label": "R1 Gi0/0.20 is 192.168.20.1 /24",
+      "device": "R1",
+      "interface": "Gi0/0.20",
+      "ip": "192.168.20.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "PC1 (VLAN 10) routes to PC2 (VLAN 20)",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "R1: `int g0/0` -> `no sh`",
+    "R1: `int g0/0.10` -> `encapsulation dot1Q 10` -> `ip add 192.168.10.1 255.255.255.0`",
+    "R1: `int g0/0.20` -> `encapsulation dot1Q 20` -> `ip add 192.168.20.1 255.255.255.0`"
+  ]
+}

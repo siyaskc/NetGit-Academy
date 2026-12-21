@@ -1,0 +1,311 @@
+{
+  "module": 18,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 12,
+  "title": "Hard Drill 8: Multi-Area OSPF + FW Zone Outage",
+  "summary": "High-severity Red/Blue fault drill injecting randomized security, routing, and L2 outages across an enterprise topology.",
+  "objective": "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+  "steps": [
+    "Launch Live Simulation (`Send PDU`) from PC1 -> SRV1 to identify the exact drop layer and reason.",
+    "Inspect device interfaces, VLANs, routes, SSH/VTY, and Firewall ACLs; repair without breaking valid protections."
+  ],
+  "hints": [
+    "Reset generates a fresh randomized failure combination.",
+    "Check every check card via `Check Task` as you isolate each fault."
+  ],
+  "walkthrough": [
+    "Use `show ip interface brief`, `show ip route`, `show access-lists`, and `Firewall` / `Routing` tabs to locate injected faults."
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "transport input ssh",
+      "syntax": "transport input ssh",
+      "mode": "Line VTY Config",
+      "description": "Enforces encrypted SSHv2 remote management and rejects plaintext Telnet.",
+      "example": "R1(config-line)# transport input ssh"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 115,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "Branch-R1",
+        "type": "router",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "ABR-R2",
+        "type": "router",
+        "x": 455,
+        "y": 185
+      },
+      {
+        "id": "FW1",
+        "name": "Perimeter-FW",
+        "type": "firewall",
+        "x": 630,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "Core-App",
+        "type": "server",
+        "x": 790,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "FW1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.10.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.20.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.2.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.10.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.10.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.10.1.0",
+            "wildcard": "0.0.0.255",
+            "area": 10
+          },
+          {
+            "network": "10.0.10.0",
+            "wildcard": "0.0.0.3",
+            "area": 10
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.10.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.20.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.10.0",
+            "wildcard": "0.0.0.3",
+            "area": 10
+          },
+          {
+            "network": "10.0.20.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "FW1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.20.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true,
+          "aclIn": "10"
+        },
+        "Gi0/1": {
+          "ipAddress": "10.20.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.20.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          },
+          {
+            "network": "10.20.2.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/1"
+        ]
+      },
+      "acls": {
+        "10": {
+          "id": "10",
+          "type": "standard",
+          "rules": [
+            {
+              "action": "permit",
+              "source": "any"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "hd8-multi",
+      "title": "ABR Area Partition + FW Ingress Block",
+      "difficulty": "SECURITY",
+      "symptom": "PC1 traffic never reaches Core-App across ABR-R2 and Perimeter-FW.",
+      "rootCause": "ABR-R2 10.0.20.0 was shifted to Area 99 and Perimeter-FW ACL 10 received a deny rule for 10.10.1.10.",
+      "fixHint": "Fix R2 10.0.20.0/30 back to Area 0 and clear deny 10.10.1.10 on FW1 ACL 10.",
+      "mutations": [
+        {
+          "type": "set_ospf_area",
+          "device": "R2",
+          "network": "10.0.20.0",
+          "area": 99
+        },
+        {
+          "type": "add_acl_rule",
+          "device": "FW1",
+          "aclId": "10",
+          "action": "deny",
+          "source": "10.10.1.10",
+          "wildcard": "0.0.0.0",
+          "prepend": true
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "Perimeter-FW forms OSPF neighbor with ABR-R2",
+      "device": "FW1",
+      "neighborDevice": "R2"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches Core-App through ABR + FW",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "149-hard-drill-8-multi-area-and-fw-zone-outage",
+  "order": 149,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY"
+}

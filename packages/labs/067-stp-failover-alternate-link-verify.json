@@ -1,0 +1,159 @@
+{
+  "module": 9,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Restore Redundant Backup Link for STP Failover",
+  "summary": "Primary uplink SW1:Fa0/24 went down; bring up the redundant SW1:Fa0/3 <-> SW2:Fa0/3 link so hosts converge.",
+  "objective": "Connect/enable the backup inter-switch path on Fa0/3 and confirm PC1 reaches PC2.",
+  "steps": [
+    "Inspect SW1:Fa0/3 LED — it is administratively down.",
+    "Enable SW1:Fa0/3 (`no shutdown`) so STP reconverges traffic across the redundant link."
+  ],
+  "hints": [
+    "Check `show ip interface brief` on SW1.",
+    "Redundant L2 topologies automatically restore connectivity when alternate ports come up."
+  ],
+  "walkthrough": [
+    "SW1: `int fa0/3` -> `no shutdown`"
+  ],
+  "commandChips": [
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 145,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 355,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/3"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.9.9.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.9.9.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "interfaces": {
+        "Fa0/24": {
+          "adminUp": false
+        },
+        "Fa0/3": {
+          "adminUp": false
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "SW1 Fa0/3 backup link is up/up",
+      "device": "SW1",
+      "interface": "Fa0/3"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 across converged STP path",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "067-stp-failover-alternate-link-verify",
+  "order": 67,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA"
+}

@@ -1,0 +1,163 @@
+{
+  "id": "013-switch-port-basics",
+  "order": 13,
+  "module": 2,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Switch Port Basics",
+  "summary": "Cable two client workstations into access ports on SW1 and verify Layer 2 reachability to SRV1.",
+  "objective": "Connect PC1 to SW1 Fa0/1 and Laptop1 to SW1 Fa0/2, configure 192.168.20.10/24 and 192.168.20.20/24, and reach SRV1.",
+  "steps": [
+    "Wire PC1 Eth0 -> SW1 Fa0/1 and Laptop1 Eth0 -> SW1 Fa0/2.",
+    "Select PC1 -> IP & VLANs tab -> assign 192.168.20.10 / 255.255.255.0.",
+    "Select Laptop1 -> IP & VLANs tab -> assign 192.168.20.20 / 255.255.255.0.",
+    "Verify SW1 port LEDs glow green on Fa0/1, Fa0/2, and Fa0/3, then run Check Lab."
+  ],
+  "hints": [
+    "Check Cable Info on SW1 to make sure PC1 and Laptop1 landed on Fa0/1 and Fa0/2.",
+    "SRV1 is pre-configured at 192.168.20.100/24."
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Click Port A -> Click Port B",
+      "mode": "Topology Canvas",
+      "description": "Plugs a Cat6 patch or rollover console cable between two open hardware sockets.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 174,
+        "y": 105
+      },
+      {
+        "id": "PC2",
+        "name": "Laptop1",
+        "type": "laptop",
+        "x": 174,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 456,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 726,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "PC1 connected to SW1:Fa0/1",
+      "fromDevice": "PC1",
+      "fromInterface": "Eth0",
+      "toDevice": "SW1",
+      "toInterface": "Fa0/1"
+    },
+    {
+      "id": "c2",
+      "type": "link_exists",
+      "label": "Laptop1 connected to SW1:Fa0/2",
+      "fromDevice": "PC2",
+      "fromInterface": "Eth0",
+      "toDevice": "SW1",
+      "toInterface": "Fa0/2"
+    },
+    {
+      "id": "c3",
+      "type": "ip_matches",
+      "label": "PC1 IP is 192.168.20.10 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "192.168.20.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c4",
+      "type": "ip_matches",
+      "label": "Laptop1 IP is 192.168.20.20 /24",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "192.168.20.20",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c5",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c6",
+      "type": "must_reach",
+      "label": "Laptop1 reaches SRV1",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "Cable Tool -> PC1:Eth0 to SW1:Fa0/1 and Laptop1:Eth0 to SW1:Fa0/2",
+    "PC1 -> IP 192.168.20.10 / 255.255.255.0; Laptop1 -> IP 192.168.20.20 / 255.255.255.0"
+  ]
+}

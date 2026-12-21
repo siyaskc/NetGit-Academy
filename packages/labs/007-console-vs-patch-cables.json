@@ -1,0 +1,118 @@
+{
+  "id": "007-console-vs-patch-cables",
+  "order": 7,
+  "module": 2,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 4,
+  "title": "Console vs Patch Cables",
+  "summary": "Differentiate out-of-band console ports from Ethernet data ports by cabling both correctly.",
+  "objective": "Connect a console cable from PC1 RS232 to R1 Con0, and a Cat6 patch cable from PC1 Eth0 to R1 Gi0/0.",
+  "steps": [
+    "Click Plug Cable in the topology toolbar (or drag directly from a port socket).",
+    "Click PC1 RS232 (serial port) and plug it into R1 Con0 (light-blue console jack).",
+    "Click PC1 Eth0 and plug a patch cable into R1 Gi0/0.",
+    "Open R1 -> Ports tab and toggle Gi0/0 Admin Up so the Ethernet link LED turns green."
+  ],
+  "hints": [
+    "Console ports (RS232 <-> Con0) carry serial terminal management traffic, not IP packets.",
+    "Ethernet interfaces (Eth0 <-> Gi0/0) stay dark until both endpoints are plugged in and Admin Up."
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Click Port A -> Click Port B",
+      "mode": "Topology Canvas",
+      "description": "Plugs a Cat6 patch or rollover console cable between two open hardware sockets.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 236,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 664,
+        "y": 185
+      }
+    ],
+    "links": []
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Console cable connects PC1:RS232 to R1:Con0",
+      "fromDevice": "PC1",
+      "fromInterface": "RS232",
+      "toDevice": "R1",
+      "toInterface": "Con0",
+      "cableType": "console"
+    },
+    {
+      "id": "c2",
+      "type": "link_exists",
+      "label": "Patch cable connects PC1:Eth0 to R1:Gi0/0",
+      "fromDevice": "PC1",
+      "fromInterface": "Eth0",
+      "toDevice": "R1",
+      "toInterface": "Gi0/0",
+      "cableType": "patch"
+    },
+    {
+      "id": "c3",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 link LED is up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    }
+  ],
+  "walkthrough": [
+    "Cable Tool -> PC1:RS232 to R1:Con0 (Console cable)",
+    "Cable Tool -> PC1:Eth0 to R1:Gi0/0 (Patch cable)",
+    "R1 -> Ports tab -> toggle Gi0/0 to Admin Up (CLI: `int g0/0` -> `no sh`)"
+  ]
+}

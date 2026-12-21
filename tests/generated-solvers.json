@@ -1,0 +1,2485 @@
+{
+  "001-two-hosts-point-to-point-link": [
+    {
+      "op": "connect",
+      "from": [
+        "PC1",
+        "Eth0"
+      ],
+      "to": [
+        "PC2",
+        "Eth0"
+      ],
+      "cable": "crossover"
+    }
+  ],
+  "002-home-pan-wireless-association": [
+    {
+      "op": "connect",
+      "from": [
+        "LAP1",
+        "Wlan0"
+      ],
+      "to": [
+        "AP1",
+        "Wlan0"
+      ],
+      "cable": "wireless"
+    },
+    {
+      "op": "pc",
+      "dev": "LAP1",
+      "ip": "192.168.0.15",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "003-office-lan-star-topology": [
+    {
+      "op": "connect",
+      "from": [
+        "PC2",
+        "Eth0"
+      ],
+      "to": [
+        "SW1",
+        "Fa0/2"
+      ]
+    },
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.5.20",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "004-campus-man-fiber-uplink": [
+    {
+      "op": "connect",
+      "from": [
+        "SW1",
+        "Fa0/24"
+      ],
+      "to": [
+        "SW2",
+        "Fa0/24"
+      ],
+      "cable": "fiber"
+    }
+  ],
+  "005-branch-to-hq-wan-router-link": [
+    {
+      "op": "adminUp",
+      "dev": "R1",
+      "iface": "Gi0/1",
+      "up": true
+    }
+  ],
+  "006-device-roles-switch-vs-router-discovery": [
+    {
+      "op": "hostname",
+      "dev": "SW1",
+      "name": "ACCESS-SW"
+    },
+    {
+      "op": "hostname",
+      "dev": "R1",
+      "name": "EDGE-RTR"
+    }
+  ],
+  "007-console-vs-patch-cables": [
+    {
+      "op": "connect",
+      "from": [
+        "PC1",
+        "RS232"
+      ],
+      "to": [
+        "R1",
+        "Con0"
+      ],
+      "cable": "console"
+    },
+    {
+      "op": "connect",
+      "from": [
+        "PC1",
+        "Eth0"
+      ],
+      "to": [
+        "R1",
+        "Gi0/0"
+      ],
+      "cable": "patch"
+    },
+    {
+      "op": "adminUp",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "008-rj45-ports-and-interfaces": [
+    {
+      "op": "connect",
+      "from": [
+        "SW1",
+        "Fa0/24"
+      ],
+      "to": [
+        "R1",
+        "Gi0/0"
+      ],
+      "cable": "patch"
+    },
+    {
+      "op": "adminUp",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "009-link-lights-and-port-state": [
+    {
+      "op": "adminUp",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "up": true
+    },
+    {
+      "op": "adminUp",
+      "dev": "SW1",
+      "iface": "Fa0/2",
+      "up": true
+    }
+  ],
+  "010-crossover-uplink-between-switches": [
+    {
+      "op": "connect",
+      "from": [
+        "SW1",
+        "Fa0/24"
+      ],
+      "to": [
+        "SW2",
+        "Fa0/24"
+      ],
+      "cable": "crossover"
+    }
+  ],
+  "011-fiber-sfp-l3-core-uplink": [
+    {
+      "op": "connect",
+      "from": [
+        "SW1",
+        "Fa0/24"
+      ],
+      "to": [
+        "L3SW1",
+        "Gi0/24"
+      ],
+      "cable": "fiber"
+    },
+    {
+      "op": "adminUp",
+      "dev": "L3SW1",
+      "iface": "Gi0/24",
+      "up": true
+    }
+  ],
+  "012-wireless-laptop-ap-bridge-to-switch": [
+    {
+      "op": "connect",
+      "from": [
+        "LAP1",
+        "Wlan0"
+      ],
+      "to": [
+        "AP1",
+        "Wlan0"
+      ],
+      "cable": "wireless"
+    },
+    {
+      "op": "connect",
+      "from": [
+        "AP1",
+        "Gi0/0"
+      ],
+      "to": [
+        "SW1",
+        "Fa0/2"
+      ],
+      "cable": "patch"
+    }
+  ],
+  "013-switch-port-basics": [
+    {
+      "op": "connect",
+      "from": [
+        "PC1",
+        "Eth0"
+      ],
+      "to": [
+        "SW1",
+        "Fa0/1"
+      ]
+    },
+    {
+      "op": "connect",
+      "from": [
+        "PC2",
+        "Eth0"
+      ],
+      "to": [
+        "SW1",
+        "Fa0/2"
+      ]
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.20.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.20.20",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "014-pc-nic-setup": [
+    {
+      "op": "connect",
+      "from": [
+        "PC1",
+        "Eth0"
+      ],
+      "to": [
+        "SW1",
+        "Fa0/1"
+      ]
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.10.10",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "015-rfc1918-private-addressing-fix": [
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.15.20",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "016-static-ipv4-configuration": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "10.20.1.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "op": "pc",
+      "dev": "SRV1",
+      "ip": "10.20.1.100",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "017-binary-cidr-slash25-half-split": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.8.10",
+      "mask": "255.255.255.128"
+    },
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.8.150",
+      "mask": "255.255.255.128"
+    }
+  ],
+  "018-binary-cidr-slash26-quarter-split": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "172.20.4.140",
+      "mask": "255.255.255.192"
+    }
+  ],
+  "019-host-vs-broadcast-address-fix": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.99.30",
+      "mask": "255.255.255.192"
+    }
+  ],
+  "020-multi-host-cidr-slash27-align": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "10.5.5.10",
+      "mask": "255.255.255.224"
+    },
+    {
+      "op": "pc",
+      "dev": "LAP1",
+      "ip": "10.5.5.11",
+      "mask": "255.255.255.224"
+    }
+  ],
+  "021-subnet-masks-and-boundaries": [
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.4.25",
+      "mask": "255.255.255.192"
+    }
+  ],
+  "022-default-gateway-routing": [
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "ip": "192.168.10.1",
+      "mask": "255.255.255.0",
+      "up": true
+    },
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/1",
+      "ip": "192.168.20.1",
+      "mask": "255.255.255.0",
+      "up": true
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.10.10",
+      "mask": "255.255.255.0",
+      "gw": "192.168.10.1"
+    },
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "192.168.20.20",
+      "mask": "255.255.255.0",
+      "gw": "192.168.20.1"
+    }
+  ],
+  "023-ping-and-traceroute-diagnostics": [
+    {
+      "op": "adminUp",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "024-subnet-mismatch-fix": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.50.20",
+      "mask": "255.255.255.0",
+      "gw": "192.168.50.1"
+    }
+  ],
+  "025-slash27-split-across-router": [
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "ip": "172.16.10.1",
+      "mask": "255.255.255.224",
+      "up": true
+    },
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/1",
+      "ip": "172.16.10.33",
+      "mask": "255.255.255.224",
+      "up": true
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "172.16.10.10",
+      "mask": "255.255.255.224",
+      "gw": "172.16.10.1"
+    },
+    {
+      "op": "pc",
+      "dev": "SRV1",
+      "ip": "172.16.10.50",
+      "mask": "255.255.255.224",
+      "gw": "172.16.10.33"
+    }
+  ],
+  "026-wrong-default-gateway-recovery": [
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "ip": "10.40.1.1",
+      "mask": "255.255.255.0",
+      "up": true
+    },
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/1",
+      "ip": "10.40.2.1",
+      "mask": "255.255.255.0",
+      "up": true
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "10.40.1.25",
+      "mask": "255.255.255.0",
+      "gw": "10.40.1.1"
+    },
+    {
+      "op": "pc",
+      "dev": "SRV1",
+      "ip": "10.40.2.50",
+      "mask": "255.255.255.0",
+      "gw": "10.40.2.1"
+    }
+  ],
+  "027-slash28-server-dmz-gateway": [
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/0",
+      "ip": "192.168.70.1",
+      "mask": "255.255.255.0",
+      "up": true
+    },
+    {
+      "op": "ip",
+      "dev": "R1",
+      "iface": "Gi0/1",
+      "ip": "192.168.71.17",
+      "mask": "255.255.255.240",
+      "up": true
+    },
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "192.168.70.15",
+      "mask": "255.255.255.0",
+      "gw": "192.168.70.1"
+    },
+    {
+      "op": "pc",
+      "dev": "SRV1",
+      "ip": "192.168.71.25",
+      "mask": "255.255.255.240",
+      "gw": "192.168.71.17"
+    }
+  ],
+  "028-arp-and-gateway-transit-triage": [
+    {
+      "op": "ip",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "ip": "10.0.12.2",
+      "mask": "255.255.255.252",
+      "up": true
+    },
+    {
+      "op": "pc",
+      "dev": "SRV1",
+      "ip": "10.99.2.50",
+      "mask": "255.255.255.0",
+      "gw": "10.99.2.1"
+    }
+  ],
+  "029-hostname-and-privileged-mode": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "hostname CORE-R1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "hostname ACC-SW1",
+        "end"
+      ]
+    }
+  ],
+  "030-interface-up-down-control": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip add 172.16.1.1 255.255.255.0",
+        "no sh",
+        "int g0/1",
+        "ip add 172.16.2.1 255.255.255.0",
+        "no sh",
+        "end"
+      ]
+    }
+  ],
+  "031-show-interface-and-config-inspection": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/1",
+        "no sh",
+        "end"
+      ]
+    }
+  ],
+  "032-saving-startup-configuration": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip add 192.168.1.1 255.255.255.0",
+        "no sh",
+        "end",
+        "write memory"
+      ]
+    }
+  ],
+  "033-basic-topology-documentation": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "description Uplink to SW1",
+        "end",
+        "write memory"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/2",
+        "description Server SRV1",
+        "end"
+      ]
+    }
+  ],
+  "034-switch-svi-vlan1-management-ip": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int vlan 1",
+        "ip add 192.168.10.2 255.255.255.0",
+        "no sh",
+        "exit",
+        "ip default-gateway 192.168.10.1",
+        "end"
+      ]
+    }
+  ],
+  "035-router-loopback-and-circuit-description": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int lo0",
+        "ip add 1.1.1.1 255.255.255.255",
+        "int g0/0",
+        "description WAN Uplink",
+        "end",
+        "wr mem"
+      ]
+    }
+  ],
+  "036-dual-router-fleet-bringup-and-save": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "hostname RTR-A",
+        "int g0/0",
+        "no sh",
+        "end",
+        "wr mem"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "hostname RTR-B",
+        "int g0/0",
+        "no sh",
+        "end",
+        "wr mem"
+      ]
+    }
+  ],
+  "037-dhcp-server-pool-setup": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 192.168.30.1 192.168.30.9",
+        "ip dhcp pool LAN",
+        "network 192.168.30.0 255.255.255.0",
+        "default-router 192.168.30.1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "038-dhcp-excluded-address-reservation": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 192.168.40.1 192.168.40.20",
+        "ip dhcp pool OFFICE",
+        "network 192.168.40.0 255.255.255.0",
+        "default-router 192.168.40.1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "039-dhcp-gateway-and-dns-options": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 10.60.0.1 10.60.0.10",
+        "ip dhcp pool OFFICE",
+        "network 10.60.0.0 255.255.255.0",
+        "default-router 10.60.0.1",
+        "dns-server 8.8.8.8",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "040-dhcp-multi-client-office-leasing": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 172.16.50.1 172.16.50.15",
+        "ip dhcp pool OFFICE",
+        "network 172.16.50.0 255.255.255.0",
+        "default-router 172.16.50.1",
+        "dns-server 1.1.1.1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "LAP1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "041-dhcp-slash25-pool-subnet": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 192.168.77.129 192.168.77.140",
+        "ip dhcp pool OFFICE",
+        "network 192.168.77.128 255.255.255.128",
+        "default-router 192.168.77.129",
+        "dns-server 192.168.77.130",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "042-dhcp-misconfigured-mask-repair": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp pool OFFICE",
+        "network 10.22.10.0 255.255.255.0",
+        "default-router 10.22.10.1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "043-dhcp-slash26-branch-pool": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 192.168.88.65 192.168.88.70",
+        "ip dhcp pool OFFICE",
+        "network 192.168.88.64 255.255.255.192",
+        "default-router 192.168.88.65",
+        "dns-server 9.9.9.9",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "044-dhcp-routed-server-reachability": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip dhcp excluded-address 10.75.1.1 10.75.1.19",
+        "ip dhcp pool OFFICE",
+        "network 10.75.1.0 255.255.255.0",
+        "default-router 10.75.1.1",
+        "dns-server 10.88.0.10",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "PC1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "LAP1",
+      "cmds": [
+        "ip dhcp"
+      ]
+    }
+  ],
+  "045-two-pcs-on-a-switch": [
+    {
+      "op": "pc",
+      "dev": "PC1",
+      "ip": "10.1.1.11",
+      "mask": "255.255.255.0"
+    },
+    {
+      "op": "pc",
+      "dev": "PC2",
+      "ip": "10.1.1.12",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "046-creating-named-vlans": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 10",
+        "name ENG",
+        "vlan 20",
+        "name SALES",
+        "end"
+      ]
+    }
+  ],
+  "047-assigning-access-ports": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 10",
+        "name ENG",
+        "vlan 20",
+        "name SALES",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "int fa0/3",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "int fa0/2",
+        "switchport mode access",
+        "switchport access vlan 20",
+        "int fa0/4",
+        "switchport mode access",
+        "switchport access vlan 20",
+        "end"
+      ]
+    }
+  ],
+  "048-isolating-departments": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 10",
+        "name STAFF",
+        "vlan 20",
+        "name GUEST",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "int fa0/3",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "int fa0/2",
+        "switchport mode access",
+        "switchport access vlan 20",
+        "int fa0/4",
+        "switchport mode access",
+        "switchport access vlan 20",
+        "end"
+      ]
+    }
+  ],
+  "049-vlan-port-audit-and-fix": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "end"
+      ]
+    }
+  ],
+  "050-dedicated-server-vlan-30": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 30",
+        "name SERVERS",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 30",
+        "int fa0/2",
+        "switchport mode access",
+        "switchport access vlan 30",
+        "end"
+      ]
+    }
+  ],
+  "051-finance-vlan-40-isolation": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 40",
+        "name FINANCE",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 40",
+        "int fa0/2",
+        "switchport mode access",
+        "switchport access vlan 40",
+        "end"
+      ]
+    }
+  ],
+  "052-wireless-guest-vs-staff-vlan": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 50",
+        "name CORP",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 50",
+        "end"
+      ]
+    }
+  ],
+  "053-8021q-trunking-between-switches": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport mode trunk",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport mode trunk",
+        "end"
+      ]
+    }
+  ],
+  "054-native-and-allowed-vlans": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport mode trunk",
+        "switchport trunk allowed vlan 10,20",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport mode trunk",
+        "switchport trunk allowed vlan 10,20",
+        "end"
+      ]
+    }
+  ],
+  "055-router-on-a-stick": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "no sh",
+        "int g0/0.10",
+        "encapsulation dot1Q 10",
+        "ip add 192.168.10.1 255.255.255.0",
+        "int g0/0.20",
+        "encapsulation dot1Q 20",
+        "ip add 192.168.20.1 255.255.255.0",
+        "end"
+      ]
+    }
+  ],
+  "056-l3-switch-svi-routing": [
+    {
+      "op": "cli",
+      "dev": "L3SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip routing",
+        "int vlan 10",
+        "ip add 10.10.10.1 255.255.255.0",
+        "no sh",
+        "int vlan 20",
+        "ip add 10.10.20.1 255.255.255.0",
+        "no sh",
+        "end"
+      ]
+    }
+  ],
+  "057-trunk-fault-repair": [
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport trunk allowed vlan 10,20",
+        "end"
+      ]
+    }
+  ],
+  "058-expand-roas-vlan-30-dmz": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/24",
+        "switchport trunk allowed vlan 10,30",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0.30",
+        "encapsulation dot1Q 30",
+        "ip add 192.168.30.1 255.255.255.0",
+        "end"
+      ]
+    }
+  ],
+  "059-core-l3-switch-three-vlan-svis": [
+    {
+      "op": "cli",
+      "dev": "L3SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip routing",
+        "int vlan 10",
+        "ip add 10.1.10.1 255.255.255.0",
+        "no sh",
+        "int vlan 20",
+        "ip add 10.1.20.1 255.255.255.0",
+        "no sh",
+        "int vlan 30",
+        "ip add 10.1.30.1 255.255.255.0",
+        "no sh",
+        "end"
+      ]
+    }
+  ],
+  "060-trunk-native-vlan-alignment": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 99",
+        "name NATIVE",
+        "int fa0/24",
+        "switchport trunk native vlan 99",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 99",
+        "name NATIVE",
+        "int fa0/24",
+        "switchport trunk native vlan 99",
+        "end"
+      ]
+    }
+  ],
+  "061-redundant-switch-links": [
+    {
+      "op": "connect",
+      "from": [
+        "SW1",
+        "Fa0/2"
+      ],
+      "to": [
+        "SW2",
+        "Fa0/2"
+      ]
+    }
+  ],
+  "062-root-bridge-inspection": [
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "spanning-tree vlan 1 priority 4096",
+        "end"
+      ]
+    }
+  ],
+  "063-loop-prevention-and-port-states": [
+    {
+      "op": "adminUp",
+      "dev": "SW2",
+      "iface": "Fa0/2",
+      "up": true
+    }
+  ],
+  "064-portfast-on-edge-ports": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/1",
+        "spanning-tree portfast",
+        "int fa0/2",
+        "spanning-tree portfast",
+        "end"
+      ]
+    }
+  ],
+  "065-etherchannel-lacp-basics": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/3",
+        "channel-group 1 mode active",
+        "int fa0/4",
+        "channel-group 1 mode active",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/3",
+        "channel-group 1 mode active",
+        "int fa0/4",
+        "channel-group 1 mode active",
+        "end"
+      ]
+    }
+  ],
+  "066-stp-elect-l3-core-root-bridge": [
+    {
+      "op": "cli",
+      "dev": "L3SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "spanning-tree vlan 1 priority 4096",
+        "end"
+      ]
+    }
+  ],
+  "067-stp-failover-alternate-link-verify": [
+    {
+      "op": "adminUp",
+      "dev": "SW1",
+      "iface": "Fa0/3",
+      "up": true
+    }
+  ],
+  "068-campus-stp-root-portfast-lacp-combined": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "spanning-tree vlan 1 priority 4096",
+        "int fa0/1",
+        "spanning-tree portfast",
+        "int fa0/2",
+        "spanning-tree portfast",
+        "int fa0/3",
+        "channel-group 1 mode active",
+        "int fa0/4",
+        "channel-group 1 mode active",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW2",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/3",
+        "channel-group 1 mode active",
+        "int fa0/4",
+        "channel-group 1 mode active",
+        "end"
+      ]
+    }
+  ],
+  "069-single-static-route": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 192.168.2.0 255.255.255.0 10.0.12.2",
+        "end"
+      ]
+    }
+  ],
+  "070-bidirectional-return-path": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 192.168.2.0 255.255.255.0 10.0.12.2",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 192.168.1.0 255.255.255.0 10.0.12.1",
+        "end"
+      ]
+    }
+  ],
+  "071-multi-hop-static-routing": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.3.0.0 255.255.255.0 10.0.12.2",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.3.0.0 255.255.255.0 10.0.23.2",
+        "ip route 10.1.0.0 255.255.255.0 10.0.12.1",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R3",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.1.0.0 255.255.255.0 10.0.23.1",
+        "end"
+      ]
+    }
+  ],
+  "072-default-route": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 10.0.12.2",
+        "end"
+      ]
+    }
+  ],
+  "073-missing-route-fix": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.10.0.0 255.255.255.0 10.0.12.1",
+        "end"
+      ]
+    }
+  ],
+  "074-wrong-next-hop-static-repair": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "no ip route 172.20.1.0 255.255.255.0",
+        "ip route 172.20.1.0 255.255.255.0 10.0.12.1",
+        "end"
+      ]
+    }
+  ],
+  "075-branch-default-gateway-to-hq": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 10.0.12.1",
+        "end"
+      ]
+    }
+  ],
+  "076-dual-branch-hub-static-routing": [
+    {
+      "op": "cli",
+      "dev": "BR_A",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 10.0.10.2",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "BR_B",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 10.0.20.2",
+        "end"
+      ]
+    }
+  ],
+  "077-enterprise-summary-static-route": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 172.16.0.0 255.255.0.0 10.0.12.1",
+        "end"
+      ]
+    }
+  ],
+  "078-single-area-ospf-setup": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 172.16.1.0 0.0.0.255 area 0",
+        "network 10.0.12.0 0.0.0.3 area 0",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.0.12.0 0.0.0.3 area 0",
+        "network 10.0.23.0 0.0.0.3 area 0",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R3",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.0.23.0 0.0.0.3 area 0",
+        "network 172.16.3.0 0.0.0.255 area 0",
+        "end"
+      ]
+    }
+  ],
+  "079-ospf-neighbor-adjacencies": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "router-id 2.2.2.2",
+        "network 10.0.12.0 0.0.0.3 area 0",
+        "network 10.0.23.0 0.0.0.3 area 0",
+        "end"
+      ]
+    }
+  ],
+  "080-ospf-passive-interfaces": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "passive-interface Gi0/0",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "passive-interface Gi0/0",
+        "end"
+      ]
+    }
+  ],
+  "081-ospf-route-verification": [
+    {
+      "op": "cli",
+      "dev": "R3",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.0.23.0 0.0.0.3 area 0",
+        "network 172.16.30.0 0.0.0.255 area 0",
+        "end"
+      ]
+    }
+  ],
+  "082-mismatched-ospf-area-fix": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "no network 10.0.12.0 0.0.0.3 area 1",
+        "network 10.0.12.0 0.0.0.3 area 0",
+        "end"
+      ]
+    }
+  ],
+  "083-ospf-slash30-mask-mismatch-fix": [
+    {
+      "op": "ip",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "ip": "10.0.12.2",
+      "mask": "255.255.255.252",
+      "up": true
+    }
+  ],
+  "084-ospf-advertise-loopback0-identity": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 2.2.2.2 0.0.0.0 area 0",
+        "end"
+      ]
+    }
+  ],
+  "085-l3-switch-svi-core-in-ospf": [
+    {
+      "op": "cli",
+      "dev": "L3SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip routing",
+        "router ospf 1",
+        "network 10.10.10.0 0.0.0.255 area 0",
+        "network 10.0.10.0 0.0.0.3 area 0",
+        "end"
+      ]
+    }
+  ],
+  "086-ospf-missing-passive-and-new-branch": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 172.16.40.0 0.0.0.255 area 0",
+        "passive-interface Gi0/1",
+        "end"
+      ]
+    }
+  ],
+  "087-abr-area0-and-area10-setup": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.1.12.0 0.0.0.3 area 0",
+        "network 10.1.23.0 0.0.0.3 area 10",
+        "end"
+      ]
+    }
+  ],
+  "088-abr-area0-and-area20-backbone": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.2.12.0 0.0.0.3 area 0",
+        "network 10.2.23.0 0.0.0.3 area 20",
+        "end"
+      ]
+    }
+  ],
+  "089-fix-abr-area-mismatch": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "no network 10.3.23.0 0.0.0.3 area 0",
+        "network 10.3.23.0 0.0.0.3 area 10",
+        "end"
+      ]
+    }
+  ],
+  "090-stub-branch-passive-multiarea": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.4.12.0 0.0.0.3 area 0",
+        "network 10.4.23.0 0.0.0.3 area 30",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "passive-interface Gi0/0",
+        "end"
+      ]
+    }
+  ],
+  "091-ospf-abr-loopback-interarea": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.5.12.0 0.0.0.3 area 0",
+        "network 10.5.23.0 0.0.0.3 area 50",
+        "network 10.255.0.2 0.0.0.0 area 0",
+        "end"
+      ]
+    }
+  ],
+  "092-ospf-abr-area-100-dc-transit": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.6.23.0 0.0.0.3 area 100",
+        "end"
+      ]
+    }
+  ],
+  "093-fix-abr-wrong-area-in-area-40": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "no network 10.7.23.0 0.0.0.3 area 0",
+        "network 10.7.23.0 0.0.0.3 area 40",
+        "end"
+      ]
+    }
+  ],
+  "094-multiarea-campus-core-area5-to-area0": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "router ospf 1",
+        "network 10.8.12.0 0.0.0.3 area 5",
+        "network 10.8.23.0 0.0.0.3 area 0",
+        "end"
+      ]
+    }
+  ],
+  "095-core-svi-plus-multiarea-ospf-abr": [
+    {
+      "op": "cli",
+      "dev": "L3SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip routing",
+        "router ospf 1",
+        "network 10.10.1.0 0.0.0.255 area 10",
+        "network 10.0.10.0 0.0.0.3 area 10",
+        "end"
+      ]
+    }
+  ],
+  "096-active-standby-core-gateway-failover": [
+    {
+      "op": "adminUp",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "097-l3-core-redistribution-static-to-ospf": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.112.1.0 255.255.255.0 10.0.51.1",
+        "end"
+      ]
+    }
+  ],
+  "098-dual-core-asymmetric-transit-fix": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.114.1.0 255.255.255.0 10.0.52.1",
+        "end"
+      ]
+    }
+  ],
+  "099-svi-core-to-wan-gateway-transit": [
+    {
+      "op": "adminUp",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "100-redundant-wan-circuit-switchover": [
+    {
+      "op": "adminUp",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "101-enterprise-hub-return-route-fix": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.120.1.0 255.255.255.0 10.0.55.1",
+        "end"
+      ]
+    }
+  ],
+  "102-core-dist-access-l3-bringup": [
+    {
+      "op": "adminUp",
+      "dev": "R2",
+      "iface": "Gi0/0",
+      "up": true
+    }
+  ],
+  "103-multi-vlan-core-failover-audit": [
+    {
+      "op": "cli",
+      "dev": "R2",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 10.124.1.0 255.255.255.0 10.0.57.1",
+        "end"
+      ]
+    }
+  ],
+  "104-nat-pat-overload": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 192.168.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "105-static-one-to-one-dmz-nat": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "ip nat inside source static 192.168.100.10 209.165.200.50",
+        "end"
+      ]
+    }
+  ],
+  "106-fix-inverted-nat-inside-outside": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 10.80.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "107-fix-nat-acl-source-match": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 172.16.82.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "108-corp-pat-overload-wan-egress": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 10.84.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "109-wan-edge-static-nat-dmz-publish": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "ip nat inside source static 192.168.85.10 209.165.200.50",
+        "end"
+      ]
+    }
+  ],
+  "110-branch-pat-with-default-route": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 10.86.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "111-enterprise-edge-pat-verification": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 172.22.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "112-wan-nat-outage-triage-drill": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/0",
+        "ip nat inside",
+        "int g0/1",
+        "ip nat outside",
+        "exit",
+        "access-list 1 permit 10.88.1.0 0.0.0.255",
+        "ip nat inside source list 1 interface Gi0/1 overload",
+        "end"
+      ]
+    }
+  ],
+  "113-device-ssh-and-management": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name netgit.local",
+        "username admin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "114-ban-plaintext-telnet-on-vty": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "115-harden-l2-switch-vty-and-vlan1": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "116-harden-edge-firewall-ssh-admin": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "117-fix-missing-domain-rsa-ssh-init": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "118-fleet-ssh-hardening-router-and-switch": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "119-management-oob-bastion-ssh-audit": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "120-l3-core-switch-ssh-lockdown": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "121-security-baseline-ssh-and-save": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip domain-name sec.netgit.local",
+        "username secadmin",
+        "crypto key generate rsa",
+        "line vty 0 4",
+        "transport input ssh",
+        "end"
+      ]
+    }
+  ],
+  "122-standard-acl-filtering": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 10 deny host 192.168.10.20",
+        "access-list 10 permit any",
+        "int g0/1",
+        "ip access-group 10 out",
+        "end"
+      ]
+    }
+  ],
+  "123-extended-acl-traffic-rules": [
+    {
+      "op": "cli",
+      "dev": "R1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 80",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "124-allow-dns-block-rogue-http": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 80",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "125-drop-dmz-icmp-ping-keep-web": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny icmp host 192.168.10.20 host 10.10.10.100",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "126-block-rogue-dns-udp-53": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny udp host 192.168.10.20 host 10.10.10.100 eq 53",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "127-recover-implicit-deny-outage": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 permit ip any any",
+        "end"
+      ]
+    }
+  ],
+  "128-fix-reversed-inbound-interface-acl": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int g0/1",
+        "no ip access-group 100 in",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "129-protect-dmz-ssh-port-22": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 22",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "130-protect-dmz-https-port-443": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 443",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "131-zero-trust-dmz-microsegmentation": [
+    {
+      "op": "cli",
+      "dev": "FW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 100 deny icmp host 192.168.10.20 host 10.10.10.100",
+        "access-list 100 permit ip any any",
+        "int g0/0",
+        "ip access-group 100 in",
+        "end"
+      ]
+    }
+  ],
+  "132-quarantine-unused-ports-and-port-security": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int Fa0/1",
+        "switchport port-security",
+        "switchport port-security maximum 1",
+        "int Fa0/4",
+        "shutdown",
+        "end"
+      ]
+    }
+  ],
+  "133-port-security-max-2-voip-workstation": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int Fa0/1",
+        "switchport port-security",
+        "switchport port-security maximum 2",
+        "int Fa0/4",
+        "shutdown",
+        "end"
+      ]
+    }
+  ],
+  "134-migrate-hosts-off-default-vlan-1": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 50",
+        "name DATA",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 50",
+        "int Fa0/1",
+        "switchport port-security",
+        "switchport port-security maximum 1",
+        "int Fa0/4",
+        "shutdown",
+        "end"
+      ]
+    }
+  ],
+  "135-anti-vlan-hopping-native-vlan-99": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int Fa0/1",
+        "switchport port-security",
+        "switchport port-security maximum 1",
+        "int Fa0/4",
+        "shutdown",
+        "vlan 99",
+        "name BLACKHOLE",
+        "int fa0/24",
+        "switchport mode trunk",
+        "switchport trunk native vlan 99",
+        "end"
+      ]
+    }
+  ],
+  "136-full-l2-switch-hardening-baseline": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "vlan 50",
+        "name DATA",
+        "int fa0/1",
+        "switchport mode access",
+        "switchport access vlan 50",
+        "int Fa0/1",
+        "switchport port-security",
+        "switchport port-security maximum 1",
+        "int Fa0/4",
+        "shutdown",
+        "vlan 99",
+        "name BLACKHOLE",
+        "int fa0/24",
+        "switchport mode trunk",
+        "switchport trunk native vlan 99",
+        "end"
+      ]
+    }
+  ],
+  "137-quarantine-rogue-dhcp-server-port": [
+    {
+      "op": "cli",
+      "dev": "SW1",
+      "cmds": [
+        "en",
+        "conf t",
+        "int fa0/3",
+        "shutdown",
+        "int fa0/1",
+        "switchport port-security",
+        "end"
+      ]
+    }
+  ],
+  "138-site-to-site-ipsec-peer-route": [
+    {
+      "op": "cli",
+      "dev": "HQ_FW",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 203.0.113.2",
+        "end"
+      ]
+    },
+    {
+      "op": "cli",
+      "dev": "BR_FW",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 198.51.100.2",
+        "end"
+      ]
+    }
+  ],
+  "139-repair-fw-acl-blocking-ipsec-tunnel": [
+    {
+      "op": "cli",
+      "dev": "HQ_FW",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 110 permit ip any host 10.254.3.1",
+        "access-list 110 permit ip any any",
+        "end"
+      ]
+    }
+  ],
+  "140-branch-ipsec-return-tunnel-route": [
+    {
+      "op": "cli",
+      "dev": "BR_FW",
+      "cmds": [
+        "en",
+        "conf t",
+        "ip route 0.0.0.0 0.0.0.0 198.51.100.2",
+        "end"
+      ]
+    }
+  ],
+  "141-dual-fw-crypto-acl-audit-capstone": [
+    {
+      "op": "cli",
+      "dev": "HQ_FW",
+      "cmds": [
+        "en",
+        "conf t",
+        "access-list 110 permit ip any host 10.254.7.1",
+        "access-list 110 permit ip any any",
+        "end"
+      ]
+    }
+  ]
+}

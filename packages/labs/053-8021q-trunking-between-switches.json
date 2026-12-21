@@ -1,0 +1,187 @@
+{
+  "id": "053-8021q-trunking-between-switches",
+  "order": 53,
+  "module": 8,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "802.1Q Trunking Between Switches",
+  "summary": "Tag VLAN 10 frames across an inter-switch uplink using IEEE 802.1Q trunking.",
+  "objective": "Configure SW1 Fa0/24 and SW2 Fa0/24 as trunk ports so PC1 and PC2 communicate in VLAN 10 across switches.",
+  "steps": [
+    "Notice PC1 (VLAN 10) and PC2 (VLAN 10) sit on separate switches connected by Fa0/24 <-> Fa0/24.",
+    "Open SW1 -> Ports tab -> change Fa0/24 from Access to Trunk mode.",
+    "Open SW2 -> Ports tab -> change Fa0/24 from Access to Trunk mode.",
+    "Verify PC1 reaches PC2."
+  ],
+  "hints": [
+    "Access ports drop or untag VLAN 10 frames into VLAN 1 across inter-switch links."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Configures 802.1Q VLAN tagging on an inter-switch or router-on-a-stick uplink.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.11",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.12",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        }
+      }
+    },
+    "SW2": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "switchport_vlan",
+      "label": "SW1 Fa0/24 is trunk",
+      "device": "SW1",
+      "interface": "Fa0/24",
+      "mode": "trunk"
+    },
+    {
+      "id": "c2",
+      "type": "switchport_vlan",
+      "label": "SW2 Fa0/24 is trunk",
+      "device": "SW2",
+      "interface": "Fa0/24",
+      "mode": "trunk"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 over 802.1Q trunk",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "SW1 -> Ports tab -> set Fa0/24 Mode to `trunk`",
+    "SW2 -> Ports tab -> set Fa0/24 Mode to `trunk`"
+  ]
+}

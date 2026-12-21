@@ -1,0 +1,263 @@
+{
+  "id": "054-native-and-allowed-vlans",
+  "order": 54,
+  "module": 8,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Native & Allowed VLANs",
+  "summary": "Restrict an inter-switch trunk so only permitted production VLANs (10 and 20) traverse the link.",
+  "objective": "Set SW1 Fa0/24 and SW2 Fa0/24 to trunk mode allowing VLANs 10 and 20.",
+  "steps": [
+    "On SW1 Fa0/24, set Trunk mode and restrict allowed VLANs to `10,20`.",
+    "On SW2 Fa0/24, set Trunk mode and restrict allowed VLANs to `10,20`.",
+    "Verify VLAN 10 (PC1 -> PC3) and VLAN 20 (PC2 -> PC4) both traverse the trunk."
+  ],
+  "hints": [
+    "In CLI: `switchport trunk allowed vlan 10,20`, or edit Allowed VLANs in the Ports tab."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Configures 802.1Q VLAN tagging on an inter-switch or router-on-a-stick uplink.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 129,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 129,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 338,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 563,
+        "y": 185
+      },
+      {
+        "id": "PC3",
+        "name": "PC3",
+        "type": "pc",
+        "x": 771,
+        "y": 100
+      },
+      {
+        "id": "PC4",
+        "name": "PC4",
+        "type": "pc",
+        "x": 771,
+        "y": 270
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC3",
+          "Eth0"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/2"
+        ],
+        "to": [
+          "PC4",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.11",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC3": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.13",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.12",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC4": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.14",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        },
+        {
+          "id": 20,
+          "name": "SALES"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        },
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 20,
+          "adminUp": true
+        }
+      }
+    },
+    "SW2": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        },
+        {
+          "id": 20,
+          "name": "SALES"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        },
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 20,
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "trunk_allows_vlan",
+      "label": "SW1 Fa0/24 allows VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/24",
+      "vlanId": 10
+    },
+    {
+      "id": "c2",
+      "type": "trunk_allows_vlan",
+      "label": "SW1 Fa0/24 allows VLAN 20",
+      "device": "SW1",
+      "interface": "Fa0/24",
+      "vlanId": 20
+    },
+    {
+      "id": "c3",
+      "type": "trunk_allows_vlan",
+      "label": "SW2 Fa0/24 allows VLAN 20",
+      "device": "SW2",
+      "interface": "Fa0/24",
+      "vlanId": 20
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "PC1 reaches PC3 across trunk (VLAN 10)",
+      "fromDevice": "PC1",
+      "toTarget": "PC3"
+    },
+    {
+      "id": "c5",
+      "type": "must_reach",
+      "label": "PC2 reaches PC4 across trunk (VLAN 20)",
+      "fromDevice": "PC2",
+      "toTarget": "PC4"
+    }
+  ],
+  "walkthrough": [
+    "SW1 Fa0/24 & SW2 Fa0/24 -> Mode `trunk`, Allowed VLANs `10,20` -> Apply"
+  ]
+}

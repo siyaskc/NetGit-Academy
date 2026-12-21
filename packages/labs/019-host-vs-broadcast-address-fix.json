@@ -1,0 +1,107 @@
+{
+  "module": 3,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Fix Reserved Broadcast IP Assignment",
+  "summary": "PC1 was given the .63 broadcast IP of 192.168.99.0/26. Reassign it to usable host IP 192.168.99.30/26.",
+  "objective": "Reconfigure PC1 from broadcast 192.168.99.63 to usable host 192.168.99.30/26 and reach R1.",
+  "steps": [
+    "Inspect PC1 IP — .63 is the last all-ones host address in 192.168.99.0/26.",
+    "Set PC1 to 192.168.99.30 / 255.255.255.192 and ping R1 (192.168.99.1)."
+  ],
+  "hints": [
+    "In /26 (increment 64), .0 is Network ID and .63 is Broadcast.",
+    "Usable hosts lie strictly between .1 and .62."
+  ],
+  "walkthrough": [
+    "PC1: `192.168.99.30` / `255.255.255.192`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 240,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 650,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.99.63",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.99.1",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 set to usable host 192.168.99.30/26",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "192.168.99.30",
+      "mask": "255.255.255.192"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches R1 Gi0/0",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "id": "019-host-vs-broadcast-address-fix",
+  "order": 19,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO"
+}

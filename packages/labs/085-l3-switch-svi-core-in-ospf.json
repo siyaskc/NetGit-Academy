@@ -1,0 +1,199 @@
+{
+  "module": 11,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Multilayer Switch Core in OSPF Area 0",
+  "summary": "Join Layer 3 Switch L3SW1 to Edge Router R1 in OSPF Area 0 using its routed uplink Gi0/24.",
+  "objective": "Enable `ip routing` on L3SW1 and advertise 10.10.10.0/24 and 10.0.10.0/30 into Area 0.",
+  "steps": [
+    "Ensure `ip routing` is enabled on L3SW1.",
+    "Add `network 10.10.10.0 0.0.0.255 area 0` and `network 10.0.10.0 0.0.0.3 area 0` under `router ospf 1`."
+  ],
+  "hints": [
+    "Check L3SW1 Routing tab or CLI.",
+    "R1 is already configured in Area 0."
+  ],
+  "walkthrough": [
+    "L3SW1: `ip routing` -> `router ospf 1` -> `network 10.10.10.0 0.0.0.255 area 0` & `network 10.0.10.0 0.0.0.3 area 0`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 145,
+        "y": 185
+      },
+      {
+        "id": "L3SW1",
+        "name": "L3SW1",
+        "type": "l3switch",
+        "x": 360,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 575,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 775,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "L3SW1",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "L3SW1",
+          "Gi0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.20.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.20.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "L3SW1": {
+      "ipRouting": false,
+      "vlans": [
+        {
+          "id": 10,
+          "name": "STAFF"
+        }
+      ],
+      "interfaces": {
+        "Gi0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10
+        },
+        "Vlan10": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/24": {
+          "switchportMode": "routed",
+          "ipAddress": "10.0.10.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.10.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.20.20.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.10.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          },
+          {
+            "network": "10.20.20.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/1"
+        ]
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "L3SW1 forms OSPF neighbor with R1",
+      "device": "L3SW1",
+      "neighborDevice": "R1"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 via L3SW1 SVI + OSPF",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "085-l3-switch-svi-core-in-ospf",
+  "order": 85,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA"
+}

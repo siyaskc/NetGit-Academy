@@ -1,0 +1,123 @@
+{
+  "id": "045-two-pcs-on-a-switch",
+  "order": 45,
+  "module": 7,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Two PCs on a Switch",
+  "summary": "Verify default VLAN 1 Layer 2 frame switching between two directly connected endpoints.",
+  "objective": "Assign 10.1.1.11/24 to PC1 and 10.1.1.12/24 to PC2 and verify switching across SW1.",
+  "steps": [
+    "Click PC1 -> IP & VLANs tab -> assign 10.1.1.11 / 255.255.255.0.",
+    "Click PC2 -> IP & VLANs tab -> assign 10.1.1.12 / 255.255.255.0.",
+    "Open SW1 -> Ports tab to confirm both Fa0/1 and Fa0/2 belong to VLAN 1.",
+    "Run `ping 10.1.1.12` from PC1."
+  ],
+  "hints": [
+    "All switch ports default to VLAN 1 out of the box."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {},
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 is 10.1.1.11 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "10.1.1.11",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC2 is 10.1.1.12 /24",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "10.1.1.12",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 over SW1",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "PC1 -> IP 10.1.1.11 / 255.255.255.0",
+    "PC2 -> IP 10.1.1.12 / 255.255.255.0"
+  ]
+}

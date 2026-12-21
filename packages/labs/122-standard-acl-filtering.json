@@ -1,0 +1,184 @@
+{
+  "id": "122-standard-acl-filtering",
+  "order": 122,
+  "module": 16,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Standard ACL Filtering",
+  "summary": "Permit Admin workstation traffic to Finance Server while denying Guest workstation using Standard ACL 10.",
+  "objective": "Create ACL 10 denying 192.168.10.20 and permitting any, then apply outbound on R1 Gi0/1.",
+  "steps": [
+    "On R1 `(config)#`, add `access-list 10 deny host 192.168.10.20`.",
+    "Add `access-list 10 permit any` so Admin PC1 is not dropped by the implicit deny.",
+    "Apply outbound on server-facing port: `interface Gi0/1` -> `ip access-group 10 out`.",
+    "Verify PC1 reaches SRV1 while PC2 is blocked."
+  ],
+  "hints": [
+    "Order counts: place the specific deny before `permit any`."
+  ],
+  "commandChips": [
+    {
+      "command": "access-list",
+      "syntax": "access-list <1-99|100-199> <permit|deny> ...",
+      "mode": "Global Config",
+      "description": "Defines packet filtering rules applied via ip access-group on interfaces.",
+      "example": "R1(config)# access-list 10 deny host 192.168.10.20"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 158,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 158,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 360,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 557,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 759,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_reach",
+      "label": "Admin PC1 reaches SRV1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c2",
+      "type": "must_not_reach",
+      "label": "Guest PC2 blocked from SRV1",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `access-list 10 deny host 192.168.10.20` & `access-list 10 permit any`",
+    "R1: `int g0/1` -> `ip access-group 10 out`"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "module": 4,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Route Between Two /27 Subnets",
+  "summary": "Connect 172.16.10.0/27 and 172.16.10.32/27 across gateway router R1.",
+  "objective": "Ensure PC1 (172.16.10.10) and SRV1 (172.16.10.50) use valid subnet masks and default gateways through R1.",
+  "steps": [
+    "Verify R1 interfaces Gi0/0 (172.16.10.1 / 255.255.255.224) and Gi0/1 (172.16.10.33 / 255.255.255.224) are up/up.",
+    "Configure PC1 IP 172.16.10.10 / 255.255.255.224 Gateway 172.16.10.1 and verify end-to-end ping to SRV1 (172.16.10.50)."
+  ],
+  "hints": [
+    "A host's Default Gateway must sit inside its own local IPv4 subnet.",
+    "Use Live Simulation (Send PDU) to pinpoint whether drops happen at L2 ARP or R1 routing."
+  ],
+  "walkthrough": [
+    "PC1: `172.16.10.10` / `255.255.255.224` GW `172.16.10.1`",
+    "R1: `Gi0/0=172.16.10.1` (255.255.255.224), `Gi0/1=172.16.10.33` (255.255.255.224), both `no shutdown`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 165,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 735,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SRV1": {
+      "defaultGateway": "172.16.10.33",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.10.50",
+          "subnetMask": "255.255.255.224",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 gateway set to 172.16.10.1",
+      "device": "PC1",
+      "field": "defaultGateway",
+      "ip": "172.16.10.1"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c3",
+      "type": "interface_up",
+      "label": "R1 Gi0/1 up/up",
+      "device": "R1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 across R1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "025-slash27-split-across-router",
+  "order": 25,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT"
+}

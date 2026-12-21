@@ -1,0 +1,155 @@
+{
+  "id": "049-vlan-port-audit-and-fix",
+  "order": 49,
+  "module": 7,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "VLAN Port Audit & Fix",
+  "summary": "Audit switchport VLAN assignments to restore an isolated workstation back to its department VLAN.",
+  "objective": "Identify why PC1 cannot reach SRV1 and move SW1 Fa0/1 from VLAN 99 back into VLAN 10.",
+  "steps": [
+    "Click SW1 -> Ports tab (or run `show vlan brief`) and compare Fa0/1 against Fa0/3.",
+    "Fa0/1 was mistakenly placed in VLAN 99 while SRV1 sits in VLAN 10.",
+    "Reassign SW1 Fa0/1 to Access VLAN 10.",
+    "Verify PC1 can ping SRV1 (10.10.10.100)."
+  ],
+  "hints": [
+    "Check SW1 Ports tab to see every port access VLAN at a glance."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged access switchport to a specific VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.11",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "CORP"
+        },
+        {
+          "id": 99,
+          "name": "BLACKHOLE"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 99,
+          "adminUp": true
+        },
+        "Fa0/3": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "switchport_vlan",
+      "label": "SW1 Fa0/1 assigned to VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "vlanId": 10
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (10.10.10.100)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "SW1 -> Ports tab -> change Fa0/1 Access VLAN from 99 to 10"
+  ]
+}

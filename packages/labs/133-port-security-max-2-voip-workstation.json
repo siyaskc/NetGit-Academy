@@ -1,0 +1,132 @@
+{
+  "module": 17,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Port-Security Max-MAC 2 (PC + Phone)",
+  "summary": "Apply Layer 2 switch hardening to stop rogue MAC spoofing, shut down unused jacks, and guard against VLAN hopping.",
+  "objective": "Enable `switchport port-security maximum 2` on Fa0/1, shut down Fa0/4.",
+  "steps": [
+    "Open SW1 CLI -> `interface Fa0/1` -> `switchport port-security` -> `switchport port-security maximum 2`.",
+    "Shut down unused jack `Fa0/4` (`shutdown`)."
+  ],
+  "hints": [
+    "Always quarantine unused physical switch ports so attackers cannot patch in undetected.",
+    "Check `show running-config` on SW1."
+  ],
+  "walkthrough": [
+    "SW1: `int Fa0/1` -> `switchport port-security` -> `switchport port-security maximum 2` -> `int Fa0/4` -> `shutdown`"
+  ],
+  "commandChips": [
+    {
+      "command": "switchport port-security",
+      "syntax": "switchport port-security [maximum <n>]",
+      "mode": "Interface Config",
+      "description": "Locks switchport access to verified MAC addresses to deter rogue jack spoofing.",
+      "example": "SW1(config-if)# switchport port-security maximum 1"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged L2 access port to the specified VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Enables 802.1Q VLAN tagging across inter-switch or router links.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "Trusted-PC",
+        "type": "pc",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "Core_SW",
+        "type": "l2switch",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.50.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "interfaces": {
+        "Fa0/4": {
+          "adminUp": true
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "nativeVlan": 1
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "port_security",
+      "label": "Port-Security enforced on SW1:Fa0/1 (max 2)",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "maxMac": 2
+    },
+    {
+      "id": "c2",
+      "type": "admin_down",
+      "label": "Unused port SW1:Fa0/4 quarantined (shutdown)",
+      "device": "SW1",
+      "interface": "Fa0/4"
+    }
+  ],
+  "id": "133-port-security-max-2-voip-workstation",
+  "order": 133,
+  "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+  "track": "SECURITY"
+}

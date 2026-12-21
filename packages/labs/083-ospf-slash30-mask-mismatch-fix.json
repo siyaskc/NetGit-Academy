@@ -1,0 +1,205 @@
+{
+  "module": 11,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Fix OSPF Link Mask Mismatch (/30 vs /24)",
+  "summary": "R1 and R2 fail to form OSPF adjacency because R2 Gi0/0 has a /24 subnet mask instead of /30.",
+  "objective": "Fix R2:Gi0/0 subnet mask to 255.255.255.252 so FULL neighbor forms and PC1 reaches SRV1.",
+  "steps": [
+    "Inspect `show ip interface brief` / `show interfaces` on R1 & R2 Gi0/0.",
+    "Reconfigure R2:Gi0/0 to `10.0.12.2 255.255.255.252`."
+  ],
+  "hints": [
+    "OSPF drops Hellos when peer interfaces disagree on subnet mask.",
+    "Verify with `show ip ospf neighbor`."
+  ],
+  "walkthrough": [
+    "R2: `int g0/0` -> `ip add 10.0.12.2 255.255.255.252`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "192.168.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "192.168.10.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/0"
+        ]
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "192.168.20.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "192.168.20.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/1"
+        ]
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "R1 forms FULL OSPF neighbor with R2",
+      "device": "R1",
+      "neighborDevice": "R2"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 via OSPF",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "083-ospf-slash30-mask-mismatch-fix",
+  "order": 83,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA"
+}

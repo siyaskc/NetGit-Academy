@@ -1,0 +1,295 @@
+{
+  "module": 18,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 12,
+  "title": "Hard Drill 7: Multi-Layer VLAN + OSPF Partition",
+  "summary": "High-severity Red/Blue fault drill injecting randomized security, routing, and L2 outages across an enterprise topology.",
+  "objective": "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+  "steps": [
+    "Launch Live Simulation (`Send PDU`) from PC1 -> SRV1 to identify the exact drop layer and reason.",
+    "Inspect device interfaces, VLANs, routes, SSH/VTY, and Firewall ACLs; repair without breaking valid protections."
+  ],
+  "hints": [
+    "Reset generates a fresh randomized failure combination.",
+    "Check every check card via `Check Task` as you isolate each fault."
+  ],
+  "walkthrough": [
+    "Use `show ip interface brief`, `show ip route`, `show access-lists`, and `Firewall` / `Routing` tabs to locate injected faults."
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "transport input ssh",
+      "syntax": "transport input ssh",
+      "mode": "Line VTY Config",
+      "description": "Enforces encrypted SSHv2 remote management and rejects plaintext Telnet.",
+      "example": "R1(config-line)# transport input ssh"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 115,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 455,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 630,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 790,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.16.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "172.16.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.20.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "CORP"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "trunkAllowedVlans": [
+            10
+          ]
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "adminUp": true
+        },
+        "Gi0/0.10": {
+          "encapsulationDot1q": 10,
+          "ipAddress": "172.16.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "172.16.10.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "172.16.20.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "networks": [
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          },
+          {
+            "network": "172.16.20.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "hd7-ospf-vlan",
+      "title": "Mismatched OSPF Area + Access Port VLAN",
+      "difficulty": "SECURITY",
+      "symptom": "PC1 cannot resolve gateway or reach SRV1 over R1-R2 OSPF core.",
+      "rootCause": "SW1:Fa0/1 was put in VLAN 99 and R2 transit network 10.0.12.0/30 was moved into Area 1.",
+      "fixHint": "Verify `show vlan brief` on SW1 and `show ip ospf neighbor` / `show running-config` on R2.",
+      "mutations": [
+        {
+          "type": "set_switchport_vlan",
+          "device": "SW1",
+          "interface": "Fa0/1",
+          "vlanId": 99
+        },
+        {
+          "type": "set_ospf_area",
+          "device": "R2",
+          "network": "10.0.12.0",
+          "area": 1
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "switchport_vlan",
+      "label": "SW1 Fa0/1 in access VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "vlanId": 10
+    },
+    {
+      "id": "c2",
+      "type": "ospf_neighbor",
+      "label": "R1 forms FULL OSPF neighbor with R2",
+      "device": "R1",
+      "neighborDevice": "R2"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 end-to-end",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "148-hard-drill-7-vlan-trunk-and-ospf-partition",
+  "order": 148,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY"
+}

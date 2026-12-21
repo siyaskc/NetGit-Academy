@@ -1,0 +1,17 @@
+{
+  "name": "netgit-academy-desktop",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Offline Electron + Python/PyInstaller Desktop wrapper for NetGit-Academy sharing the exact web interface.",
+  "main": "main.js",
+  "scripts": {
+    "prepare:pack": "node scripts/build-desktop.mjs",
+    "start": "electron .",
+    "dist:win": "npm run prepare:pack && electron-builder --win --x64",
+    "dist:linux": "npm run prepare:pack && electron-builder --linux --x64"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

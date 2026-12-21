@@ -1,0 +1,200 @@
+{
+  "module": 8,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Expand Router-on-a-Stick with VLAN 30",
+  "summary": "Add subinterface Gi0/0.30 (192.168.30.1/24) to Router R1 and allow VLAN 30 on SW1 trunk Gi0/0 <-> Fa0/24.",
+  "objective": "Route between VLAN 10 (PC1) and newly added VLAN 30 (SRV1) via ROAS on R1.",
+  "steps": [
+    "Create `VLAN 30` (`DMZ`) on SW1 and allow `10,30` on trunk `SW1:Fa0/24`.",
+    "On R1 configure `interface Gi0/0.30` with `encapsulation dot1Q 30` and IP `192.168.30.1 255.255.255.0`."
+  ],
+  "hints": [
+    "Check SW1:Fa0/24 `switchport trunk allowed vlan`.",
+    "Remember subinterface dot1Q tag must match VLAN 30."
+  ],
+  "walkthrough": [
+    "SW1: `int fa0/24` -> `switchport trunk allowed vlan 10,30`",
+    "R1: `int g0/0.30` -> `encapsulation dot1Q 30` -> `ip add 192.168.30.1 255.255.255.0`"
+  ],
+  "commandChips": [
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Enables 802.1Q VLAN tagging across inter-switch or router links.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged L2 access port to the specified VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 105
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 180,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SRV1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "192.168.30.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.30.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        },
+        {
+          "id": 30,
+          "name": "DMZ"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10
+        },
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 30
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "trunkAllowedVlans": [
+            10
+          ]
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "adminUp": true
+        },
+        "Gi0/0.10": {
+          "encapsulationDot1q": 10,
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "trunk_allows_vlan",
+      "label": "SW1 Fa0/24 trunk allows VLAN 30",
+      "device": "SW1",
+      "interface": "Fa0/24",
+      "vlanId": 30
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "R1 Gi0/0.30 is 192.168.30.1/24",
+      "device": "R1",
+      "interface": "Gi0/0.30",
+      "ip": "192.168.30.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 (VLAN 10) reaches SRV1 (VLAN 30)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "058-expand-roas-vlan-30-dmz",
+  "order": 58,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA"
+}

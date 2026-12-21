@@ -1,0 +1,183 @@
+{
+  "module": 7,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Finance VLAN 40 Access Isolation",
+  "summary": "Create VLAN 40 (FINANCE) on SW1 and assign access switchports cleanly so subnet members isolate properly.",
+  "objective": "Configure VLAN 40 (FINANCE) on SW1, place Fa0/1 and Fa0/2 into VLAN 40, and confirm PC1 reaches SRV1.",
+  "steps": [
+    "Create VLAN 40 named FINANCE via IP & VLANs tab or `vlan 40` -> `name FINANCE`.",
+    "Assign SW1 access port(s) to VLAN 40 and verify isolation from isolated ports."
+  ],
+  "hints": [
+    "Check `show vlan brief` on SW1 to confirm Fa0/1 and Fa0/2 share VLAN 40.",
+    "Devices in separate VLANs cannot reach each other without Layer 3 routing."
+  ],
+  "walkthrough": [
+    "SW1: `vlan 40` -> `name FINANCE` -> `int fa0/1` -> `switchport mode access` -> `switchport access vlan 40` -> `int fa0/2` -> `switchport mode access` -> `switchport access vlan 40` -> `end`"
+  ],
+  "commandChips": [
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged L2 access port to the specified VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 105
+      },
+      {
+        "id": "GUEST1",
+        "name": "Guest1",
+        "type": "laptop",
+        "x": 180,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SRV1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "GUEST1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/3"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.0.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "GUEST1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.0.99",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 99,
+          "name": "GUEST"
+        }
+      ],
+      "interfaces": {
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 1
+        },
+        "Fa0/3": {
+          "switchportMode": "access",
+          "accessVlan": 99
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "vlan_exists",
+      "label": "VLAN 40 (FINANCE) exists on SW1",
+      "device": "SW1",
+      "vlanId": 40,
+      "name": "FINANCE"
+    },
+    {
+      "id": "c2",
+      "type": "switchport_vlan",
+      "label": "SW1 Fa0/1 access VLAN 40",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "mode": "access",
+      "vlanId": 40
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 inside VLAN 40",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c4",
+      "type": "must_not_reach",
+      "label": "Guest1 remains isolated from VLAN",
+      "fromDevice": "GUEST1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "051-finance-vlan-40-isolation",
+  "order": 51,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA"
+}

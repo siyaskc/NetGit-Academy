@@ -1,0 +1,124 @@
+{
+  "module": 6,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Distribute Gateway & DNS via DHCP",
+  "summary": "Configure DHCP services on R1 for 10.60.0.0/255.255.255.0 and request dynamic leases on client workstations.",
+  "objective": "Create `ip dhcp pool CLIENT_LAN`, set `network 10.60.0.0 255.255.255.0`, `default-router 10.60.0.1`, and `dns-server 8.8.8.8`.",
+  "steps": [
+    "On R1: configure DHCP pool for network 10.60.0.0 255.255.255.0, default-router 10.60.0.1, dns-server 8.8.8.8.",
+    "Request DHCP on PC1 (`ip dhcp` CLI or IP & VLANs -> Request DHCP)."
+  ],
+  "hints": [
+    "Create `ip dhcp pool CLIENT_LAN`, set `network 10.60.0.0 255.255.255.0`, `default-router 10.60.0.1`, and `dns-server 8.8.8.8`.",
+    "Run `show ip dhcp binding` on R1 to inspect leased addresses."
+  ],
+  "walkthrough": [
+    "R1: `ip dhcp excluded-address 10.60.0.1 10.60.0.10` -> `ip dhcp pool OFFICE` -> `network 10.60.0.0 255.255.255.0` -> `default-router 10.60.0.1` -> `dns-server 8.8.8.8` -> `end`",
+    "PC1: run `ip dhcp`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 165,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 420,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "DHCP-RTR",
+        "type": "router",
+        "x": 700,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.60.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "dhcp_lease",
+      "label": "PC1 leased dynamic IP in 10.60.0.0",
+      "device": "PC1",
+      "interface": "Eth0",
+      "network": "10.60.0.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC1 default gateway is 10.60.0.1",
+      "device": "PC1",
+      "field": "defaultGateway",
+      "ip": "10.60.0.1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches R1 / Server via DHCP lease",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "id": "039-dhcp-gateway-and-dns-options",
+  "order": 39,
+  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+  "track": "CCENT"
+}

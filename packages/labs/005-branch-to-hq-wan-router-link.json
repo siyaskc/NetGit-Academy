@@ -1,0 +1,138 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Branch-to-HQ Router WAN Link",
+  "summary": "Bring up Router R1 WAN interface Gi0/1 connecting Branch LAN (192.168.1.0/24) to HQ (192.168.2.0/24).",
+  "objective": "Connect R1:Gi0/1 to HQ_SRV:Eth0 (or bring R1 Gi0/1 Admin Up) so PC1 reaches HQ_SRV.",
+  "steps": [
+    "Inspect R1 in the hardware rack — notice Gi0/1 LED is red.",
+    "Select R1 -> Ports tab -> enable Admin Up on Gi0/1 (no shutdown)."
+  ],
+  "hints": [
+    "Routers separate two distinct LAN subnets across WAN links.",
+    "All IPs and cables are pre-wired; only R1:Gi0/1 is shutdown."
+  ],
+  "walkthrough": [
+    "Select `R1` -> `Ports` tab -> toggle `Gi0/1` `Admin Up` (or `int g0/1` -> `no shutdown`)"
+  ],
+  "commandChips": [
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "Branch-PC",
+        "type": "pc",
+        "x": 165,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "WAN-RTR",
+        "type": "router",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "HQ_SRV",
+        "name": "HQ-SRV",
+        "type": "server",
+        "x": 735,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "HQ_SRV",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      }
+    },
+    "HQ_SRV": {
+      "defaultGateway": "192.168.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.2.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "WAN-RTR Gi0/1 is up/up",
+      "device": "R1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "Branch-PC reaches HQ-SRV across router",
+      "fromDevice": "PC1",
+      "toTarget": "HQ_SRV"
+    }
+  ],
+  "id": "005-branch-to-hq-wan-router-link",
+  "order": 5,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

@@ -1,0 +1,132 @@
+{
+  "module": 2,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Crossover Cabling Between Legacy Switches",
+  "summary": "Connect identical like-devices (SW1 and SW2) explicitly with an Ethernet Crossover cable.",
+  "objective": "Connect SW1:Fa0/24 to SW2:Fa0/24 using Crossover cable and verify PC1 reaches PC2.",
+  "steps": [
+    "Choose Crossover in cable selector.",
+    "Connect SW1:Fa0/24 -> SW2:Fa0/24 and verify green link LEDs and connectivity."
+  ],
+  "hints": [
+    "Like-to-like connections (Switch <-> Switch, Router <-> Router) traditionally used Crossover cables.",
+    "PC1 and PC2 already share 192.168.12.0/24."
+  ],
+  "walkthrough": [
+    "Cable Selector -> `Crossover` -> link `SW1:Fa0/24` <-> `SW2:Fa0/24`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 140,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 760,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.12.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.12.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Crossover cable between SW1:Fa0/24 and SW2:Fa0/24",
+      "fromDevice": "SW1",
+      "fromInterface": "Fa0/24",
+      "toDevice": "SW2",
+      "toInterface": "Fa0/24",
+      "cableType": "crossover"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 across crossover uplink",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "010-crossover-uplink-between-switches",
+  "order": 10,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO"
+}

@@ -1,0 +1,139 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Small Office Star LAN via Switch",
+  "summary": "Connect three office nodes (PC1, PC2, SRV1) into central switch SW1 to form a Local Area Network.",
+  "objective": "Plug PC2 into SW1:Fa0/2, configure 192.168.5.20/24 on PC2, and reach SRV1.",
+  "steps": [
+    "Wire PC2:Eth0 to SW1:Fa0/2 with Cat6 Patch.",
+    "Configure PC2 with 192.168.5.20 / 255.255.255.0 and verify ping to SRV1 (192.168.5.100)."
+  ],
+  "hints": [
+    "PC1 and SRV1 are already cabled and configured on 192.168.5.0/24.",
+    "SW1 switches Ethernet frames inside the office LAN."
+  ],
+  "walkthrough": [
+    "`PC2:Eth0` <-> `SW1:Fa0/2`",
+    "PC2 IP `192.168.5.20` Mask `255.255.255.0`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 105
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 180,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.5.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.5.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "PC2 linked to SW1:Fa0/2",
+      "fromDevice": "PC2",
+      "fromInterface": "Eth0",
+      "toDevice": "SW1",
+      "toInterface": "Fa0/2"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC2 reaches SRV1 on the office LAN",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "003-office-lan-star-topology",
+  "order": 3,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

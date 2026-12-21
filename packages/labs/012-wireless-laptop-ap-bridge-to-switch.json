@@ -1,0 +1,132 @@
+{
+  "module": 2,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Wireless AP Uplink & Laptop Media",
+  "summary": "Bridge a wireless Laptop1 through Access Point AP1 into wired Switch SW1 to reach Server SRV1.",
+  "objective": "Wire AP1:Gi0/0 to SW1:Fa0/2 with Cat6 Patch and associate Laptop1:Wlan0 to AP1:Wlan0.",
+  "steps": [
+    "Use Wireless cable to link Laptop1:Wlan0 <-> AP1:Wlan0.",
+    "Use Cat6 Patch to link AP1:Gi0/0 <-> SW1:Fa0/2 and verify reachability to SRV1."
+  ],
+  "hints": [
+    "Laptop1 already has 192.168.30.15/24 on Wlan0; SRV1 is 192.168.30.100/24.",
+    "Wireless links show violet dashed arcs on the topology rack."
+  ],
+  "walkthrough": [
+    "`Wireless`: `Laptop1:Wlan0` <-> `AP1:Wlan0`",
+    "`Cat6 Patch`: `AP1:Gi0/0` <-> `SW1:Fa0/2`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "LAP1",
+        "name": "Laptop1",
+        "type": "laptop",
+        "x": 145,
+        "y": 185
+      },
+      {
+        "id": "AP1",
+        "name": "AP1",
+        "type": "ap",
+        "x": 360,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "LAP1": {
+      "interfaces": {
+        "Wlan0": {
+          "ipAddress": "192.168.30.15",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.30.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Laptop1 wireless Wlan0 associated with AP1:Wlan0",
+      "fromDevice": "LAP1",
+      "fromInterface": "Wlan0",
+      "toDevice": "AP1",
+      "toInterface": "Wlan0",
+      "cableType": "wireless"
+    },
+    {
+      "id": "c2",
+      "type": "link_exists",
+      "label": "AP1:Gi0/0 patched into SW1:Fa0/2",
+      "fromDevice": "AP1",
+      "fromInterface": "Gi0/0",
+      "toDevice": "SW1",
+      "toInterface": "Fa0/2"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "Laptop1 reaches wired SRV1 via AP1 + SW1",
+      "fromDevice": "LAP1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "012-wireless-laptop-ap-bridge-to-switch",
+  "order": 12,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO"
+}

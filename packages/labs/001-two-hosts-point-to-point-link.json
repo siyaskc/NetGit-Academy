@@ -1,0 +1,97 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 4,
+  "title": "First Network: Two Hosts Direct Link",
+  "summary": "Connect PC1 and PC2 directly with a crossover/patch link and verify Ethernet link-up and ping.",
+  "objective": "Wire PC1:Eth0 to PC2:Eth0 and verify both hosts communicate on 192.168.1.0/24.",
+  "steps": [
+    "Select Plug Cable -> wire PC1:Eth0 to PC2:Eth0.",
+    "Open Live Simulation -> Send PDU from PC1 to PC2 to confirm ICMP Echo Request & Reply."
+  ],
+  "hints": [
+    "PC1 (192.168.1.10) and PC2 (192.168.1.20) already have IPs assigned.",
+    "Click Eth0 on PC1, then Eth0 on PC2."
+  ],
+  "walkthrough": [
+    "Plug Cable -> `PC1:Eth0` <-> `PC2:Eth0`",
+    "Click Check Lab or Live Simulation `Send PDU` (`PC1` -> `PC2`)"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 240,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 660,
+        "y": 185
+      }
+    ],
+    "links": []
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "PC1:Eth0 linked to PC2:Eth0",
+      "fromDevice": "PC1",
+      "fromInterface": "Eth0",
+      "toDevice": "PC2",
+      "toInterface": "Eth0"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 over local wire",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "001-two-hosts-point-to-point-link",
+  "order": 1,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

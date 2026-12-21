@@ -1,0 +1,132 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Campus MAN Fiber Interconnect",
+  "summary": "Connect Building A Switch (SW1) to Building B Switch (SW2) using Fiber SFP cabling.",
+  "objective": "Connect SW1:Fa0/24 to SW2:Fa0/24 using Fiber cable and confirm PC1 reaches SRV1 across buildings.",
+  "steps": [
+    "Select Fiber SFP from cable selector -> link SW1:Fa0/24 to SW2:Fa0/24.",
+    "Ensure both uplink ports show green link lights and verify PC1 -> SRV1."
+  ],
+  "hints": [
+    "PC1 (10.10.0.10/24) and SRV1 (10.10.0.50/24) share one MAN broadcast domain.",
+    "Choose Fiber SFP before clicking Fa0/24 endpoints."
+  ],
+  "walkthrough": [
+    "Select `Fiber SFP` -> connect `SW1:Fa0/24` <-> `SW2:Fa0/24`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "BldgA-PC",
+        "type": "pc",
+        "x": 140,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "BldgB-SRV",
+        "type": "server",
+        "x": 760,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.0.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Fiber link connects SW1:Fa0/24 <-> SW2:Fa0/24",
+      "fromDevice": "SW1",
+      "fromInterface": "Fa0/24",
+      "toDevice": "SW2",
+      "toInterface": "Fa0/24",
+      "cableType": "fiber"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches BldgB-SRV across campus MAN",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "004-campus-man-fiber-uplink",
+  "order": 4,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

@@ -1,0 +1,116 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Device Roles & Inventory Naming",
+  "summary": "Label the network Switch and Router cleanly by hostname so NOC documentation matches rack layout.",
+  "objective": "Set SW1 hostname to ACCESS-SW and R1 hostname to EDGE-RTR via IP & VLANs Device Identity or CLI.",
+  "steps": [
+    "Click SW1 -> IP & VLANs -> Device Identity -> rename to ACCESS-SW.",
+    "Click R1 -> IP & VLANs -> Device Identity -> rename to EDGE-RTR."
+  ],
+  "hints": [
+    "Layer 2 Switches switch within a LAN; Routers connect LANs together.",
+    "Look under Device Identity in IP & VLANs tab or run `hostname` in CLI."
+  ],
+  "walkthrough": [
+    "SW1 Device Identity -> `ACCESS-SW`",
+    "R1 Device Identity -> `EDGE-RTR`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 170,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "hostname_matches",
+      "label": "Switch named ACCESS-SW",
+      "device": "SW1",
+      "hostname": "ACCESS-SW"
+    },
+    {
+      "id": "c2",
+      "type": "hostname_matches",
+      "label": "Router named EDGE-RTR",
+      "device": "R1",
+      "hostname": "EDGE-RTR"
+    }
+  ],
+  "id": "006-device-roles-switch-vs-router-discovery",
+  "order": 6,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

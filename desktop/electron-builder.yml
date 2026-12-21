@@ -1,0 +1,27 @@
+appId: dev.netgit.academy
+productName: NetGit Academy
+copyright: Independent educational platform aligned with NetGit Ecosystem
+directories:
+  output: ../release-desktop
+  buildResources: ../public
+files:
+  - main.js
+  - preload.js
+  - dist-pack/**
+  - from: ../dist
+    to: dist
+    filter:
+      - "**/*"
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: NetGit-Academy-Setup-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+    - tar.gz
+  category: Education
+  artifactName: NetGit-Academy-${arch}.${ext}
+asar: true
+generateUpdatesFilesForAllChannels: true

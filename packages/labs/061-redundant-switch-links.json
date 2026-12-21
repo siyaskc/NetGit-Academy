@@ -1,0 +1,152 @@
+{
+  "id": "061-redundant-switch-links",
+  "order": 61,
+  "module": 9,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Redundant Switch Links",
+  "summary": "Add a parallel backup switch link and watch Spanning Tree block the redundant loop port in amber.",
+  "objective": "Connect SW1 Fa0/2 to SW2 Fa0/2 as a redundant uplink and verify loop-free reachability between PC1 and PC2.",
+  "steps": [
+    "Currently SW1 and SW2 share only one uplink (Fa0/24 <-> Fa0/24).",
+    "Plug a second Cat6 patch cable from SW1 Fa0/2 to SW2 Fa0/2.",
+    "Observe how STP keeps one link green (FWD) and turns the redundant port amber (ALT / BLK) to prevent broadcast storms.",
+    "Run `show spanning-tree` on SW2 and confirm PC1 still reaches PC2."
+  ],
+  "hints": [
+    "Amber LED on a switchport indicates STP Alternate Blocking state (loop prevention active)."
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Click Port A -> Click Port B",
+      "mode": "Topology Canvas",
+      "description": "Plugs a Cat6 patch or rollover console cable between two open hardware sockets.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "show spanning-tree",
+      "syntax": "show spanning-tree",
+      "mode": "Privileged EXEC",
+      "description": "Shows the elected Root Bridge, port roles (ROOT/DESG/ALT), and states (FWD/BLK).",
+      "example": "SW1# show spanning-tree"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.1.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "stpPriority": 4096
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Redundant link SW1:Fa0/2 <-> SW2:Fa0/2 connected",
+      "fromDevice": "SW1",
+      "fromInterface": "Fa0/2",
+      "toDevice": "SW2",
+      "toInterface": "Fa0/2"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 loop-free",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "Cable Tool -> connect SW1:Fa0/2 to SW2:Fa0/2 (Patch)"
+  ]
+}

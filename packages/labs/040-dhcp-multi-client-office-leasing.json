@@ -1,0 +1,182 @@
+{
+  "module": 6,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Multi-Client DHCP Office Leasing",
+  "summary": "Configure DHCP services on R1 for 172.16.50.0/255.255.255.0 and request dynamic leases on client workstations.",
+  "objective": "Create `ip dhcp pool CLIENT_LAN`, set `network 172.16.50.0 255.255.255.0`, `default-router 172.16.50.1`, and `dns-server 1.1.1.1`.",
+  "steps": [
+    "On R1: configure DHCP pool for network 172.16.50.0 255.255.255.0, default-router 172.16.50.1, dns-server 1.1.1.1.",
+    "Request DHCP on PC1 and Laptop1 (`ip dhcp` CLI or IP & VLANs -> Request DHCP)."
+  ],
+  "hints": [
+    "Create `ip dhcp pool CLIENT_LAN`, set `network 172.16.50.0 255.255.255.0`, `default-router 172.16.50.1`, and `dns-server 1.1.1.1`.",
+    "Run `show ip dhcp binding` on R1 to inspect leased addresses."
+  ],
+  "walkthrough": [
+    "R1: `ip dhcp excluded-address 172.16.50.1 172.16.50.15` -> `ip dhcp pool OFFICE` -> `network 172.16.50.0 255.255.255.0` -> `default-router 172.16.50.1` -> `dns-server 1.1.1.1` -> `end`",
+    "PC1: run `ip dhcp`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 165,
+        "y": 105
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 420,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "DHCP-RTR",
+        "type": "router",
+        "x": 700,
+        "y": 185
+      },
+      {
+        "id": "LAP1",
+        "name": "Laptop1",
+        "type": "laptop",
+        "x": 165,
+        "y": 265
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 700,
+        "y": 65
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "LAP1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "172.16.50.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.88.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.88.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.88.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "dhcp_lease",
+      "label": "PC1 leased dynamic IP in 172.16.50.0",
+      "device": "PC1",
+      "interface": "Eth0",
+      "network": "172.16.50.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC1 default gateway is 172.16.50.1",
+      "device": "PC1",
+      "field": "defaultGateway",
+      "ip": "172.16.50.1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches R1 / Server via DHCP lease",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c4",
+      "type": "dhcp_lease",
+      "label": "Laptop1 leased dynamic IP in 172.16.50.0",
+      "device": "LAP1",
+      "interface": "Eth0",
+      "network": "172.16.50.0",
+      "mask": "255.255.255.0"
+    }
+  ],
+  "id": "040-dhcp-multi-client-office-leasing",
+  "order": 40,
+  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+  "track": "CCENT"
+}

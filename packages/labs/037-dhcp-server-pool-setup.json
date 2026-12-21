@@ -1,0 +1,124 @@
+{
+  "id": "037-dhcp-server-pool-setup",
+  "order": 37,
+  "module": 6,
+  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+  "track": "CCENT",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "DHCP Server Pool Setup",
+  "summary": "Turn R1 into an authoritative LAN DHCP server and dynamically lease an IPv4 address to PC1.",
+  "objective": "Configure `ip dhcp pool LAN` on R1 for 192.168.30.0/24 (default-router 192.168.30.1) and obtain a lease on PC1.",
+  "steps": [
+    "On R1 `(config)#`, exclude gateway addresses: `ip dhcp excluded-address 192.168.30.1 192.168.30.9`.",
+    "Create pool: `ip dhcp pool LAN`, `network 192.168.30.0 255.255.255.0`, `default-router 192.168.30.1`.",
+    "Click PC1 -> IP & VLANs tab (or CLI `ip dhcp`) and click Request DHCP.",
+    "Confirm PC1 receives a 192.168.30.x IP and pings R1 (192.168.30.1)."
+  ],
+  "hints": [
+    "Check `show ip dhcp binding` on R1 after PC1 completes its DHCP request."
+  ],
+  "commandChips": [
+    {
+      "command": "ip dhcp pool",
+      "syntax": "ip dhcp pool <name>",
+      "mode": "Global Config",
+      "description": "Creates a dynamic IPv4 address pool with subnet, gateway, and DNS options.",
+      "example": "R1(config)# ip dhcp pool LAN"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.30.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "dhcp_lease",
+      "label": "PC1 acquired DHCP IP in 192.168.30.0/24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "network": "192.168.30.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches R1 gateway",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `ip dhcp excluded-address 192.168.30.1 192.168.30.9` -> `ip dhcp pool LAN` -> `network 192.168.30.0 255.255.255.0` -> `default-router 192.168.30.1`",
+    "PC1 -> IP & VLANs tab -> Request DHCP (CLI: `ip dhcp`)"
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "032-saving-startup-configuration",
+  "order": 32,
+  "module": 5,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Saving Startup Configuration",
+  "summary": "Configure a branch router interface and persist the active configuration to NVRAM startup-config.",
+  "objective": "Configure R1 Gi0/0 as 192.168.1.1/24 (up) and save the configuration on R1.",
+  "steps": [
+    "Click R1, assign Gi0/0 = 192.168.1.1 / 255.255.255.0, and bring Gi0/0 Admin Up.",
+    "Save running-config to startup-config using the Save Config button in R1 IP & VLANs tab or `copy running-config startup-config` in CLI.",
+    "Verify PC1 can ping R1 (192.168.1.1)."
+  ],
+  "hints": [
+    "Unsaved changes in running-config are lost on a real router reload until saved to startup-config."
+  ],
+  "commandChips": [
+    {
+      "command": "copy running-config startup-config",
+      "syntax": "copy running-config startup-config",
+      "mode": "Privileged EXEC",
+      "description": "Commits the active running configuration to NVRAM startup configuration.",
+      "example": "R1# copy running-config startup-config"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 is up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "R1 Gi0/0 is 192.168.1.1 /24",
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "config_saved",
+      "label": "R1 configuration saved to startup-config",
+      "device": "R1"
+    }
+  ],
+  "walkthrough": [
+    "R1 -> Gi0/0 IP 192.168.1.1 / 255.255.255.0 + Admin Up",
+    "R1 -> click Save Config (or CLI `copy running-config startup-config`)"
+  ]
+}

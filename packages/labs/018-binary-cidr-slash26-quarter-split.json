@@ -1,0 +1,124 @@
+{
+  "module": 3,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Binary Subnetting: The /26 Block",
+  "summary": "Align PC1 to match SRV1 inside the third /26 block (172.20.4.128/26 -> hosts .129–.190).",
+  "objective": "Set PC1:Eth0 to 172.20.4.140 / 255.255.255.192 and reach SRV1 (172.20.4.150/26).",
+  "steps": [
+    "A /26 mask is 255.255.255.192 (block increment = 64: .0, .64, .128, .192).",
+    "Assign 172.20.4.140 / 255.255.255.192 to PC1 and verify ping to SRV1."
+  ],
+  "hints": [
+    "PC1 starts on 172.20.4.20/26 which sits in the first block (.0–.63).",
+    "Move PC1 to 172.20.4.140 with mask 255.255.255.192."
+  ],
+  "walkthrough": [
+    "PC1: `172.20.4.140` / `255.255.255.192`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 200,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SRV1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.20.4.20",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.20.4.150",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 set to 172.20.4.140/26",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "172.20.4.140",
+      "mask": "255.255.255.192"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 inside .128/26",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "018-binary-cidr-slash26-quarter-split",
+  "order": 18,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO"
+}

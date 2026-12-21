@@ -1,0 +1,188 @@
+{
+  "id": "104-nat-pat-overload",
+  "order": 104,
+  "module": 14,
+  "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
+  "track": "CCNP",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 10,
+  "title": "NAT / PAT Overload",
+  "summary": "Translate private RFC1918 LAN addresses to R1 public WAN IP so private hosts can reach public Internet servers.",
+  "objective": "Configure `ip nat inside` (Gi0/0), `ip nat outside` (Gi0/1), ACL 1 for 192.168.1.0/24, and PAT overload on R1.",
+  "steps": [
+    "ISP-R2 only knows public transit 203.0.113.0/30 — private 192.168.1.10 traffic fails without NAT!",
+    "On R1: mark `interface Gi0/0` -> `ip nat inside` and `interface Gi0/1` -> `ip nat outside`.",
+    "Create ACL: `access-list 1 permit 192.168.1.0 0.0.0.255`.",
+    "Enable PAT overload: `ip nat inside source list 1 interface Gi0/1 overload` and test `ping 8.8.8.8` from PC1."
+  ],
+  "hints": [
+    "Check `show ip nat translations` on R1 to inspect your active PAT mapping."
+  ],
+  "commandChips": [
+    {
+      "command": "ip nat inside source",
+      "syntax": "ip nat inside source list <acl> interface <if> overload",
+      "mode": "Global Config",
+      "description": "Enables PAT overload translating private inside hosts to the outside interface IP.",
+      "example": "R1(config)# ip nat inside source list 1 interface Gi0/1 overload"
+    },
+    {
+      "command": "access-list",
+      "syntax": "access-list <1-99|100-199> <permit|deny> ...",
+      "mode": "Global Config",
+      "description": "Defines packet filtering rules applied via ip access-group on interfaces.",
+      "example": "R1(config)# access-list 10 deny host 192.168.10.20"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "ISP-R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "DNS-8.8.8.8",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/0"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "0.0.0.0",
+          "mask": "0.0.0.0",
+          "nextHop": "203.0.113.2"
+        }
+      ]
+    },
+    "R2": {
+      "hostname": "ISP-R2",
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "203.0.113.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "8.8.8.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "hostname": "DNS-8.8.8.8",
+      "defaultGateway": "8.8.8.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "8.8.8.8",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "nat_configured",
+      "label": "NAT inside/outside & PAT rule configured on R1",
+      "device": "R1",
+      "insideInterface": "Gi0/0",
+      "outsideInterface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "Private PC1 reaches public SRV1 (8.8.8.8) via NAT",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `int g0/0` -> `ip nat inside`; `int g0/1` -> `ip nat outside`",
+    "R1: `access-list 1 permit 192.168.1.0 0.0.0.255` -> `ip nat inside source list 1 interface Gi0/1 overload`"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "029-hostname-and-privileged-mode",
+  "order": 29,
+  "module": 5,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Hostname & Privileged Mode",
+  "summary": "Step from User EXEC (>) to Global Config ((config)#) and standardize router and switch hostnames.",
+  "objective": "Rename R1 to CORE-R1 and SW1 to ACC-SW1.",
+  "steps": [
+    "Click R1 -> CLI Terminal tab, enter `enable` then `configure terminal`.",
+    "Set the hostname with `hostname CORE-R1` (or edit Hostname in the IP & VLANs tab).",
+    "Click SW1 and set its hostname to `ACC-SW1`.",
+    "Verify both chassis labels update immediately on the topology."
+  ],
+  "hints": [
+    "Hostnames are case-sensitive in verification: CORE-R1 and ACC-SW1."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "show running-config",
+      "syntax": "show running-config",
+      "mode": "Privileged EXEC",
+      "description": "Displays the active in-memory configuration across all interfaces and protocols.",
+      "example": "R1# show running-config"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 270,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 630,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {},
+  "checks": [
+    {
+      "id": "c1",
+      "type": "hostname_matches",
+      "label": "R1 renamed to CORE-R1",
+      "device": "R1",
+      "hostname": "CORE-R1"
+    },
+    {
+      "id": "c2",
+      "type": "hostname_matches",
+      "label": "SW1 renamed to ACC-SW1",
+      "device": "SW1",
+      "hostname": "ACC-SW1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `en` -> `conf t` -> `hostname CORE-R1`",
+    "SW1: `en` -> `conf t` -> `hostname ACC-SW1`"
+  ]
+}

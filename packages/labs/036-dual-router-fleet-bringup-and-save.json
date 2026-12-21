@@ -1,0 +1,125 @@
+{
+  "module": 5,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Multi-Device Interface Bring-Up & Save",
+  "summary": "Standardize hostnames, bring up all shutdown transit interfaces across R1 and R2, and save NVRAM on both routers.",
+  "objective": "Bring up R1:Gi0/0 (10.0.0.1/30) and R2:Gi0/0 (10.0.0.2/30), rename to RTR-A and RTR-B, and save configs.",
+  "steps": [
+    "Enable Gi0/0 with `no shutdown` on both routers.",
+    "Rename R1 -> `RTR-A`, R2 -> `RTR-B`, and run `write memory` on each."
+  ],
+  "hints": [
+    "Check `show ip interface brief` on both routers to verify `up/up`.",
+    "Ensure PC1 or R1 can ping 10.0.0.2."
+  ],
+  "walkthrough": [
+    "R1: `hostname RTR-A`, `int g0/0` -> `no sh`, `wr mem`",
+    "R2: `hostname RTR-B`, `int g0/0` -> `no sh`, `wr mem`"
+  ],
+  "commandChips": [
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 260,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 640,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.0.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": false
+        }
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.0.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": false
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "hostname_matches",
+      "label": "R1 renamed to RTR-A",
+      "device": "R1",
+      "hostname": "RTR-A"
+    },
+    {
+      "id": "c2",
+      "type": "hostname_matches",
+      "label": "R2 renamed to RTR-B",
+      "device": "R2",
+      "hostname": "RTR-B"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "RTR-A reaches RTR-B across link",
+      "fromDevice": "R1",
+      "toTarget": "R2"
+    },
+    {
+      "id": "c4",
+      "type": "config_saved",
+      "label": "RTR-A NVRAM saved",
+      "device": "R1"
+    },
+    {
+      "id": "c5",
+      "type": "config_saved",
+      "label": "RTR-B NVRAM saved",
+      "device": "R2"
+    }
+  ],
+  "id": "036-dual-router-fleet-bringup-and-save",
+  "order": 36,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT"
+}

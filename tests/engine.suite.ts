@@ -1,0 +1,253 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  addAclRuleVisual,
+  addOspfNetworkVisual,
+  applyPcSettingsViaCli,
+  bindInterfaceAclVisual,
+  buildNetworkStateFromLab,
+  connectCable,
+  createDeviceState,
+  disconnectCable,
+  executeCliCommand,
+  findNextUnlockedLab,
+  getInterfaceStatus,
+  getLabLockState,
+  gradeLab,
+  injectRandomFault,
+  isModuleUnlocked,
+  removeDevice,
+  setInterfaceAdmin,
+  setInterfaceIpConfig,
+  tracePduSimulation,
+} from '../packages/engine/src';
+import { buildOfflineLabPack, parseOfflineLabPack } from '../packages/labs/src/pack';
+import { LabDefinition, NetworkState } from '../packages/engine/src/types';
+
+function loadLabsFromDisk(): LabDefinition[] {
+  const dir = path.resolve('packages/labs');
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && f !== 'package.json')
+    .sort();
+  return files.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8')) as LabDefinition);
+}
+
+function runCmds(state: NetworkState, deviceId: string, cmds: string[]): NetworkState {
+  let curr = state;
+  for (const cmd of cmds) {
+    curr = executeCliCommand(curr, deviceId, cmd).state;
+  }
+  return curr;
+}
+
+type SolverOp =
+  | { op: 'connect'; from: [string, string]; to: [string, string]; cable?: 'patch' | 'crossover' | 'fiber' | 'console' | 'wireless' }
+  | { op: 'adminUp'; dev: string; iface: string; up: boolean }
+  | { op: 'pc'; dev: string; ip: string; mask: string; gw?: string }
+  | { op: 'ip'; dev: string; iface: string; ip: string; mask: string; up?: boolean }
+  | { op: 'hostname'; dev: string; name: string }
+  | { op: 'cli'; dev: string; cmds: string[] };
+
+const solvers = JSON.parse(
+  fs.readFileSync(path.resolve('tests/generated-solvers.json'), 'utf-8')
+) as Record<string, SolverOp[]>;
+
+function applySolver(initial: NetworkState, ops: SolverOp[]): NetworkState {
+  let s = initial;
+  for (const op of ops) {
+    switch (op.op) {
+      case 'connect':
+        s = connectCable(s, op.from[0], op.from[1], op.to[0], op.to[1], op.cable);
+        break;
+      case 'adminUp':
+        s = setInterfaceAdmin(s, op.dev, op.iface, op.up);
+        break;
+      case 'pc':
+        s = applyPcSettingsViaCli(s, op.dev, {
+          ipAddress: op.ip,
+          subnetMask: op.mask,
+          defaultGateway: op.gw,
+        });
+        break;
+      case 'ip':
+        s = setInterfaceIpConfig(s, op.dev, op.iface, op.ip, op.mask);
+        if (op.up) s = setInterfaceAdmin(s, op.dev, op.iface, true);
+        break;
+      case 'hostname':
+        s = runCmds(s, op.dev, ['en', 'conf t', `hostname ${op.name}`, 'end']);
+        break;
+      case 'cli':
+        s = runCmds(s, op.dev, op.cmds);
+        break;
+    }
+  }
+  return s;
+}
+
+const labs = loadLabsFromDisk();
+assert.equal(labs.length, 150, `Expected 150 labs, found ${labs.length}`);
+
+const expectedModuleCounts = [6, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 8, 9, 9, 10, 10, 9];
+for (let m = 1; m <= 18; m++) {
+  const modLabs = labs.filter((l) => l.module === m);
+  assert.equal(
+    modLabs.length,
+    expectedModuleCounts[m - 1],
+    `Module ${m} expected ${expectedModuleCounts[m - 1]} labs, found ${modLabs.length}`
+  );
+}
+
+const byId = new Map(labs.map((l) => [l.id, l]));
+
+for (const lab of labs) {
+  assert.ok(Array.isArray(lab.walkthrough) && lab.walkthrough.length > 0, `Lab ${lab.id} missing walkthrough`);
+  assert.ok(Array.isArray(lab.hints) && lab.hints.length > 0, `Lab ${lab.id} missing hints`);
+
+  const initial = buildNetworkStateFromLab(lab);
+  if (lab.module === 18 && lab.faults && lab.faults.length > 0) {
+    const baseReport = gradeLab(initial, lab.checks);
+    assert.equal(baseReport.passed, true, `Baseline of fault drill ${lab.id} should pass: ${JSON.stringify(baseReport.results)}`);
+    for (const f of lab.faults) {
+      const broken = injectRandomFault({ ...lab, faults: [f] }).state;
+      assert.equal(
+        gradeLab(broken, lab.checks).passed,
+        false,
+        `Fault ${f.id} in ${lab.id} failed to break baseline`
+      );
+    }
+  } else {
+    const ops = solvers[lab.id];
+    assert.ok(ops && ops.length > 0, `Missing solver actions for ${lab.id}`);
+    const initReport = gradeLab(initial, lab.checks);
+    assert.equal(initReport.passed, false, `${lab.id} unexpectedly passed initially`);
+    const solved = applySolver(initial, ops);
+    const solvedReport = gradeLab(solved, lab.checks);
+    assert.equal(
+      solvedReport.passed,
+      true,
+      `${lab.id} failed after solver: ${JSON.stringify(solvedReport.results)}`
+    );
+  }
+}
+
+// Verify cabling fixes: prevent duplicate cables, reject media mismatch, release ports cleanly
+{
+  let s: NetworkState = {
+    devices: {
+      PC1: createDeviceState('PC1', 'PC1', 'pc', 100, 100),
+      SW1: createDeviceState('SW1', 'SW1', 'l2switch', 300, 100),
+      LAP1: createDeviceState('LAP1', 'LAP1', 'laptop', 500, 100),
+    },
+    links: [],
+  };
+  s = connectCable(s, 'PC1', 'Eth0', 'SW1', 'Fa0/1', 'patch');
+  assert.equal(s.links.length, 1);
+  // Connecting exact same endpoints again must NOT create duplicate
+  s = connectCable(s, 'SW1', 'Fa0/1', 'PC1', 'Eth0', 'patch');
+  assert.equal(s.links.length, 1, 'Duplicate port link should be prevented');
+  // Console <-> Ethernet media mismatch rejected cleanly
+  s = connectCable(s, 'PC1', 'RS232', 'SW1', 'Fa0/2', 'patch');
+  assert.equal(s.links.length, 1, 'Console <-> Ethernet mismatch must be rejected');
+  // Wireless <-> Ethernet mismatch rejected cleanly
+  s = connectCable(s, 'LAP1', 'Wlan0', 'SW1', 'Fa0/2', 'patch');
+  assert.equal(s.links.length, 1, 'Wireless <-> Wired mismatch must be rejected');
+  // Unplug sets statusText -> notconnect
+  s = disconnectCable(s, s.links[0].id);
+  assert.equal(s.links.length, 0);
+  assert.equal(getInterfaceStatus(s, 'SW1', 'Fa0/1').statusText, 'notconnect');
+  // Removing PC1 when connected also cleans up link & releases SW1:Fa0/1 -> notconnect
+  s = connectCable(s, 'PC1', 'Eth0', 'SW1', 'Fa0/1', 'patch');
+  s = removeDevice(s, 'PC1');
+  assert.equal(s.devices['PC1'], undefined);
+  assert.equal(s.links.length, 0, 'removeDevice must unlink all attached cables');
+  assert.equal(getInterfaceStatus(s, 'SW1', 'Fa0/1').statusText, 'notconnect');
+}
+
+// Verify Live Simulation trace: MAC, IP, TTL, VLAN & exact Drop Categories
+{
+  const gwLab = byId.get('022-default-gateway-routing')!;
+  let s = buildNetworkStateFromLab(gwLab);
+  s = applySolver(s, solvers[gwLab.id]);
+  const trace = tracePduSimulation(s, 'PC1', 'PC2');
+  assert.equal(trace.success, true, `PDU trace expected success: ${trace.failureReason ?? ''}`);
+  assert.ok(trace.hops.length >= 2);
+  assert.ok(trace.hops[0].srcMac.startsWith('0050.'), 'Expected virtual MAC in PDU trace');
+  assert.equal(trace.hops[0].ttl, 64, 'Expected initial TTL 64 on first hop');
+
+  // Verify ACL deny drop category
+  const aclLab = byId.get('122-standard-acl-filtering')!;
+  let as = buildNetworkStateFromLab(aclLab);
+  as = addAclRuleVisual(as, 'R1', '10', 'standard', {
+    action: 'deny',
+    protocol: 'ip',
+    source: '192.168.10.20',
+    wildcard: '0.0.0.0',
+  });
+  as = addAclRuleVisual(as, 'R1', '10', 'standard', {
+    action: 'permit',
+    protocol: 'ip',
+    source: 'any',
+  });
+  as = bindInterfaceAclVisual(as, 'R1', 'Gi0/1', 'out', '10');
+  const aclTrace = tracePduSimulation(as, 'PC2', 'SRV1');
+  assert.equal(aclTrace.success, false);
+  assert.ok(
+    aclTrace.hops.some((h) => h.status === 'drop' && h.dropCategory === 'ACL deny'),
+    'Expected ACL deny dropCategory on blocked PDU'
+  );
+
+  // Verify OSPF visual mutator still works cleanly
+  const ospfLab = byId.get('081-ospf-route-verification')!;
+  let os = buildNetworkStateFromLab(ospfLab);
+  os = addOspfNetworkVisual(os, 'R3', 1, '10.0.23.0', '0.0.0.3', 0);
+  os = addOspfNetworkVisual(os, 'R3', 1, '172.16.30.0', '0.0.0.255', 0);
+  assert.equal(gradeLab(os, ospfLab.checks).passed, true);
+}
+
+// Verify progressive locking (sequential unlock + Review Mode) & Offline Lab Pack serialization
+{
+  const lockInitial = getLabLockState(labs, [], false);
+  assert.equal(lockInitial[labs[0].id].unlocked, true, 'Lab 001 must always start unlocked');
+  assert.equal(lockInitial[labs[1].id].unlocked, false, 'Lab 002 must lock until Lab 001 passes');
+  assert.equal(lockInitial[labs[1].id].prerequisiteLab?.id, labs[0].id);
+  assert.equal(isModuleUnlocked(labs, 1, lockInitial), true);
+  assert.equal(isModuleUnlocked(labs, 2, lockInitial), false);
+  assert.equal(findNextUnlockedLab(labs, [], lockInitial)?.id, labs[0].id);
+
+  // Completing Lab 1 unlocks Lab 2 but leaves Lab 3 locked
+  const lockAfterFirst = getLabLockState(labs, [labs[0].id], false);
+  assert.equal(lockAfterFirst[labs[1].id].unlocked, true);
+  assert.equal(lockAfterFirst[labs[2].id].unlocked, false);
+  assert.equal(findNextUnlockedLab(labs, [labs[0].id], lockAfterFirst)?.id, labs[1].id);
+
+  // Completing all labs of Module 1 unlocks Module 2
+  const mod1Ids = labs.filter((l) => l.module === 1).map((l) => l.id);
+  const lockAfterMod1 = getLabLockState(labs, mod1Ids, false);
+  assert.equal(isModuleUnlocked(labs, 2, lockAfterMod1), true);
+  assert.equal(isModuleUnlocked(labs, 3, lockAfterMod1), false);
+
+  // Review Mode unlocks every lab and every module immediately
+  const lockReview = getLabLockState(labs, [], true);
+  assert.equal(lockReview[labs[labs.length - 1].id].unlocked, true);
+  assert.equal(isModuleUnlocked(labs, 18, lockReview), true);
+
+  // Offline Lab Pack build + roundtrip parse + bad JSON rejection
+  const pack = buildOfflineLabPack(labs, 'test-sha256');
+  assert.equal(pack.format, 'netgit-academy-offline-pack');
+  assert.equal(pack.moduleCount, 18);
+  assert.equal(pack.labCount, 150);
+  const roundtrip = parseOfflineLabPack(JSON.stringify(pack));
+  assert.equal(roundtrip.ok, true);
+  if (roundtrip.ok) {
+    assert.equal(roundtrip.pack.labCount, 150);
+    assert.equal(roundtrip.pack.sha256, 'test-sha256');
+  }
+  const bad = parseOfflineLabPack('{"format":"wrong","labs":[]}');
+  assert.equal(bad.ok, false);
+}
+
+console.log(
+  '✓ All 150 labs across 18 modules, progressive locking, offline pack, cabling integrity, and Live Simulation verified!'
+);

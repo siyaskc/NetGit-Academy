@@ -1,0 +1,108 @@
+{
+  "module": 9,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Elect Core L3 Switch as STP Root Bridge",
+  "summary": "Lower L3SW1 bridge priority to 4096 so core switch becomes STP Root Bridge over access switches.",
+  "objective": "Make L3SW1 the Spanning Tree Root Bridge and verify end-to-end host reachability.",
+  "steps": [
+    "Run `show spanning-tree` on SW1 and L3SW1 to inspect the current Root Bridge.",
+    "Set `spanning-tree vlan 1 priority 4096` on L3SW1."
+  ],
+  "hints": [
+    "Access switches have priority 32768 by default.",
+    "Lowest numeric bridge priority wins Root election."
+  ],
+  "walkthrough": [
+    "L3SW1: `spanning-tree vlan 1 priority 4096`"
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "SW1",
+        "name": "Access-SW1",
+        "type": "l2switch",
+        "x": 220,
+        "y": 245
+      },
+      {
+        "id": "L3SW1",
+        "name": "Core-L3SW",
+        "type": "l3switch",
+        "x": 450,
+        "y": 115
+      },
+      {
+        "id": "SW2",
+        "name": "Access-SW2",
+        "type": "l2switch",
+        "x": 680,
+        "y": 245
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "L3SW1",
+          "Gi0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/24"
+        ],
+        "to": [
+          "L3SW1",
+          "Gi0/4"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/2"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SW1": {
+      "stpPriority": 8192
+    },
+    "SW2": {
+      "stpPriority": 16384
+    },
+    "L3SW1": {
+      "stpPriority": 32768
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "stp_root",
+      "label": "Core-L3SW is STP Root Bridge",
+      "device": "L3SW1"
+    }
+  ],
+  "id": "066-stp-elect-l3-core-root-bridge",
+  "order": 66,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA"
+}

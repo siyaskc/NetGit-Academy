@@ -1,0 +1,199 @@
+{
+  "id": "023-ping-and-traceroute-diagnostics",
+  "order": 23,
+  "module": 4,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 7,
+  "title": "Ping & Traceroute Diagnostics",
+  "summary": "Trace a multi-hop outage across two routers and restore the failed downstream interface.",
+  "objective": "Run `traceroute 10.0.2.50` from PC1 to pinpoint where packets stop, then enable R2 Gi0/0.",
+  "steps": [
+    "Open PC1 CLI Terminal and run `traceroute 10.0.2.50`.",
+    "Observe traffic passes R1 (10.0.1.1) and R2 (10.0.12.2), then drops before SRV1.",
+    "Click R2 and look at the red link / dark LED on Gi0/0.",
+    "Toggle R2 Gi0/0 to Admin Up in the Ports tab (or `no shutdown` in CLI) and re-test `ping 10.0.2.50`."
+  ],
+  "hints": [
+    "Traceroute isolates the exact hop where forwarding breaks.",
+    "R2 Gi0/0 already holds IP 10.0.2.1/24; it only needs Admin Up."
+  ],
+  "commandChips": [
+    {
+      "command": "traceroute",
+      "syntax": "traceroute <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Traces each Layer 3 hop along the path to a remote host.",
+      "example": "PC1# traceroute 10.2.0.50"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/0"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.0.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.0.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "10.0.2.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.12.2"
+        }
+      ]
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "10.0.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "10.0.1.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.12.1"
+        }
+      ]
+    },
+    "SRV1": {
+      "defaultGateway": "10.0.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.0.2.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R2 Gi0/0 is up/up",
+      "device": "R2",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (10.0.2.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R2 -> Ports tab -> toggle Gi0/0 to Admin Up (CLI: `int g0/0` -> `no sh`)"
+  ]
+}

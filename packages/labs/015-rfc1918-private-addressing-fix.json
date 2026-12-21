@@ -1,0 +1,150 @@
+{
+  "module": 3,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Replace Non-Standard IP with RFC1918",
+  "summary": "PC2 was mistakenly assigned a public IP (203.0.113.20) on an internal LAN. Reassign it to RFC1918 192.168.15.20/24.",
+  "objective": "Configure PC2:Eth0 with 192.168.15.20 / 255.255.255.0 so it joins PC1 and SRV1.",
+  "steps": [
+    "Select PC2 -> IP & VLANs tab -> inspect current public IP mismatch.",
+    "Set IP 192.168.15.20 and Mask 255.255.255.0, then test ping to SRV1."
+  ],
+  "hints": [
+    "RFC1918 blocks are 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16.",
+    "SRV1 uses 192.168.15.100/24."
+  ],
+  "walkthrough": [
+    "`PC2` -> IP `192.168.15.20` Mask `255.255.255.0`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 180,
+        "y": 105
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 180,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.15.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "203.0.113.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.15.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC2 uses RFC1918 192.168.15.20/24",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "192.168.15.20",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC2 reaches SRV1 on private LAN",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "015-rfc1918-private-addressing-fix",
+  "order": 15,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO"
+}

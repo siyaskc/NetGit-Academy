@@ -1,0 +1,139 @@
+{
+  "id": "033-basic-topology-documentation",
+  "order": 33,
+  "module": 5,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Basic Topology Documentation",
+  "summary": "Document interface descriptions on routers and switches so field engineers know what every port feeds.",
+  "objective": "Set descriptive labels on R1 Gi0/0 (containing \"SW1\") and SW1 Fa0/2 (containing \"SRV1\"), then save R1 config.",
+  "steps": [
+    "Click R1 -> Ports tab -> edit Gi0/0 Description to `Uplink to SW1 Fa0/24`.",
+    "Click SW1 -> Ports tab -> edit Fa0/2 Description to `Link to SRV1`.",
+    "Save startup-config on R1 (`Save Config` or `write memory`) and verify R1 reaches SRV1."
+  ],
+  "hints": [
+    "In CLI, use `description <text>` under `(config-if)#`."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "copy running-config startup-config",
+      "syntax": "copy running-config startup-config",
+      "mode": "Privileged EXEC",
+      "description": "Commits the active running configuration to NVRAM startup configuration.",
+      "example": "R1# copy running-config startup-config"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Prints every interface IP, physical status, and line protocol state.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.1.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.1.1.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_description",
+      "label": "R1 Gi0/0 description mentions SW1",
+      "device": "R1",
+      "interface": "Gi0/0",
+      "contains": "SW1"
+    },
+    {
+      "id": "c2",
+      "type": "interface_description",
+      "label": "SW1 Fa0/2 description mentions SRV1",
+      "device": "SW1",
+      "interface": "Fa0/2",
+      "contains": "SRV1"
+    },
+    {
+      "id": "c3",
+      "type": "config_saved",
+      "label": "R1 configuration saved",
+      "device": "R1"
+    }
+  ],
+  "walkthrough": [
+    "R1 Gi0/0 -> Description `Uplink to SW1` + Save Config",
+    "SW1 Fa0/2 -> Description `Link to SRV1`"
+  ]
+}

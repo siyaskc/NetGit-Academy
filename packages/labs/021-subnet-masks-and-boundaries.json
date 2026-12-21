@@ -1,0 +1,150 @@
+{
+  "id": "021-subnet-masks-and-boundaries",
+  "order": 21,
+  "module": 4,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 7,
+  "title": "Subnet Masks & Boundaries",
+  "summary": "Calculate /26 subnet host ranges (192.168.4.0/26) and place a workstation cleanly inside the block.",
+  "objective": "Configure PC2 inside the 192.168.4.0/26 subnet (IP 192.168.4.25, mask 255.255.255.192) to communicate with PC1 and SRV1.",
+  "steps": [
+    "Inspect PC1 (192.168.4.10 / 255.255.255.192) and SRV1 (192.168.4.60 / 255.255.255.192).",
+    "Notice /26 has block size 64: valid hosts span 192.168.4.1 through 192.168.4.62.",
+    "Select PC2 -> IP & VLANs tab and configure IP 192.168.4.25 with Subnet Mask 255.255.255.192.",
+    "Verify PC2 can reach both PC1 and SRV1."
+  ],
+  "hints": [
+    "255.255.255.192 equals /26 (64 addresses per subnet, 62 usable hosts).",
+    "Using 255.255.255.0 on PC2 causes an asymmetric mask mismatch."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 174,
+        "y": 105
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 174,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 456,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 726,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.4.10",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.4.60",
+          "subnetMask": "255.255.255.192",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC2 is 192.168.4.25 /26",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "192.168.4.25",
+      "mask": "255.255.255.192"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC2 reaches PC1",
+      "fromDevice": "PC2",
+      "toTarget": "PC1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC2 reaches SRV1",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "PC2 -> IP & VLANs tab -> IP 192.168.4.25, Mask 255.255.255.192 -> Apply"
+  ]
+}

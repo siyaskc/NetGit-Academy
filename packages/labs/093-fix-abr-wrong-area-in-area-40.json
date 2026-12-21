@@ -1,0 +1,269 @@
+{
+  "module": 12,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 8,
+  "title": "Troubleshoot Area 40 ABR Partition",
+  "summary": "Connect Area 0 (10.40.1.0/24) and Area 40 (10.40.2.0/24) through ABR router R2.",
+  "objective": "Configure ABR R2 matching Area 0 toward R1 and Area 40 toward R3 so inter-area routes converge.",
+  "steps": [
+    "Inspect R1 (Area 0) and R3 (Area 40) OSPF config via Routing tab or `show running-config`.",
+    "Match R2 interfaces cleanly to Area 0 and Area 40."
+  ],
+  "hints": [
+    "Both ends of a point-to-point OSPF transit link must share the exact same Area ID.",
+    "Check `show ip ospf neighbor` on R2 until both R1 and R3 reach FULL."
+  ],
+  "walkthrough": [
+    "R2: `router ospf 1` -> `no network 10.7.23.0 0.0.0.3 area 0` -> `network 10.7.23.0 0.0.0.3 area 40`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 115,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1 (A0)",
+        "type": "router",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2 (ABR)",
+        "type": "router",
+        "x": 455,
+        "y": 115
+      },
+      {
+        "id": "R3",
+        "name": "R3 (A40)",
+        "type": "router",
+        "x": 630,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 790,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "R3",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R3",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.40.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.40.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.2.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.40.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.7.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "1.1.1.1",
+        "networks": [
+          {
+            "network": "10.40.1.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.7.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/0"
+        ]
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.7.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.7.23.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "2.2.2.2",
+        "networks": [
+          {
+            "network": "10.7.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          },
+          {
+            "network": "10.7.23.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "R3": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.7.23.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.40.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "3.3.3.3",
+        "networks": [
+          {
+            "network": "10.7.23.0",
+            "wildcard": "0.0.0.3",
+            "area": 40
+          },
+          {
+            "network": "10.40.2.0",
+            "wildcard": "0.0.0.255",
+            "area": 40
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/1"
+        ]
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "ABR R2 forms FULL adjacency in Area 0",
+      "device": "R2",
+      "neighborDevice": "R1"
+    },
+    {
+      "id": "c2",
+      "type": "ospf_neighbor",
+      "label": "ABR R2 forms FULL adjacency in Area 40",
+      "device": "R2",
+      "neighborDevice": "R3"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 (10.40.1.10) reaches SRV1 (10.40.2.100)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "093-fix-abr-wrong-area-in-area-40",
+  "order": 93,
+  "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
+  "track": "CCNP"
+}

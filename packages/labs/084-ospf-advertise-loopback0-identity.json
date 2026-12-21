@@ -1,0 +1,136 @@
+{
+  "module": 11,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Advertise Loopback0 in OSPF Area 0",
+  "summary": "Advertise R2 Loopback0 (`2.2.2.2/32`) into OSPF so R1 learns a /32 `O` host route.",
+  "objective": "Configure R2 OSPF network `2.2.2.2 0.0.0.0 area 0` so R1 reaches 2.2.2.2.",
+  "steps": [
+    "Open R2 Routing tab (or CLI `router ospf 1`).",
+    "Advertise `2.2.2.2` with wildcard `0.0.0.0` in Area `0`."
+  ],
+  "hints": [
+    "Wildcard `0.0.0.0` matches an exact single /32 Loopback IP.",
+    "Check `show ip route` on R1."
+  ],
+  "walkthrough": [
+    "R2: `router ospf 1` -> `network 2.2.2.2 0.0.0.0 area 0`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 620,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "1.1.1.1",
+        "networks": [
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Loopback0": {
+          "ipAddress": "2.2.2.2",
+          "subnetMask": "255.255.255.255",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "2.2.2.2",
+        "networks": [
+          {
+            "network": "10.0.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": []
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "route_exists",
+      "label": "R1 learns OSPF route to 2.2.2.2/32",
+      "device": "R1",
+      "prefix": "2.2.2.2",
+      "mask": "255.255.255.255",
+      "protocol": "O"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "R1 pings R2 Loopback 2.2.2.2",
+      "fromDevice": "R1",
+      "toTarget": "2.2.2.2"
+    }
+  ],
+  "id": "084-ospf-advertise-loopback0-identity",
+  "order": 84,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA"
+}

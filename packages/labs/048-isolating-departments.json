@@ -1,0 +1,212 @@
+{
+  "id": "048-isolating-departments",
+  "order": 48,
+  "module": 7,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Isolating Departments",
+  "summary": "Separate Guest PC2 & PC4 into VLAN 20 so they cannot reach Staff PC1 & PC3 despite sharing an IP block.",
+  "objective": "Move SW1 Fa0/2 and Fa0/4 into VLAN 20 while keeping Fa0/1 and Fa0/3 in VLAN 10, blocking PC1 -> PC2 at Layer 2.",
+  "steps": [
+    "Notice initially all four hosts sit in VLAN 1 and can ping across departments.",
+    "On SW1, create VLAN 10 (STAFF) and VLAN 20 (GUEST).",
+    "Assign Fa0/1 and Fa0/3 to VLAN 10; assign Fa0/2 and Fa0/4 to VLAN 20.",
+    "Confirm PC1 reaches PC3, PC2 reaches PC4, and PC1 cannot reach PC2."
+  ],
+  "hints": [
+    "Layer 2 switches never forward frames between different VLANs without a router or SVI."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "vlan",
+      "syntax": "vlan <id> / name <label>",
+      "mode": "Global / VLAN Config",
+      "description": "Creates a Layer 2 broadcast domain in the switch VLAN database.",
+      "example": "SW1(config)# vlan 10"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged access switchport to a specific VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 163,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 163,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC3",
+        "name": "PC3",
+        "type": "pc",
+        "x": 737,
+        "y": 100
+      },
+      {
+        "id": "PC4",
+        "name": "PC4",
+        "type": "pc",
+        "x": 737,
+        "y": 270
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "PC3",
+          "Eth0"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/4"
+        ],
+        "to": [
+          "PC4",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.11",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.12",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC3": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.13",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC4": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.14",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "switchport_vlan",
+      "label": "Fa0/1 in VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "vlanId": 10
+    },
+    {
+      "id": "c2",
+      "type": "switchport_vlan",
+      "label": "Fa0/2 in VLAN 20",
+      "device": "SW1",
+      "interface": "Fa0/2",
+      "vlanId": 20
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC3 (VLAN 10)",
+      "fromDevice": "PC1",
+      "toTarget": "PC3"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "PC2 reaches PC4 (VLAN 20)",
+      "fromDevice": "PC2",
+      "toTarget": "PC4"
+    },
+    {
+      "id": "c5",
+      "type": "must_not_reach",
+      "label": "PC1 isolated from PC2 across VLANs",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "SW1: Create VLAN 10 & VLAN 20; set Fa0/1 & Fa0/3 -> VLAN 10, Fa0/2 & Fa0/4 -> VLAN 20"
+  ]
+}

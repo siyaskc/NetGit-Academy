@@ -1,0 +1,149 @@
+{
+  "id": "008-rj45-ports-and-interfaces",
+  "order": 8,
+  "module": 2,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "RJ45 Ports & Interfaces",
+  "summary": "Identify 100Mbps access ports vs 1000Mbps uplink sockets and complete a switch-to-router uplink.",
+  "objective": "Inspect SW1 front-panel ports, connect SW1 Fa0/24 to R1 Gi0/0, and bring R1 Gi0/0 online.",
+  "steps": [
+    "Hover over SW1 front-panel sockets to compare 100Mbps Fa0/1..4 ports with the 1000Mbps Fa0/24 uplink.",
+    "Use Plug Cable (or drag from port socket) to connect SW1 Fa0/24 to R1 Gi0/0.",
+    "Click R1, open the Ports tab, and enable Gi0/0 (Admin Up).",
+    "Confirm the green link LED illuminates on both SW1 Fa0/24 and R1 Gi0/0."
+  ],
+  "hints": [
+    "Uplink ports like Fa0/24 typically connect switches to routers or distribution switches.",
+    "Check the Cable Info tab after wiring to verify the 1000Mbps full-duplex link."
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Click Port A -> Click Port B",
+      "mode": "Topology Canvas",
+      "description": "Plugs a Cat6 patch or rollover console cable between two open hardware sockets.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Prints every interface IP, physical status, and line protocol state.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 163,
+        "y": 240
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 240
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 737,
+        "y": 240
+      },
+      {
+        "id": "AP1",
+        "name": "AP1",
+        "type": "ap",
+        "x": 450,
+        "y": 80
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "AP1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": false
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Uplink connects SW1:Fa0/24 to R1:Gi0/0",
+      "fromDevice": "SW1",
+      "fromInterface": "Fa0/24",
+      "toDevice": "R1",
+      "toInterface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 is up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 can reach R1 (192.168.1.1)",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "walkthrough": [
+    "Cable Tool -> SW1:Fa0/24 to R1:Gi0/0 (Patch cable)",
+    "R1 -> Ports tab -> toggle Gi0/0 to Admin Up (CLI: `int g0/0` -> `no sh`)"
+  ]
+}

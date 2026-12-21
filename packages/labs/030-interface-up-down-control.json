@@ -1,0 +1,164 @@
+{
+  "id": "030-interface-up-down-control",
+  "order": 30,
+  "module": 5,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 6,
+  "title": "Interface Up / Down Control",
+  "summary": "Configure dual router interfaces from scratch and activate both physical ports.",
+  "objective": "Assign R1 Gi0/0 (172.16.1.1/24) and Gi0/1 (172.16.2.1/24), bring both up, and pass traffic from PC1 to SRV1.",
+  "steps": [
+    "Click R1 -> IP & VLANs tab and set Gi0/0 = 172.16.1.1 / 255.255.255.0 and Gi0/1 = 172.16.2.1 / 255.255.255.0.",
+    "In R1 -> Ports tab (or CLI `no shutdown`), enable both Gi0/0 and Gi0/1.",
+    "Verify both links on R1 turn green and test connectivity from PC1 to SRV1."
+  ],
+  "hints": [
+    "PC1 (172.16.1.10) and SRV1 (172.16.2.50) already point to .1 gateways."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ip address",
+      "syntax": "ip address <ip> <mask>",
+      "mode": "Interface Config",
+      "description": "Binds an IPv4 address and subnet mask to a routed port or SVI.",
+      "example": "R1(config-if)# ip address 192.168.1.1 255.255.255.0"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 186,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 714,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.16.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "172.16.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.2.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "R1 Gi0/0 is up/up",
+      "device": "R1",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "R1 Gi0/1 is up/up",
+      "device": "R1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c3",
+      "type": "ip_matches",
+      "label": "R1 Gi0/0 is 172.16.1.1 /24",
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "172.16.1.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c4",
+      "type": "ip_matches",
+      "label": "R1 Gi0/1 is 172.16.2.1 /24",
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "172.16.2.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c5",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (172.16.2.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `int g0/0` -> `ip add 172.16.1.1 255.255.255.0` -> `no sh`",
+    "R1: `int g0/1` -> `ip add 172.16.2.1 255.255.255.0` -> `no sh`"
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "id": "143-fault-drill-wrong-vlan-or-mask",
+  "order": 143,
+  "module": 18,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Fault Drill: Wrong VLAN or Subnet Mask",
+  "summary": "All hardware LEDs look green, yet traffic drops silently due to a VLAN or subnet mask defect.",
+  "objective": "Audit SW1 VLAN assignments and PC1 IPv4/Gateway settings to restore reachability to SRV1.",
+  "steps": [
+    "Notice all physical link LEDs are green — this is a logical L2/L3 config fault.",
+    "Check PC1 IP/Mask/Gateway in IP & VLANs (baseline: 10.1.10.10 / 255.255.255.0 gw 10.1.10.1).",
+    "Check SW1 Ports tab (`show vlan brief`) to confirm Fa0/1 and Fa0/24 both sit in VLAN 10.",
+    "Repair the defect and click Check Lab."
+  ],
+  "hints": [
+    "Expected baseline: SW1 Fa0/1 in VLAN 10, PC1 10.1.10.10 / 255.255.255.0 gw 10.1.10.1."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.1.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.1.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "USERS"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        },
+        "Fa0/24": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.1.20.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.1.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.1.20.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "m10-wrong-vlan-99",
+      "title": "Access Port Moved to VLAN 99",
+      "difficulty": "CCNA",
+      "symptom": "PC1 cannot reach its local gateway 10.1.10.1 despite green physical links.",
+      "rootCause": "SW1 Fa0/1 was assigned to isolated VLAN 99 instead of VLAN 10.",
+      "fixHint": "Move SW1 Fa0/1 back to VLAN 10.",
+      "mutations": [
+        {
+          "type": "set_switchport_vlan",
+          "device": "SW1",
+          "interface": "Fa0/1",
+          "vlanId": 99
+        }
+      ]
+    },
+    {
+      "id": "m10-wrong-mask-29",
+      "title": "Mismatched /29 Subnet Mask on PC1",
+      "difficulty": "CCENT",
+      "symptom": "PC1 fails ARP to gateway 10.1.10.1.",
+      "rootCause": "PC1 was given mask 255.255.255.248 (/29), placing 10.1.10.1 outside PC1 local subnet.",
+      "fixHint": "Restore PC1 mask to 255.255.255.0.",
+      "mutations": [
+        {
+          "type": "set_interface_ip",
+          "device": "PC1",
+          "interface": "Eth0",
+          "ip": "10.1.10.10",
+          "mask": "255.255.255.248"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "switchport_vlan",
+      "label": "SW1 Fa0/1 in VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "vlanId": 10
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC1 is 10.1.10.10 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "10.1.10.10",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (10.1.20.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "SW1 -> Ports tab -> verify Fa0/1 is Access VLAN 10",
+    "PC1 -> IP & VLANs tab -> verify 10.1.10.10 / 255.255.255.0 gw 10.1.10.1"
+  ]
+}

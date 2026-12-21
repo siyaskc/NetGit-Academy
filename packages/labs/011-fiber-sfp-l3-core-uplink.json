@@ -1,0 +1,147 @@
+{
+  "module": 2,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Fiber SFP Uplink to L3 Core Switch",
+  "summary": "Replace a dark uplink between Access Switch SW1 and L3 Core L3SW1 using Fiber SFP and enable R1 uplink.",
+  "objective": "Connect SW1:Fa0/24 to L3SW1:Gi0/24 via Fiber and bring L3SW1 Gi0/24 Admin Up.",
+  "steps": [
+    "Select Fiber SFP -> connect SW1:Fa0/24 <-> L3SW1:Gi0/24.",
+    "Ensure both sides show green LEDs and PC1 reaches SRV1."
+  ],
+  "hints": [
+    "Check L3SW1 Gi0/24 in Ports tab—it may need Admin Up.",
+    "Both SRV1 and PC1 sit in VLAN 1 (10.20.0.0/24)."
+  ],
+  "walkthrough": [
+    "`Fiber SFP` -> connect `SW1:Fa0/24` <-> `L3SW1:Gi0/24`",
+    "L3SW1 `Gi0/24` `Admin Up`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 145,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 355,
+        "y": 185
+      },
+      {
+        "id": "L3SW1",
+        "name": "L3SW1",
+        "type": "l3switch",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "L3SW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "L3SW1": {
+      "interfaces": {
+        "Gi0/24": {
+          "adminUp": false
+        }
+      }
+    },
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.0.99",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Fiber link connects SW1:Fa0/24 and L3SW1:Gi0/24",
+      "fromDevice": "SW1",
+      "fromInterface": "Fa0/24",
+      "toDevice": "L3SW1",
+      "toInterface": "Gi0/24",
+      "cableType": "fiber"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "L3SW1 Gi0/24 is up/up",
+      "device": "L3SW1",
+      "interface": "Gi0/24"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 over Fiber uplink",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "011-fiber-sfp-l3-core-uplink",
+  "order": 11,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO"
+}

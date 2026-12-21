@@ -1,0 +1,116 @@
+{
+  "module": 1,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 4,
+  "title": "Home PAN & Wireless Association",
+  "summary": "Connect Laptop1 to your home Wireless Access Point (AP1) and reach local NAS server SRV1.",
+  "objective": "Associate Laptop1 Wlan0 to AP1 Wlan0 with a Wireless link and assign Laptop1 IP 192.168.0.15/24.",
+  "steps": [
+    "Pick Wireless cable -> connect Laptop1:Wlan0 to AP1:Wlan0.",
+    "Select Laptop1 -> IP & VLANs tab -> set IP 192.168.0.15 / 255.255.255.0."
+  ],
+  "hints": [
+    "Laptop1 has both Eth0 and Wlan0 ports—connect Wlan0 to AP1 Wlan0.",
+    "SRV1 is wired to AP1 at 192.168.0.50/24."
+  ],
+  "walkthrough": [
+    "Select Wireless -> click `Laptop1:Wlan0` -> `AP1:Wlan0`",
+    "Laptop1 IP: `192.168.0.15` Mask: `255.255.255.0`"
+  ],
+  "commandChips": [
+    {
+      "command": "Cable Tool",
+      "syntax": "Plug Cable -> Port A -> Port B",
+      "mode": "Topology Canvas",
+      "description": "Connects two hardware sockets with Patch, Crossover, Fiber, Console, or Wireless media.",
+      "example": "PC1:Eth0 <-> SW1:Fa0/1"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "LAP1",
+        "name": "Laptop1",
+        "type": "laptop",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "AP1",
+        "name": "AP1",
+        "type": "ap",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "AP1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ],
+        "cableType": "patch"
+      }
+    ]
+  },
+  "initialConfig": {
+    "SRV1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.0.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "link_exists",
+      "label": "Laptop1 Wlan0 linked to AP1 Wlan0",
+      "fromDevice": "LAP1",
+      "fromInterface": "Wlan0",
+      "toDevice": "AP1",
+      "toInterface": "Wlan0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "Laptop1 Wlan0 IP is 192.168.0.15/24",
+      "device": "LAP1",
+      "interface": "Wlan0",
+      "ip": "192.168.0.15",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "Laptop1 reaches SRV1 via AP1",
+      "fromDevice": "LAP1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "002-home-pan-wireless-association",
+  "order": 2,
+  "moduleTitle": "Module 1: What Is a Network & Types",
+  "track": "ZERO"
+}

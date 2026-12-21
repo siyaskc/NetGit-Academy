@@ -1,0 +1,163 @@
+{
+  "id": "065-etherchannel-lacp-basics",
+  "order": 65,
+  "module": 9,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "EtherChannel (LACP) Basics",
+  "summary": "Bundle two parallel switch uplinks into one logical LACP Port-channel so STP uses both links actively.",
+  "objective": "Configure `channel-group 1 mode active` on SW1 Fa0/3–4 and SW2 Fa0/3–4 so Port-channel1 comes up.",
+  "steps": [
+    "Notice initially one of the two parallel links between SW1 and SW2 is STP-blocked (amber LED).",
+    "On SW1: `interface Fa0/3` -> `channel-group 1 mode active`, and repeat on `interface Fa0/4`.",
+    "On SW2: `interface Fa0/3` -> `channel-group 1 mode active`, and repeat on `interface Fa0/4`.",
+    "Run `show etherchannel summary` and watch both uplink LEDs turn green simultaneously."
+  ],
+  "hints": [
+    "Both switches must assign matching channel-group numbers on the bundled physical ports."
+  ],
+  "commandChips": [
+    {
+      "command": "channel-group",
+      "syntax": "channel-group <1-6> mode active",
+      "mode": "Interface Config",
+      "description": "Bundles multiple physical links into a single LACP Port-channel.",
+      "example": "SW1(config-if)# channel-group 1 mode active"
+    },
+    {
+      "command": "show spanning-tree",
+      "syntax": "show spanning-tree",
+      "mode": "Privileged EXEC",
+      "description": "Shows the elected Root Bridge, port roles (ROOT/DESG/ALT), and states (FWD/BLK).",
+      "example": "SW1# show spanning-tree"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/3"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/4"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/4"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/1"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.20.1.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "stpPriority": 4096
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "port_channel_up",
+      "label": "SW1 Port-channel1 active with 2 links",
+      "device": "SW1",
+      "groupId": 1,
+      "minMembers": 2
+    },
+    {
+      "id": "c2",
+      "type": "port_channel_up",
+      "label": "SW2 Port-channel1 active with 2 links",
+      "device": "SW2",
+      "groupId": 1,
+      "minMembers": 2
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 across EtherChannel",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "SW1: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`",
+    "SW2: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`"
+  ]
+}

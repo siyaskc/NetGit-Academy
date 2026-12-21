@@ -1,0 +1,199 @@
+{
+  "name": "NetGit-Academy",
+  "version": "2.0.0",
+  "description": "Web + Offline Desktop Interactive Network Lab Simulator and Structured Learning Platform (Zero-to-Basics -> CCENT -> CCNA -> CCNP -> Hard Security).",
+  "repository": "https://github.com/siyaskc/NetGit-Academy",
+  "parentProduct": "https://net-git.pages.dev/",
+  "parentRepository": "https://github.com/siyaskc/NetGit",
+  "labDirectory": "packages/labs",
+  "architecture": {
+    "webApp": "apps/web",
+    "desktopWrapper": "desktop",
+    "enginePackage": "packages/engine",
+    "labsPackage": "packages/labs"
+  },
+  "moduleCount": 18,
+  "labCount": 150,
+  "tracks": [
+    "ZERO",
+    "CCENT",
+    "CCNA",
+    "CCNP",
+    "SECURITY"
+  ],
+  "modules": [
+    {
+      "module": 1,
+      "title": "Module 1: What Is a Network & Types",
+      "track": "ZERO",
+      "tierLabel": "Tier 0",
+      "labCount": 6,
+      "focus": "Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers"
+    },
+    {
+      "module": 2,
+      "title": "Module 2: Physical Media, Connectors & LEDs",
+      "track": "ZERO",
+      "tierLabel": "Tier 0",
+      "labCount": 7,
+      "focus": "Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs"
+    },
+    {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "track": "ZERO",
+      "tierLabel": "Tier 0",
+      "labCount": 7,
+      "focus": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    },
+    {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "track": "CCENT",
+      "tierLabel": "Tier 1",
+      "labCount": 8,
+      "focus": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    },
+    {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "track": "CCENT",
+      "tierLabel": "Tier 1",
+      "labCount": 8,
+      "focus": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    },
+    {
+      "module": 6,
+      "title": "Module 6: Core Services — DHCP & DNS Discovery",
+      "track": "CCENT",
+      "tierLabel": "Tier 1",
+      "labCount": 8,
+      "focus": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
+    },
+    {
+      "module": 7,
+      "title": "Module 7: Layer 2 Switching & VLANs",
+      "track": "CCNA",
+      "tierLabel": "Tier 2",
+      "labCount": 8,
+      "focus": "MAC forwarding, named VLANs, access ports, departmental isolation"
+    },
+    {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "track": "CCNA",
+      "tierLabel": "Tier 2",
+      "labCount": 8,
+      "focus": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    },
+    {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "track": "CCNA",
+      "tierLabel": "Tier 2",
+      "labCount": 8,
+      "focus": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    },
+    {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "track": "CCNA",
+      "tierLabel": "Tier 2",
+      "labCount": 9,
+      "focus": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    },
+    {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "track": "CCNA",
+      "tierLabel": "Tier 2",
+      "labCount": 9,
+      "focus": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    },
+    {
+      "module": 12,
+      "title": "Module 12: Multi-Area OSPF & Enterprise Design",
+      "track": "CCNP",
+      "tierLabel": "Tier 3",
+      "labCount": 9,
+      "focus": "Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence"
+    },
+    {
+      "module": 13,
+      "title": "Module 13: Redundant Gateways & Core Transit",
+      "track": "CCNP",
+      "tierLabel": "Tier 3",
+      "labCount": 8,
+      "focus": "HSRP/VRRP core gateway resilience, SVI+router transit, failover"
+    },
+    {
+      "module": 14,
+      "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
+      "track": "CCNP",
+      "tierLabel": "Tier 3",
+      "labCount": 9,
+      "focus": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
+    },
+    {
+      "module": 15,
+      "title": "Module 15: Device Hardening, SSHv2 & AAA Access",
+      "track": "SECURITY",
+      "tierLabel": "Tier 4 · Hard",
+      "labCount": 9,
+      "focus": "RSA SSHv2 lockdown, banning Telnet, management VLAN isolation"
+    },
+    {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "track": "SECURITY",
+      "tierLabel": "Tier 4 · Hard",
+      "labCount": 10,
+      "focus": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    },
+    {
+      "module": 17,
+      "title": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+      "track": "SECURITY",
+      "tierLabel": "Tier 4 · Hard",
+      "labCount": 10,
+      "focus": "Port-security, unused port quarantine, native VLAN, VPN peer transit"
+    },
+    {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "track": "SECURITY",
+      "tierLabel": "Tier 4 · Hard",
+      "labCount": 9,
+      "focus": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  ],
+  "features": [
+    "web-and-desktop-parity",
+    "offline-lab-pack-sha256",
+    "progressive-locking-and-review-mode",
+    "learn-tracks-with-quizzes",
+    "live-simulation-pdu-inspector",
+    "snap-to-port-cabling",
+    "realistic-hardware-front-panels",
+    "locked-secret-hints-and-walkthroughs"
+  ],
+  "desktopTargets": {
+    "windows": ["installer-x64-exe", "portable-exe", "pyinstaller-launcher"],
+    "linux": ["AppImage-x64", "tar.gz", "pyinstaller-launcher"],
+    "checksumFile": "desktop/SHA256SUMS.txt"
+  },
+  "theme": {
+    "background": "#0E0E12",
+    "surface": "#14141B",
+    "accent": "#7C3AED",
+    "accentLight": "#8B5CF6",
+    "text": "#F4F4F5",
+    "muted": "#A1A1AA"
+  },
+  "references": [
+    "Cisco CCNA (200-301) and CCNP ENCOR (350-401) public exam blueprints",
+    "Containerlab declarative topology conventions (containerlab.dev)",
+    "Interactive browser simulator patterns (netdrill.certblueprint.com, Packet Tracer)"
+  ],
+  "disclaimer": "Independent educational platform with original lab scenarios. Cisco, CCENT, CCNA, CCNP, and Packet Tracer are trademarks of Cisco Systems, Inc., with which NetGit-Academy has no affiliation."
+}

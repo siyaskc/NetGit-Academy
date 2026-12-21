@@ -1,0 +1,98 @@
+{
+  "module": 5,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Loopback0 Identity & Descriptions",
+  "summary": "Create virtual management interface Loopback0 on R1 and document WAN uplink description.",
+  "objective": "Create Loopback0 (1.1.1.1 / 255.255.255.255) on R1 and add description containing WAN to Gi0/0, then save config.",
+  "steps": [
+    "On R1: `interface Loopback0` -> `ip address 1.1.1.1 255.255.255.255`.",
+    "On `interface Gi0/0`: `description WAN Circuit 101`, then run `write memory`."
+  ],
+  "hints": [
+    "Virtual Loopback interfaces stay permanently up/up even if physical cables flap.",
+    "Don’t forget `copy running-config startup-config`."
+  ],
+  "walkthrough": [
+    "R1: `int lo0` -> `ip add 1.1.1.1 255.255.255.255` -> `int g0/0` -> `description WAN Circuit` -> `end` -> `wr mem`"
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 300,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 600,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "R1",
+          "Gi0/0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "R1 Loopback0 is 1.1.1.1/32",
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "1.1.1.1",
+      "mask": "255.255.255.255"
+    },
+    {
+      "id": "c2",
+      "type": "interface_description",
+      "label": "R1 Gi0/0 describes WAN",
+      "device": "R1",
+      "interface": "Gi0/0",
+      "contains": "WAN"
+    },
+    {
+      "id": "c3",
+      "type": "config_saved",
+      "label": "R1 running-config saved to NVRAM",
+      "device": "R1"
+    }
+  ],
+  "id": "035-router-loopback-and-circuit-description",
+  "order": 35,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT"
+}
