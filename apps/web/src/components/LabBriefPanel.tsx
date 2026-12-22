@@ -7,7 +7,6 @@ import {
   Clock,
   Cpu,
   Network,
-  RotateCcw,
   Target,
   XCircle,
   Zap,
@@ -23,8 +22,6 @@ interface LabBriefPanelProps {
   taskResults: Record<string, CheckResult>;
   onCheckTask: (checkId: string) => void;
   onCheckAll: () => void;
-  onResetLab: () => void;
-  onInjectFault: () => void;
   onOpenLearn: () => void;
 }
 
@@ -36,8 +33,6 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
   taskResults,
   onCheckTask,
   onCheckAll,
-  onResetLab,
-  onInjectFault,
   onOpenLearn,
 }) => {
   const [revealRootCause, setRevealRootCause] = useState(false);
@@ -107,25 +102,6 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
         <h3 className="text-base font-semibold tracking-tight text-[#F4F4F5] leading-snug">
           {lab.title}
         </h3>
-
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <button
-            type="button"
-            onClick={onResetLab}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-[#E4E4E7] transition-colors"
-          >
-            <RotateCcw className="w-3 h-3 text-[#A1A1AA]" />
-            <span>Reset Lab</span>
-          </button>
-          <button
-            type="button"
-            onClick={onInjectFault}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 border border-[#F59E0B]/30 text-[#F59E0B] transition-colors"
-          >
-            <Zap className="w-3 h-3" />
-            <span>{activeFault ? 'New Fault' : 'Inject Fault'}</span>
-          </button>
-        </div>
       </div>
 
       {/* Active Fault Incident Banner */}

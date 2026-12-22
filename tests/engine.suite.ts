@@ -23,6 +23,18 @@ import {
   tracePduSimulation,
 } from '../packages/engine/src';
 import { buildOfflineLabPack, parseOfflineLabPack } from '../packages/labs/src/pack';
+import {
+  FREE_TRIAL_LAB_LIMIT,
+  canAccessCloudSync,
+  canAccessFullVoiceMentor,
+  canAccessLabWithTrial,
+  createGuestSession,
+  getCloudAuthConfig,
+  getTrialStatus,
+  signInDemoOrLocalAccount,
+} from '../apps/web/src/auth/trialGate';
+import { buildNinetyDayRoadmap, getActiveSprintWeek } from '../apps/web/src/tracks/ninetyDayTrack';
+import { buildMentorScript } from '../apps/web/src/voice/voiceMentor';
 import { LabDefinition, NetworkState } from '../packages/engine/src/types';
 
 function loadLabsFromDisk(): LabDefinition[] {
@@ -283,6 +295,65 @@ for (const lab of labs) {
   assert.equal(bad.ok, false);
 }
 
+// Verify Guest Trial Gate (Labs 1-4), Sign-In Gate, 90-Day Track (12 Weeks), and AI Voice Mentor
+{
+  const guest = createGuestSession();
+  assert.equal(guest.signedIn, false);
+  assert.equal(FREE_TRIAL_LAB_LIMIT, 4);
+  assert.equal(canAccessLabWithTrial(labs[0], guest).allowed, true, 'Lab 001 allowed in Guest Trial');
+  assert.equal(canAccessLabWithTrial(labs[3], guest).allowed, true, 'Lab 004 allowed in Guest Trial');
+  assert.equal(canAccessLabWithTrial(labs[4], guest).allowed, false, 'Lab 005 must trigger Sign-In gate for Guest');
+  assert.equal(canAccessLabWithTrial(labs[4], guest).reason, 'trial_limit');
+  assert.equal(canAccessFullVoiceMentor(guest), false);
+  assert.equal(canAccessCloudSync(guest), false);
+
+  const trialBefore = getTrialStatus(labs, [], guest);
+  assert.equal(trialBefore.remainingFreeLabs, 4);
+  assert.equal(trialBefore.label, '4/4 Free Labs left');
+
+  const trialAfterOne = getTrialStatus(labs, [labs[0].id], guest);
+  assert.equal(trialAfterOne.remainingFreeLabs, 3);
+  assert.equal(trialAfterOne.label, '3/4 Free Labs left');
+
+  // Cloud env hook defaults cleanly when env vars are unset
+  assert.equal(getCloudAuthConfig({}).supabaseConfigured, false);
+  assert.equal(getCloudAuthConfig({ VITE_SUPABASE_URL: 'https://demo.supabase.co', VITE_SUPABASE_ANON_KEY: 'key' }).supabaseConfigured, true);
+
+  // Signing in unlocks Lab 5-150, full AI Voice Mentor, and Cloud Sync
+  const signedIn = signInDemoOrLocalAccount('Test Engineer', 'eng@netgit.dev', 'demo', {});
+  assert.equal(signedIn.signedIn, true);
+  assert.equal(canAccessLabWithTrial(labs[4], signedIn).allowed, true);
+  assert.equal(canAccessLabWithTrial(labs[149], signedIn).allowed, true);
+  assert.equal(canAccessFullVoiceMentor(signedIn), true);
+  assert.equal(canAccessCloudSync(signedIn), true);
+
+  // Verify 90-Day Track maps all 150 labs uniquely across 12 weekly sprints
+  const roadmap = buildNinetyDayRoadmap(labs);
+  assert.equal(roadmap.length, 12, '90-Day track must contain 12 weekly sprints');
+  const seenOrders = new Set<number>();
+  for (const week of roadmap) {
+    assert.ok(week.labs.length >= 11, `Sprint week ${week.week} too small`);
+    for (const lab of week.labs) {
+      assert.equal(seenOrders.has(lab.order), false, `Duplicate lab ${lab.order} in roadmap`);
+      seenOrders.add(lab.order);
+    }
+  }
+  assert.equal(seenOrders.size, 150, 'Roadmap must map all 150 labs uniquely');
+  assert.equal(getActiveSprintWeek(roadmap, []), 1);
+
+  // Verify Voice Mentor generates 3 coaching segments per lab cleanly
+  for (const lab of labs) {
+    const script = buildMentorScript(lab, lab.faults?.[0] ?? null);
+    assert.equal(script.segments.length, 3);
+    assert.equal(script.segments[0].key, 'scenario');
+    assert.equal(script.segments[0].requiresFullAccess, false);
+    assert.equal(script.segments[1].key, 'mistake');
+    assert.equal(script.segments[1].requiresFullAccess, true);
+    assert.equal(script.segments[2].key, 'verify');
+    assert.equal(script.segments[2].requiresFullAccess, true);
+  }
+}
+
 console.log(
-  '✓ All 150 labs across 18 modules, progressive locking, offline pack, cabling integrity, and Live Simulation verified!'
+  '✓ All 150 labs, briefings, 90-Day Track, Guest Trial/Sign-In Gate, Voice Mentor, Offline Pack, and Live Sim verified!'
 );

@@ -2,7 +2,7 @@ appId: dev.netgit.academy
 productName: NetGit Academy
 copyright: Independent educational platform aligned with NetGit Ecosystem
 directories:
-  output: ../release-desktop
+  output: ../release
   buildResources: ../public
 files:
   - main.js

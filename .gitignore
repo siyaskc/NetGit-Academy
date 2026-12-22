@@ -1,8 +1,12 @@
 node_modules
 dist
+dist/
 dist-ssr
+release/
+release-desktop/
+desktop/src-tauri/target/
+desktop/dist/
 *.local
 *.tsbuildinfo
 .DS_Store
-
 .wrangler/

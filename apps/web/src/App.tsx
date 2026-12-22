@@ -49,20 +49,33 @@ import {
   NetworkState,
   PduSimulationTrace,
 } from '@netgit/engine';
-import { HeaderBar } from './components/HeaderBar';
+import { HeaderBar, WorkspaceSection } from './components/HeaderBar';
 import {
   LearningPathSidebar,
   TrackFilter,
 } from './components/LearningPathSidebar';
 import { LearnPanel } from './components/LearnPanel';
+import { NinetyDayTrackPanel } from './components/NinetyDayTrackPanel';
 import { TopologyCanvas } from './components/TopologyCanvas';
 import { InspectorDrawer, InspectorTab } from './components/InspectorDrawer';
 import { CliBottomSheet } from './components/CliBottomSheet';
 import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, SettingsSectionFocus } from './components/SettingsModal';
+import { SignInModal } from './components/SignInModal';
 import { TourModal } from './components/TourModal';
 import { FooterBar } from './components/FooterBar';
+import {
+  AuthSession,
+  FREE_TRIAL_LAB_LIMIT,
+  canAccessLabWithTrial,
+  createGuestSession,
+  getTrialStatus,
+  loadSavedAuthSession,
+  saveAuthSession,
+  signInDemoOrLocalAccount,
+  syncProgressWithProfile,
+} from './auth/trialGate';
 
 const PROGRESS_STORAGE_KEY = 'netgit_academy_progress_v1';
 const LEARN_STORAGE_KEY = 'netgit_academy_learn_v1';
@@ -225,10 +238,14 @@ export function App() {
     loadSavedLearnProgress()
   );
   const [settings, setSettings] = useState<AcademySettings>(() => loadSavedSettings());
+  const [authSession, setAuthSession] = useState<AuthSession>(() => loadSavedAuthSession());
+  const [signInOpen, setSignInOpen] = useState<boolean>(false);
+  const [signInReason, setSignInReason] = useState<string | null>(null);
   const [simMode, setSimMode] = useState<'realtime' | 'simulation'>('realtime');
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [settingsFocus, setSettingsFocus] = useState<SettingsSectionFocus>('all');
 
-  const [workspaceSection, setWorkspaceSection] = useState<'learn' | 'lab'>('lab');
+  const [workspaceSection, setWorkspaceSection] = useState<WorkspaceSection>('lab');
   const [activeLearnModule, setActiveLearnModule] = useState<number>(
     () => activeLab?.module ?? 1
   );
@@ -315,6 +332,11 @@ export function App() {
 
   const lessonsMap = customLessons ?? MODULE_LESSONS;
 
+  const trialStatus = useMemo(
+    () => getTrialStatus(labs, completedLabIds, authSession),
+    [labs, completedLabIds, authSession]
+  );
+
   const lockMap = useMemo(
     () => getLabLockState(labs, completedLabIds, settings.unlockAllReviewMode),
     [labs, completedLabIds, settings.unlockAllReviewMode]
@@ -326,7 +348,13 @@ export function App() {
   );
 
   const activeLockStatus = activeLab ? lockMap[activeLab.id] : undefined;
-  const activeLabUnlocked = Boolean(activeLockStatus?.unlocked ?? true);
+  const activeTrialAllowed = activeLab ? canAccessLabWithTrial(activeLab, authSession).allowed : true;
+  const activeLabUnlocked = Boolean(activeTrialAllowed && (activeLockStatus?.unlocked ?? true));
+
+  const openSignInPrompt = useCallback((reason?: string) => {
+    setSignInReason(reason ?? null);
+    setSignInOpen(true);
+  }, []);
 
   const moduleQuestionCounts = useMemo(() => {
     const counts: Record<number, { solved: number; total: number }> = {};
@@ -431,6 +459,13 @@ export function App() {
   );
 
   const handleSelectLab = (labId: string) => {
+    const targetLab = labs.find((l) => l.id === labId);
+    if (targetLab && !canAccessLabWithTrial(targetLab, authSession).allowed) {
+      openSignInPrompt(
+        `Lab ${String(targetLab.order).padStart(3, '0')} (${targetLab.title}) unlocks with a free learner sign-in`
+      );
+      return;
+    }
     setSandboxMode(false);
     setWorkspaceSection('lab');
     setActiveLabId(labId);
@@ -953,9 +988,19 @@ export function App() {
           sandboxMode={sandboxMode}
           unlockAllReviewMode={settings.unlockAllReviewMode}
           activeFault={activeFault}
+          session={authSession}
+          trialStatus={trialStatus}
+          onOpenSignIn={() => openSignInPrompt()}
+          onOpenDesktop={() => {
+            setSettingsFocus('desktop');
+            setSettingsOpen(true);
+          }}
           onCheckLab={handleCheckLab}
           onToggleFocusMode={() => setFocusMode(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={() => {
+            setSettingsFocus('all');
+            setSettingsOpen(true);
+          }}
         />
       ) : (
         <button
@@ -977,6 +1022,7 @@ export function App() {
         activeModule={activeLearnModule}
         workspaceSection={workspaceSection}
         sandboxMode={sandboxMode}
+        session={authSession}
         completedLabIds={completedLabIds}
         lockMap={lockMap}
         unlockAllReviewMode={settings.unlockAllReviewMode}
@@ -985,13 +1031,31 @@ export function App() {
         onFilterChange={setTrackFilter}
         onSelectLab={handleSelectLab}
         onSelectLearnModule={handleSelectLearnModule}
+        onSelectTrackView={() => {
+          setSandboxMode(false);
+          setWorkspaceSection('track');
+        }}
         onToggleSandbox={handleToggleSandbox}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSettingsFocus('all');
+          setSettingsOpen(true);
+        }}
       />
 
-      {/* Airy 2-Zone Workspace: Primary Stage (~72%) + Collapsible Docked Inspector Drawer (~28%) */}
+      {/* Airy 2-Zone Workspace: Primary Stage + Collapsible Inspector Drawer */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {workspaceSection === 'learn' && !sandboxMode ? (
+        {workspaceSection === 'track' && !sandboxMode ? (
+          <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            <NinetyDayTrackPanel
+              labs={labs}
+              completedLabIds={completedLabIds}
+              lockMap={lockMap}
+              session={authSession}
+              onSelectLab={handleSelectLab}
+              onRequireSignIn={(msg) => openSignInPrompt(msg)}
+            />
+          </main>
+        ) : workspaceSection === 'learn' && !sandboxMode ? (
           <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden p-2 sm:p-4">
             <LearnPanel
               lesson={activeLesson}
@@ -1020,8 +1084,17 @@ export function App() {
               </div>
 
               <p className="text-xs leading-relaxed text-[#A1A1AA]">
-                Sequential progression is active. Complete the previous lab to unlock this
-                topology, or turn on <strong className="text-[#F4F4F5]">Unlock All (Review Mode)</strong> in Settings to inspect any lab directly.
+                {!activeTrialAllowed ? (
+                  <>
+                    Guest Trial includes Labs 1–{FREE_TRIAL_LAB_LIMIT}. Sign in for free to unlock Lab{' '}
+                    {String(activeLab.order).padStart(3, '0')}–150, full AI Voice Mentor coaching, and profile sync.
+                  </>
+                ) : (
+                  <>
+                    Sequential progression is active. Complete the previous lab to unlock this topology, or turn on{' '}
+                    <strong className="text-[#F4F4F5]">Unlock All (Review Mode)</strong> in Settings to inspect any lab directly.
+                  </>
+                )}
               </p>
 
               {activeLockStatus?.prerequisiteLab && (
@@ -1060,14 +1133,28 @@ export function App() {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#E4E4E7] transition-colors"
-                >
-                  <Unlock className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                  <span>Unlock All (Review Mode)</span>
-                </button>
+                {!activeTrialAllowed ? (
+                  <button
+                    type="button"
+                    onClick={() => openSignInPrompt(`Unlock Lab ${String(activeLab.order).padStart(3, '0')}–150`)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-medium transition-colors"
+                  >
+                    <Unlock className="w-3.5 h-3.5" />
+                    <span>Sign In to Unlock Labs 5–150</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsFocus('all');
+                      setSettingsOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#E4E4E7] transition-colors"
+                  >
+                    <Unlock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <span>Unlock All (Review Mode)</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1142,10 +1229,10 @@ export function App() {
                 activeFault={activeFault}
                 lastGrade={lastGrade}
                 taskResults={taskResults}
+                session={authSession}
+                onRequireSignIn={(msg) => openSignInPrompt(msg)}
                 onCheckTask={handleCheckTask}
                 onCheckAll={handleCheckLab}
-                onResetLab={handleResetLab}
-                onInjectFault={handleInjectFault}
                 onOpenLearn={() => {
                   setActiveLearnModule(activeLab.module);
                   setWorkspaceSection('learn');
@@ -1251,7 +1338,12 @@ export function App() {
 
       <SettingsModal
         open={settingsOpen}
+        initialFocus={settingsFocus}
         onClose={() => setSettingsOpen(false)}
+        session={authSession}
+        trialStatus={trialStatus}
+        onOpenSignIn={() => openSignInPrompt()}
+        onSyncNow={() => syncProgressWithProfile(authSession, completedLabIds)}
         unlockAllReviewMode={settings.unlockAllReviewMode}
         onToggleReviewMode={(val) =>
           setSettings((prev) => ({ ...prev, unlockAllReviewMode: val }))
@@ -1267,6 +1359,7 @@ export function App() {
         onOpenTour={() => setTourOpen(true)}
         completedCount={completedLabIds.length}
         totalLabs={labs.length}
+        simMode={simMode}
         nextUnlockedLab={nextUnlockedLab}
         onJumpToNextUnlocked={() => {
           if (nextUnlockedLab) {
@@ -1278,6 +1371,28 @@ export function App() {
         onExportOfflinePack={handleExportOfflinePack}
         onImportOfflinePack={handleImportOfflinePack}
         onResetAllProgress={handleResetAllProgress}
+      />
+
+      <SignInModal
+        open={signInOpen}
+        reason={signInReason}
+        session={authSession}
+        trialStatus={trialStatus}
+        onClose={() => setSignInOpen(false)}
+        onSignInDemo={(displayName, email, provider) => {
+          const next = signInDemoOrLocalAccount(displayName, email, provider);
+          setAuthSession(next);
+          setSignInReason(null);
+        }}
+        onSignOut={() => {
+          const guest = createGuestSession();
+          saveAuthSession(guest);
+          setAuthSession(guest);
+          if (activeLab && activeLab.order > FREE_TRIAL_LAB_LIMIT && labs[0]) {
+            setActiveLabId(labs[0].id);
+          }
+        }}
+        onSyncNow={() => syncProgressWithProfile(authSession, completedLabIds)}
       />
 
       <TourModal open={tourOpen} onClose={handleCloseTour} />

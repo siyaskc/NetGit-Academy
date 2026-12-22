@@ -14,6 +14,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { LabDefinition, LabLockStatus, TrackId, isModuleUnlocked } from '@netgit/engine';
+import { AuthSession, FREE_TRIAL_LAB_LIMIT, canAccessLabWithTrial } from '../auth/trialGate';
+import { WorkspaceSection } from './HeaderBar';
 
 export type TrackFilter = 'All' | TrackId;
 
@@ -23,8 +25,9 @@ interface LearningPathSidebarProps {
   labs: LabDefinition[];
   activeLabId: string;
   activeModule: number;
-  workspaceSection: 'learn' | 'lab';
+  workspaceSection: WorkspaceSection;
   sandboxMode: boolean;
+  session: AuthSession;
   completedLabIds: string[];
   lockMap: Record<string, LabLockStatus>;
   unlockAllReviewMode: boolean;
@@ -33,6 +36,7 @@ interface LearningPathSidebarProps {
   onFilterChange: (filter: TrackFilter) => void;
   onSelectLab: (labId: string) => void;
   onSelectLearnModule: (moduleNum: number) => void;
+  onSelectTrackView: () => void;
   onToggleSandbox: () => void;
   onOpenSettings: () => void;
 }
@@ -54,6 +58,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
   activeModule,
   workspaceSection,
   sandboxMode,
+  session,
   completedLabIds,
   lockMap,
   unlockAllReviewMode,
@@ -62,6 +67,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
   onFilterChange,
   onSelectLab,
   onSelectLearnModule,
+  onSelectTrackView,
   onToggleSandbox,
   onOpenSettings,
 }) => {
@@ -309,7 +315,8 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                       const isDone = completedLabIds.includes(lab.id);
                       const isFault = lab.module === 18 || (lab.faults && lab.faults.length > 0);
                       const lockInfo = lockMap[lab.id] ?? { unlocked: true };
-                      const unlocked = lockInfo.unlocked;
+                      const trialAllowed = canAccessLabWithTrial(lab, session).allowed;
+                      const unlocked = trialAllowed && lockInfo.unlocked;
 
                       return (
                         <button
@@ -320,9 +327,11 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                             onClose();
                           }}
                           title={
-                            unlocked
-                              ? lab.title
-                              : `Locked: Complete Lab ${String(lockInfo.prerequisiteLab?.order ?? '').padStart(3, '0')} first`
+                            !trialAllowed
+                              ? `Sign In Required: Free Guest Trial covers Labs 1–${FREE_TRIAL_LAB_LIMIT}`
+                              : unlocked
+                                ? lab.title
+                                : `Locked: Complete Lab ${String(lockInfo.prerequisiteLab?.order ?? '').padStart(3, '0')} first`
                           }
                           className={`w-full text-left rounded-md px-2 py-1.5 border transition-colors flex items-center gap-2 ${
                             isActive
@@ -359,35 +368,52 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
           })}
         </div>
 
-        {/* Clean Footer Actions (Sandbox & Settings) */}
-        <div className="p-3 border-t border-white/[0.08] bg-[#14141B] grid grid-cols-2 gap-2">
+        {/* Clean Footer Actions (90-Day Track, Sandbox & Settings) */}
+        <div className="p-3 border-t border-white/[0.08] bg-[#14141B] space-y-2">
           <button
             type="button"
             onClick={() => {
-              onToggleSandbox();
+              onSelectTrackView();
               onClose();
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border transition-colors ${
-              sandboxMode
-                ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
+            className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+              workspaceSection === 'track'
+                ? 'bg-[#7C3AED] border-[#8B5CF6] text-white'
                 : 'bg-white/[0.03] border-white/[0.08] text-[#E4E4E7] hover:border-[#8B5CF6]/50'
             }`}
           >
-            <Boxes className="w-3.5 h-3.5 text-[#8B5CF6]" />
-            <span>{sandboxMode ? 'Exit Sandbox' : 'Sandbox Rack'}</span>
+            <span>90-Day Guided Track (12 Weeks)</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenSettings();
-            }}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7] hover:border-[#8B5CF6]/50 transition-colors"
-          >
-            <Settings className="w-3.5 h-3.5 text-[#8B5CF6]" />
-            <span>Settings</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onToggleSandbox();
+                onClose();
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border transition-colors ${
+                sandboxMode
+                  ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
+                  : 'bg-white/[0.03] border-white/[0.08] text-[#E4E4E7] hover:border-[#8B5CF6]/50'
+              }`}
+            >
+              <Boxes className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <span>{sandboxMode ? 'Exit Sandbox' : 'Sandbox'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenSettings();
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7] hover:border-[#8B5CF6]/50 transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <span>Settings</span>
+            </button>
+          </div>
         </div>
       </aside>
     </div>

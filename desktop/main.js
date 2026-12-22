@@ -1,11 +1,46 @@
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const USER_PROGRESS_FILE = () => path.join(app.getPath('userData'), 'netgit-academy-progress.json');
 
-function createMainWindow() {
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+let localServer = null;
+
+function startOfflineAssetServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = (req.url || '/').split('?')[0];
+      const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
+      let target = path.join(DIST_DIR, safePath === '/' ? 'index.html' : safePath);
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        target = path.join(DIST_DIR, 'index.html');
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      fs.createReadStream(target).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      localServer = server;
+      resolve(typeof addr === 'object' && addr ? addr.port : 4173);
+    });
+  });
+}
+
+async function createMainWindow() {
+  const port = await startOfflineAssetServer();
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -22,8 +57,7 @@ function createMainWindow() {
     },
   });
 
-  const indexPath = path.join(DIST_DIR, 'index.html');
-  win.loadFile(indexPath);
+  win.loadURL(`http://127.0.0.1:${port}/`);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) {
@@ -62,5 +96,9 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  if (localServer) {
+    localServer.close();
+    localServer = null;
+  }
   if (process.platform !== 'darwin') app.quit();
 });

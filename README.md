@@ -64,9 +64,15 @@ Each module includes:
 ```bash
 npm install
 npm run dev:web        # Start Vite dev server
-npm run test:engine    # Verify all 150 labs, solvers, fault injection, locking, cabling, and Live Simulation
-npm run build          # Type-check & build dist/
+npm run test:engine    # Verify all 150 labs, 90-Day sprints, trial gating, Voice Mentor, cabling & Live Sim
+npm run build          # Type-check & build dist/ (also exposed as npm run build:web)
+npm run build:web      # Explicit web production bundle into dist/
 ```
+
+Optional Cloud Auth environment variables (falls back cleanly to 1-click Demo / Local account when omitted):
+- `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`
+- `VITE_FIREBASE_API_KEY`
+- `VITE_OAUTH_AUTHORIZE_URL`
 
 ### 2. Regenerate 150 Labs & Build Desktop Offline Pack
 ```bash
@@ -74,14 +80,17 @@ npm run generate:labs  # Deterministically regenerate packages/labs/*.json and s
 npm run build:desktop  # Build dist/, package desktop/dist-pack/netgit-academy-offline-pack.json, write desktop/SHA256SUMS.txt
 ```
 
-### 3. Desktop App (Electron or Python Launcher)
+### 3. Downloadable Desktop App & Attaching GitHub Releases
+Build artifacts (`dist/`, `release/`, `release-desktop/`, `desktop/src-tauri/target/`, `.wrangler/`) stay excluded from Git via `.gitignore`.
+
 **Electron wrapper (`desktop/`):**
 ```bash
+npm run build:desktop
 cd desktop
 npm install
-npm run start          # Launch desktop window against local dist/
-npm run dist:win       # Windows NSIS Installer (.exe) + Portable (.exe)
-npm run dist:linux     # Linux AppImage + tar.gz
+npm run start          # Launch Electron desktop window against local dist/
+npm run dist:win       # Output Windows NSIS Installer (.exe) + Portable (.exe) into ../release/
+npm run dist:linux     # Output Linux AppImage + tar.gz into ../release/
 ```
 
 **Python / PyInstaller standalone launcher (`desktop/launcher.py`):**
@@ -91,9 +100,13 @@ python desktop/launcher.py
 pyinstaller desktop/netgit-academy.spec
 ```
 
-Verify release checksums:
-- Windows PowerShell: `Get-FileHash netgit-academy-offline-pack.json -Algorithm SHA256`
-- Linux / macOS: `sha256sum -c desktop/SHA256SUMS.txt`
+**Publishing Desktop Installers on GitHub Releases:**
+1. Run `npm run build:desktop`, then `cd desktop && npm run dist:win` (and/or `npm run dist:linux`).
+2. Create a new tag & release in `siyaskc/NetGit-Academy` (e.g., `v2.1.0`).
+3. Upload the generated installers from `release/` (`NetGit-Academy-Setup-x64.exe`, `NetGit-Academy-x64.AppImage`, `NetGit-Academy-x64.tar.gz`) along with `desktop/SHA256SUMS.txt` and `desktop/dist-pack/netgit-academy-offline-pack.json`.
+4. Verify checksums:
+   - Windows PowerShell: `Get-FileHash NetGit-Academy-Setup-x64.exe -Algorithm SHA256`
+   - Linux / macOS: `sha256sum -c desktop/SHA256SUMS.txt`
 
 ### 4. Cloudflare Pages (GitHub Auto-Deploy) & Static Hosting
 Configure **Cloudflare Pages** (Connect to Git -> `siyaskc/NetGit-Academy`) with these exact settings:
