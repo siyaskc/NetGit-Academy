@@ -2,8 +2,106 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT_DIR = path.resolve('packages/labs');
+const BASE_LABS_PATH = path.resolve('packages/labs/scripts/base-labs.json');
 const LEGACY_DIR = path.resolve('src/data/labs');
 const SOLVER_OUT = path.resolve('tests/generated-solvers.json');
+
+const BASE_LABS = fs.existsSync(BASE_LABS_PATH)
+  ? JSON.parse(fs.readFileSync(BASE_LABS_PATH, 'utf8'))
+  : {};
+
+const MODULE_CONTEXT = {
+  1: {
+    domainStory:
+      'Production networks begin by clearly separating scope boundaries across Personal, Local, Metropolitan, and Wide Area domains before scaling hardware.',
+    conceptSummary: 'Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers',
+  },
+  2: {
+    domainStory:
+      'Most early field tickets originate at OSI Layer 1: mismatched console/patch media, unplugged jacks, wrong SFP fiber uplinks, or admin-down ports.',
+    conceptSummary: 'Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs',
+  },
+  3: {
+    domainStory:
+      'Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions.',
+    conceptSummary: 'RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard',
+  },
+  4: {
+    domainStory:
+      'Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address.',
+    conceptSummary: 'Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage',
+  },
+  5: {
+    domainStory:
+      'Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots.',
+    conceptSummary: 'User/Priv/Config modes, no shutdown, show commands, save NVRAM',
+  },
+  6: {
+    domainStory:
+      'Enterprise edge routers automate workstation IPv4 onboarding via DHCP pools while excluding static infrastructure and supplying DNS/gateway options.',
+    conceptSummary: 'DHCP pools, excluded ranges, gateway/DNS options, client lease',
+  },
+  7: {
+    domainStory:
+      'Grouping users into named VLANs prevents noisy Layer 2 broadcasts from flooding across departments and keeps HR, Finance, and IoT hosts isolated.',
+    conceptSummary: 'MAC forwarding, named VLANs, access ports, departmental isolation',
+  },
+  8: {
+    domainStory:
+      'Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing.',
+    conceptSummary: 'Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs',
+  },
+  9: {
+    domainStory:
+      'Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms.',
+    conceptSummary: 'Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel',
+  },
+  10: {
+    domainStory:
+      'Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit.',
+    conceptSummary: 'Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0',
+  },
+  11: {
+    domainStory:
+      'Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges.',
+    conceptSummary: 'OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface',
+  },
+  12: {
+    domainStory:
+      'Larger campus backbones isolate LSAs into non-backbone areas linked through Area Border Routers (ABRs) bridging Area 0 and regional /29 or /24 blocks.',
+    conceptSummary: 'Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence',
+  },
+  13: {
+    domainStory:
+      'Dual-homed enterprise core topologies eliminate single points of failure with standby gateway transit and non-stop L2/L3 forwarding paths.',
+    conceptSummary: 'HSRP/VRRP core gateway resilience, SVI+router transit, failover',
+  },
+  14: {
+    domainStory:
+      'Private RFC1918 LAN addresses cannot route publicly without inside/outside NAT roles, PAT overload translation, or 1:1 DMZ static bindings.',
+    conceptSummary: 'NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT',
+  },
+  15: {
+    domainStory:
+      'Remote device management must ban plaintext Telnet on VTY lines and enforce RSA-backed SSHv2 authentication across hardened management interfaces.',
+    conceptSummary: 'RSA SSHv2 lockdown, banning Telnet, management VLAN isolation',
+  },
+  16: {
+    domainStory:
+      'Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny.',
+    conceptSummary: 'Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny',
+  },
+  17: {
+    domainStory:
+      'Switching access edges and encrypted WAN tunnels remain exposed unless unused ports are quarantined, port-security bounds MACs, native VLANs shift off VLAN 1, and VPN peer paths converge.',
+    conceptSummary: 'Port-security, unused port quarantine, native VLAN, VPN peer transit',
+  },
+  18: {
+    domainStory:
+      'Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer.',
+    conceptSummary: 'Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills',
+  },
+};
 
 const MODULES = {
   1: { title: 'Module 1: What Is a Network & Types', track: 'ZERO' },
@@ -114,6 +212,9 @@ const CHIPS = {
 };
 
 function readLegacy(filename) {
+  if (BASE_LABS[filename]) {
+    return JSON.parse(JSON.stringify(BASE_LABS[filename]));
+  }
   return JSON.parse(fs.readFileSync(path.join(LEGACY_DIR, filename), 'utf8'));
 }
 
@@ -2928,6 +3029,258 @@ pushHardFaultDrill({
     { id: 'c5', type: 'must_reach', label: 'Sec-Client reaches Vault-SRV across all 4 layers', fromDevice: 'PC1', toTarget: 'SRV1' },
   ],
 });
+
+const ROLE_LABELS = {
+  router: 'Router',
+  l2switch: 'L2 Switch',
+  l3switch: 'L3 Switch',
+  firewall: 'Firewall',
+  pc: 'Workstation',
+  laptop: 'Laptop',
+  server: 'Server',
+  ap: 'Wireless AP',
+};
+
+function maskToPrefix(mask) {
+  if (!mask) return '';
+  const bits = mask
+    .split('.')
+    .map((n) => Number(n).toString(2).padStart(8, '0'))
+    .join('');
+  const idx = bits.indexOf('0');
+  return '/' + (idx === -1 ? 32 : idx);
+}
+
+function buildScenarioText(lab) {
+  const ctx = MODULE_CONTEXT[lab.module];
+  const devNames = (lab.topology?.devices ?? []).map((d) => d.name);
+  const devList =
+    devNames.length > 3
+      ? `${devNames.slice(0, 3).join(', ')}, and ${devNames.length - 3} more node(s)`
+      : devNames.join(', ');
+  const isFault = Boolean(lab.faults && lab.faults.length > 0);
+  if (isFault) {
+    const f = lab.faults[0];
+    return `${ctx.domainStory} Across ${devList}, an unplanned configuration drift or link disruption just triggered an active incident: "${f.symptom}" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.`;
+  }
+  return `${ctx.domainStory} In this scenario involving ${devList}, your objective is straightforward: ${lab.objective} Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.`;
+}
+
+function buildAddressingGuide(lab) {
+  const rows = [];
+  const devices = lab.topology?.devices ?? [];
+  const links = lab.topology?.links ?? [];
+  const init = lab.initialConfig ?? {};
+  const ops = solvers[lab.id] ?? [];
+
+  for (const dev of devices) {
+    const cfg = init[dev.id] ?? {};
+    const cfgIfaces = cfg.interfaces ?? {};
+    const ifaceSet = new Set(Object.keys(cfgIfaces));
+
+    for (const l of links) {
+      if (l.from[0] === dev.id) ifaceSet.add(l.from[1]);
+      if (l.to[0] === dev.id) ifaceSet.add(l.to[1]);
+    }
+    for (const chk of lab.checks ?? []) {
+      if (chk.device === dev.id && chk.interface) ifaceSet.add(chk.interface);
+      if (chk.fromDevice === dev.id && chk.fromInterface) ifaceSet.add(chk.fromInterface);
+      if (chk.toDevice === dev.id && chk.toInterface) ifaceSet.add(chk.toInterface);
+      if (chk.device === dev.id && chk.insideInterface) ifaceSet.add(chk.insideInterface);
+      if (chk.device === dev.id && chk.outsideInterface) ifaceSet.add(chk.outsideInterface);
+    }
+    if (ifaceSet.size === 0) {
+      const def =
+        dev.type === 'pc' || dev.type === 'server'
+          ? 'Eth0'
+          : dev.type === 'laptop' || dev.type === 'ap'
+            ? 'Wlan0'
+            : dev.type === 'l2switch'
+              ? 'Fa0/1'
+              : 'Gi0/0';
+      ifaceSet.add(def);
+    }
+
+    for (const ifaceName of ifaceSet) {
+      const icfg = cfgIfaces[ifaceName] ?? {};
+      const ipMatchCheck = (lab.checks ?? []).find(
+        (c) =>
+          c.type === 'ip_matches' &&
+          c.device === dev.id &&
+          (c.interface === ifaceName ||
+            (!c.interface && (ifaceName === 'Eth0' || ifaceName === 'Wlan0')))
+      );
+      const ipSolver = ops.find(
+        (o) =>
+          (o.op === 'ip' && o.dev === dev.id && o.iface === ifaceName) ||
+          (o.op === 'pc' && o.dev === dev.id && (ifaceName === 'Eth0' || ifaceName === 'Wlan0'))
+      );
+
+      let ipOrMask = '—';
+      if (icfg.ipAddress) {
+        ipOrMask = `${icfg.ipAddress}${maskToPrefix(icfg.subnetMask ?? '255.255.255.0')}`;
+      } else if (ipMatchCheck?.ip) {
+        ipOrMask = `${ipMatchCheck.ip}${maskToPrefix(ipMatchCheck.mask ?? '255.255.255.0')} (target)`;
+      } else if (ipSolver?.ip) {
+        ipOrMask = `${ipSolver.ip}${maskToPrefix(ipSolver.mask ?? '255.255.255.0')} (target)`;
+      } else if (dev.type === 'l2switch') {
+        ipOrMask = 'L2 Switchport';
+      } else if ((lab.checks ?? []).some((c) => c.type === 'dhcp_lease' && c.device === dev.id)) {
+        ipOrMask = 'DHCP Client';
+      } else {
+        ipOrMask = 'Unassigned';
+      }
+
+      const zoneParts = [];
+      if (icfg.switchportMode === 'trunk') {
+        const vl = icfg.trunkAllowedVlans?.length ? icfg.trunkAllowedVlans.join(',') : 'All';
+        zoneParts.push(`Trunk (${vl})`);
+      } else if (icfg.accessVlan) {
+        zoneParts.push(`VLAN ${icfg.accessVlan}`);
+      } else if (icfg.encapsulationDot1q) {
+        zoneParts.push(`802.1Q VLAN ${icfg.encapsulationDot1q}`);
+      }
+      if (icfg.nativeVlan) zoneParts.push(`Native ${icfg.nativeVlan}`);
+      if (icfg.natRole) zoneParts.push(`NAT ${icfg.natRole}`);
+      if (icfg.aclIn) zoneParts.push(`ACL ${icfg.aclIn} In`);
+      if (icfg.aclOut) zoneParts.push(`ACL ${icfg.aclOut} Out`);
+      if (cfg.defaultGateway && (ifaceName === 'Eth0' || ifaceName === 'Wlan0')) {
+        zoneParts.push(`GW ${cfg.defaultGateway}`);
+      }
+      const vlanOrZone =
+        zoneParts.length > 0
+          ? zoneParts.join(' · ')
+          : dev.type === 'l2switch'
+            ? 'VLAN 1 Default'
+            : dev.type === 'router' || dev.type === 'firewall' || dev.type === 'l3switch'
+              ? 'L3 Routed'
+              : 'LAN Host';
+
+      let cableHint = 'Unplugged / Optional';
+      const wired = links.find(
+        (l) =>
+          (l.from[0] === dev.id && l.from[1] === ifaceName) ||
+          (l.to[0] === dev.id && l.to[1] === ifaceName)
+      );
+      if (wired) {
+        const peer = wired.from[0] === dev.id && wired.from[1] === ifaceName ? wired.to : wired.from;
+        cableHint = `${wired.cableType ?? 'patch'} -> ${peer[0]}:${peer[1]}`;
+      } else {
+        const reqLink = (lab.checks ?? []).find(
+          (c) =>
+            c.type === 'link_exists' &&
+            ((c.fromDevice === dev.id && (!c.fromInterface || c.fromInterface === ifaceName)) ||
+              (c.toDevice === dev.id && (!c.toInterface || c.toInterface === ifaceName)))
+        );
+        if (reqLink) {
+          const peer =
+            reqLink.fromDevice === dev.id
+              ? `${reqLink.toDevice}:${reqLink.toInterface ?? 'any'}`
+              : `${reqLink.fromDevice}:${reqLink.fromInterface ?? 'any'}`;
+          cableHint = `Wire ${reqLink.cableType ?? 'patch'} -> ${peer}`;
+        }
+      }
+
+      rows.push({
+        device: dev.name,
+        role: ROLE_LABELS[dev.type] ?? dev.type,
+        interfaceName: ifaceName,
+        ipOrMask,
+        vlanOrZone,
+        cableHint,
+      });
+    }
+  }
+  return rows;
+}
+
+function buildStepInstruction(lab, chk, idx) {
+  const existingStep = (lab.steps ?? [])[idx];
+  switch (chk.type) {
+    case 'link_exists':
+      return `Use Plug Cable or drag between ${chk.fromDevice}:${chk.fromInterface ?? 'port'} and ${chk.toDevice}:${chk.toInterface ?? 'port'}${chk.cableType ? ` (${chk.cableType})` : ''} until link status is connected.`;
+    case 'interface_up':
+      return `Select ${chk.device}, open Ports tab or CLI interface ${chk.interface}, and ensure administrative state is up (no shutdown) with a connected peer link.`;
+    case 'admin_down':
+      return `Quarantine ${chk.device}:${chk.interface} via Ports tab (Admin Down) or CLI shutdown to isolate unused/rogue links.`;
+    case 'ip_matches':
+      return chk.field === 'defaultGateway'
+        ? `Set ${chk.device} Default Gateway to ${chk.ip} in the IP & VLANs tab or PC Settings form.`
+        : `Assign IPv4 ${chk.ip}${chk.mask ? ` / ${chk.mask}` : ''} to ${chk.device}${chk.interface ? `:${chk.interface}` : ''} and verify link protocol up.`;
+    case 'vlan_exists':
+      return `Create VLAN ${chk.vlanId}${chk.name ? ` named ${chk.name}` : ''} on ${chk.device} via IP & VLANs or CLI vlan ${chk.vlanId}.`;
+    case 'switchport_vlan':
+      return `Configure ${chk.device}:${chk.interface} as ${chk.mode ?? 'access'}${chk.vlanId ? ` in VLAN ${chk.vlanId}` : ''} via Ports tab or CLI.`;
+    case 'trunk_allows_vlan':
+      return `Verify 802.1Q trunk ${chk.device}:${chk.interface} permits VLAN ${chk.vlanId} across the uplink.`;
+    case 'native_vlan':
+      return `Set 802.1Q native VLAN on ${chk.device}:${chk.interface} to VLAN ${chk.vlanId} (switchport trunk native vlan ${chk.vlanId}).`;
+    case 'port_security':
+      return `Enable switchport port-security on ${chk.device}:${chk.interface}${chk.maxMac ? ` with maximum ${chk.maxMac}` : ''}.`;
+    case 'route_exists':
+      return `Ensure ${chk.device} routing table contains ${chk.prefix}/${maskToPrefix(chk.mask).slice(1)}${chk.nextHop ? ` via ${chk.nextHop}` : ''}.`;
+    case 'ospf_neighbor':
+      return `Verify OSPF process on ${chk.device} forms a FULL neighbor adjacency${chk.neighborDevice ? ` with ${chk.neighborDevice}` : ''}.`;
+    case 'ospf_passive':
+      return `Mark LAN edge ${chk.device}:${chk.interface} passive inside OSPF config (passive-interface ${chk.interface}).`;
+    case 'must_reach':
+      return `Send PDU or ping from ${chk.fromDevice} to ${chk.toTarget}${chk.protocol === 'tcp' ? ` (TCP:${chk.destPort ?? 80})` : chk.protocol === 'udp' ? ` (UDP:${chk.destPort ?? 53})` : ''} and verify bidirectional reply.`;
+    case 'must_not_reach':
+      return `Test policy enforcement from ${chk.fromDevice} to ${chk.toTarget}${chk.destPort ? ` (port ${chk.destPort})` : ''} and confirm Packets inspector shows blocked/dropped traffic.`;
+    case 'dhcp_lease':
+      return `Verify ${chk.device} receives or assigns an active IPv4 lease inside ${chk.network}/${maskToPrefix(chk.mask).slice(1)}.`;
+    case 'nat_configured':
+      return `Verify ${chk.device} marks ${chk.insideInterface} as ip nat inside and ${chk.outsideInterface} as ip nat outside with translation rules.`;
+    case 'ssh_configured':
+      return `Confirm ${chk.device} has a domain name, SSH user, SSH enabled, and VTY lines set to transport input ssh.`;
+    case 'hostname_matches':
+      return `Rename ${chk.device} hostname to ${chk.hostname} in visual device identity or global config.`;
+    case 'config_saved':
+      return `Run Save Startup Config (or copy running-config startup-config) on ${chk.device}.`;
+    default:
+      return existingStep ?? chk.label;
+  }
+}
+
+function buildLabBriefing(lab, prevLab) {
+  const mod = MODULES[lab.module];
+  const ctx = MODULE_CONTEXT[lab.module];
+  const objectives = [lab.objective];
+  for (const chk of lab.checks ?? []) {
+    const item = `Confirm: ${chk.label}`;
+    if (!objectives.includes(item)) objectives.push(item);
+  }
+  const prerequisites = [];
+  if (prevLab) {
+    prerequisites.push(
+      `Pass Lab ${String(prevLab.order).padStart(3, '0')}: ${prevLab.title} (or toggle Review Mode in Settings).`
+    );
+  }
+  prerequisites.push(`Review ${mod.title} theory (${ctx.conceptSummary}).`);
+
+  return {
+    scenario: buildScenarioText(lab),
+    objectives,
+    addressingGuide: buildAddressingGuide(lab),
+    stepTasks: (lab.checks ?? []).map((chk, idx) => ({
+      step: idx + 1,
+      checkId: chk.id,
+      title: chk.label,
+      instruction: buildStepInstruction(lab, chk, idx),
+    })),
+    prerequisites,
+    learnModuleLink: {
+      module: lab.module,
+      title: mod.title,
+      conceptSummary: ctx.conceptSummary,
+    },
+  };
+}
+
+// Synthesize rich structured LabBriefing fields for every generated lab
+for (let i = 0; i < labs.length; i++) {
+  labs[i].briefing = buildLabBriefing(labs[i], i > 0 ? labs[i - 1] : null);
+}
 
 // Clean previously generated *.json in packages/labs/*.json first
 for (const f of fs.readdirSync(OUT_DIR)) {

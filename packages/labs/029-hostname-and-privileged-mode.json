@@ -1,9 +1,6 @@
 {
   "id": "029-hostname-and-privileged-mode",
-  "order": 29,
   "module": 5,
-  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 5,
   "title": "Hostname & Privileged Mode",
@@ -84,5 +81,57 @@
   "walkthrough": [
     "R1: `en` -> `conf t` -> `hostname CORE-R1`",
     "SW1: `en` -> `conf t` -> `hostname ACC-SW1`"
-  ]
+  ],
+  "order": 29,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving R1, SW1, your objective is straightforward: Rename R1 to CORE-R1 and SW1 to ACC-SW1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Rename R1 to CORE-R1 and SW1 to ACC-SW1.",
+      "Confirm: R1 renamed to CORE-R1",
+      "Confirm: SW1 renamed to ACC-SW1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 renamed to CORE-R1",
+        "instruction": "Rename R1 hostname to CORE-R1 in visual device identity or global config."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 renamed to ACC-SW1",
+        "instruction": "Rename SW1 hostname to ACC-SW1 in visual device identity or global config."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 028: Dual-Router ARP & Gateway Diagnostics (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

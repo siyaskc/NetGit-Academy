@@ -1,9 +1,6 @@
 {
   "id": "055-router-on-a-stick",
-  "order": 55,
   "module": 8,
-  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 10,
   "title": "Router-on-a-Stick",
@@ -200,5 +197,119 @@
     "R1: `int g0/0` -> `no sh`",
     "R1: `int g0/0.10` -> `encapsulation dot1Q 10` -> `ip add 192.168.10.1 255.255.255.0`",
     "R1: `int g0/0.20` -> `encapsulation dot1Q 20` -> `ip add 192.168.20.1 255.255.255.0`"
-  ]
+  ],
+  "order": 55,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing. In this scenario involving PC1, PC2, SW1, and 1 more node(s), your objective is straightforward: Enable R1 Gi0/0 and create Gi0/0.10 (192.168.10.1/24, dot1Q 10) and Gi0/0.20 (192.168.20.1/24, dot1Q 20). Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable R1 Gi0/0 and create Gi0/0.10 (192.168.10.1/24, dot1Q 10) and Gi0/0.20 (192.168.20.1/24, dot1Q 20).",
+      "Confirm: R1 Gi0/0 parent link up",
+      "Confirm: R1 Gi0/0.10 is 192.168.10.1 /24",
+      "Confirm: R1 Gi0/0.20 is 192.168.20.1 /24",
+      "Confirm: PC1 (VLAN 10) routes to PC2 (VLAN 20)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.20.20/24",
+        "vlanOrZone": "GW 192.168.20.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (All)",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.10",
+        "ipOrMask": "192.168.10.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.20",
+        "ipOrMask": "192.168.20.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/0 parent link up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/0.10 is 192.168.10.1 /24",
+        "instruction": "Assign IPv4 192.168.10.1 / 255.255.255.0 to R1:Gi0/0.10 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 Gi0/0.20 is 192.168.20.1 /24",
+        "instruction": "Assign IPv4 192.168.20.1 / 255.255.255.0 to R1:Gi0/0.20 and verify link protocol up."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "PC1 (VLAN 10) routes to PC2 (VLAN 20)",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 054: Native & Allowed VLANs (or toggle Review Mode in Settings).",
+      "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
+    ],
+    "learnModuleLink": {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "conceptSummary": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    }
+  }
 }

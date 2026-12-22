@@ -1,15 +1,21 @@
 import React, { useRef, useState } from 'react';
 import {
+  Boxes,
   CheckCircle2,
+  Compass,
   Download,
+  ExternalLink,
   HardDrive,
   Lock,
+  Monitor,
   RotateCcw,
   Settings,
   ShieldCheck,
+  Terminal,
   Unlock,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import { LabDefinition } from '@netgit/engine';
 
@@ -20,6 +26,11 @@ interface SettingsModalProps {
   onToggleReviewMode: (enabled: boolean) => void;
   offlinePackMode: boolean;
   onToggleOfflinePackMode: (enabled: boolean) => void;
+  sandboxMode: boolean;
+  onToggleSandbox: () => void;
+  onResetLab: () => void;
+  onInjectFault: () => void;
+  onOpenTour: () => void;
   completedCount: number;
   totalLabs: number;
   nextUnlockedLab?: LabDefinition;
@@ -38,6 +49,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleReviewMode,
   offlinePackMode,
   onToggleOfflinePackMode,
+  sandboxMode,
+  onToggleSandbox,
+  onResetLab,
+  onInjectFault,
+  onOpenTour,
   completedCount,
   totalLabs,
   nextUnlockedLab,
@@ -95,16 +111,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-xl rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-2xl rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Settings className="w-4 h-4 text-[#8B5CF6]" />
             <div>
               <h2 className="text-sm font-semibold text-[#F4F4F5]">
-                Platform Settings &amp; Review Mode
+                Settings, Review Mode &amp; Desktop Pack
               </h2>
               <p className="text-[11px] text-[#A1A1AA]">
-                Sequential locking, Offline Lab Pack, and local JSON backup ({completedCount}/{totalLabs} solved)
+                Progression, local JSON backup, workspace utilities, and offline desktop packages ({completedCount}/{totalLabs} solved)
               </p>
             </div>
           </div>
@@ -119,7 +135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          {/* 1. Progressive Locking Toggle */}
+          {/* 1. Progressive Locking / Review Mode */}
           <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
@@ -132,9 +148,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span>Unlock All (Review Mode)</span>
                 </div>
                 <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                  Sequential locking unlocks Lab N only after Lab N-1 passes Check Lab. Enable
-                  Review Mode if you are an instructor or evaluator inspecting any of the{' '}
-                  {totalLabs} labs immediately.
+                  Sequential locking requires passing Lab N-1 before unlocking Lab N. Enable Review Mode to browse and inspect all {totalLabs} labs immediately.
                 </p>
               </div>
               <button
@@ -155,7 +169,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {!unlockAllReviewMode && nextUnlockedLab && (
               <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs">
                 <span className="text-[#A1A1AA] truncate">
-                  Active frontier: <span className="text-[#F4F4F5] font-mono">Lab {String(nextUnlockedLab.order).padStart(3, '0')}</span> · {nextUnlockedLab.title}
+                  Active frontier:{' '}
+                  <span className="text-[#F4F4F5] font-mono">
+                    Lab {String(nextUnlockedLab.order).padStart(3, '0')}
+                  </span>{' '}
+                  · {nextUnlockedLab.title}
                 </span>
                 <button
                   type="button"
@@ -171,75 +189,70 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
           </div>
 
-          {/* 2. Offline Lab Pack */}
-          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
-                  <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>Offline Lab Pack Mode</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                    {isDesktop ? 'Desktop Native' : `${totalLabs} Bundled`}
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                  All {totalLabs} labs and 18 theory modules run 100% locally without internet.
-                  Export or load a verified Offline Lab Pack archive with SHA-256 checksum.
-                </p>
-              </div>
+          {/* 2. Lab & Workspace Actions */}
+          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-2.5">
+            <div className="text-xs font-semibold text-[#F4F4F5]">Workspace Actions</div>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                role="switch"
-                aria-checked={offlinePackMode}
-                onClick={() => onToggleOfflinePackMode(!offlinePackMode)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors shrink-0 ${
-                  offlinePackMode
+                onClick={() => {
+                  onToggleSandbox();
+                  onClose();
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+                  sandboxMode
                     ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                    : 'bg-white/[0.04] border-white/[0.12] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    : 'bg-white/[0.03] border-white/[0.1] hover:border-[#8B5CF6] text-[#F4F4F5]'
                 }`}
               >
-                {offlinePackMode ? 'Offline Active' : 'Standard'}
+                <Boxes className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <span>{sandboxMode ? 'Exit Sandbox Rack' : 'Open Sandbox Rack'}</span>
               </button>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
-                onClick={handleExportPackClick}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+                onClick={() => {
+                  onResetLab();
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-white/25 text-[#F4F4F5]"
               >
-                <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                <span>Export Offline Pack (.json)</span>
+                <RotateCcw className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                <span>Reset Active Lab</span>
               </button>
+
+              {!sandboxMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onInjectFault();
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#F59E0B]/30 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 text-[#F59E0B]"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Inject Fault</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => packFileRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5]"
+                onClick={() => {
+                  onClose();
+                  onOpenTour();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
               >
-                <Upload className="w-3.5 h-3.5 text-[#10B981]" />
-                <span>Load Offline Pack (.json)</span>
+                <Compass className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <span>Quick Tour</span>
               </button>
-              <input
-                ref={packFileRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handlePackUpload}
-                className="hidden"
-              />
             </div>
-
-            {packSha && (
-              <div className="px-2.5 py-1.5 rounded bg-white/[0.03] border border-white/[0.08] font-mono text-[10px] text-[#10B981] break-all">
-                <ShieldCheck className="w-3 h-3 inline mr-1" />
-                SHA-256: {packSha}
-              </div>
-            )}
           </div>
 
           {/* 3. Local Progress JSON Backup */}
           <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-2.5">
             <div className="text-xs font-semibold text-[#F4F4F5]">
-              Learner Progress Backup (localStorage)
+              Learner Progress Backup (localStorage JSON)
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -288,6 +301,102 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Confirm Wipe
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* 4. Desktop Downloads & Offline Lab Pack + SHA-256 Verification */}
+          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
+                  <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>Desktop App &amp; Offline Lab Pack</span>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                    {isDesktop ? 'Desktop Native' : `${totalLabs} Bundled`}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                  Download standalone Windows or Linux releases matching this UI, or export/load a SHA-256 signed Offline Lab Pack archive.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={offlinePackMode}
+                onClick={() => onToggleOfflinePackMode(!offlinePackMode)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors shrink-0 ${
+                  offlinePackMode
+                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
+                    : 'bg-white/[0.04] border-white/[0.12] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                }`}
+              >
+                {offlinePackMode ? 'Offline Active' : 'Standard'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href="https://github.com/siyaskc/NetGit-Academy/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#7C3AED] hover:bg-[#8B5CF6] text-white transition-colors"
+              >
+                <Monitor className="w-3.5 h-3.5" />
+                <span>Windows Release (.exe)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="https://github.com/siyaskc/NetGit-Academy/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.12] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5] transition-colors"
+              >
+                <Terminal className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Linux Release (.AppImage)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleExportPackClick}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+              >
+                <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <span>Export Offline Pack (.json)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => packFileRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5]"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Load Offline Pack (.json)</span>
+              </button>
+              <input
+                ref={packFileRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handlePackUpload}
+                className="hidden"
+              />
+            </div>
+
+            {packSha && (
+              <div className="px-2.5 py-1.5 rounded bg-white/[0.03] border border-white/[0.08] font-mono text-[10px] text-[#10B981] break-all">
+                <ShieldCheck className="w-3 h-3 inline mr-1" />
+                SHA-256: {packSha}
+              </div>
+            )}
+
+            <div className="rounded p-2.5 bg-white/[0.02] border border-white/[0.06] font-mono text-[10px] text-[#A1A1AA] space-y-1">
+              <div className="flex items-center gap-1 text-[#F4F4F5] font-sans text-[11px] font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>SHA-256 Verification Commands</span>
+              </div>
+              <div>Windows: Get-FileHash NetGit-Academy-Setup-x64.exe -Algorithm SHA256</div>
+              <div>Linux: sha256sum -c desktop/SHA256SUMS.txt</div>
             </div>
           </div>
 

@@ -121,5 +121,75 @@
   "id": "036-dual-router-fleet-bringup-and-save",
   "order": 36,
   "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving R1, R2, your objective is straightforward: Bring up R1:Gi0/0 (10.0.0.1/30) and R2:Gi0/0 (10.0.0.2/30), rename to RTR-A and RTR-B, and save configs. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Bring up R1:Gi0/0 (10.0.0.1/30) and R2:Gi0/0 (10.0.0.2/30), rename to RTR-A and RTR-B, and save configs.",
+      "Confirm: R1 renamed to RTR-A",
+      "Confirm: R2 renamed to RTR-B",
+      "Confirm: RTR-A reaches RTR-B across link",
+      "Confirm: RTR-A NVRAM saved",
+      "Confirm: RTR-B NVRAM saved"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.0.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.0.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 renamed to RTR-A",
+        "instruction": "Rename R1 hostname to RTR-A in visual device identity or global config."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R2 renamed to RTR-B",
+        "instruction": "Rename R2 hostname to RTR-B in visual device identity or global config."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "RTR-A reaches RTR-B across link",
+        "instruction": "Send PDU or ping from R1 to R2 and verify bidirectional reply."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "RTR-A NVRAM saved",
+        "instruction": "Run Save Startup Config (or copy running-config startup-config) on R1."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "RTR-B NVRAM saved",
+        "instruction": "Run Save Startup Config (or copy running-config startup-config) on R2."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 035: Loopback0 Identity & Descriptions (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

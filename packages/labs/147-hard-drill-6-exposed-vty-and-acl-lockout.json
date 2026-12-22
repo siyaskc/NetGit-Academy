@@ -264,5 +264,93 @@
   "id": "147-hard-drill-6-exposed-vty-and-acl-lockout",
   "order": 147,
   "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
-  "track": "SECURITY"
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across Sec-Admin, FW1, Core-R1, and 1 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"Sec-Admin fails to reach SIEM-SRV; Live Simulation shows ACL deny at FW1:Gi0/0.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+      "Confirm: FW1 Gi0/1 up/up",
+      "Confirm: FW1 enforces SSHv2 management",
+      "Confirm: Sec-Admin reaches SIEM-SRV cleanly"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Sec-Admin",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.0.10/24",
+        "vlanOrZone": "GW 10.1.0.1",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.0.1/24",
+        "vlanOrZone": "ACL 10 In",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Core-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> FW1:Gi0/1"
+      },
+      {
+        "device": "Core-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.2.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SIEM-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.2.0.50/24",
+        "vlanOrZone": "GW 10.2.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "FW1 Gi0/1 up/up",
+        "instruction": "Select FW1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "FW1 enforces SSHv2 management",
+        "instruction": "Confirm FW1 has a domain name, SSH user, SSH enabled, and VTY lines set to transport input ssh."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Sec-Admin reaches SIEM-SRV cleanly",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 146: Capstone: Multi-Fault Core Outage (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
 }

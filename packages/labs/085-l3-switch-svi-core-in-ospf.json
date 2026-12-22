@@ -195,5 +195,94 @@
   "id": "085-l3-switch-svi-core-in-ospf",
   "order": 85,
   "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving PC1, L3SW1, R1, and 1 more node(s), your objective is straightforward: Enable `ip routing` on L3SW1 and advertise 10.10.10.0/24 and 10.0.10.0/30 into Area 0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable `ip routing` on L3SW1 and advertise 10.10.10.0/24 and 10.0.10.0/30 into Area 0.",
+      "Confirm: L3SW1 forms OSPF neighbor with R1",
+      "Confirm: PC1 reaches SRV1 via L3SW1 SVI + OSPF"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.10/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> L3SW1:Gi0/1"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Vlan10",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/24",
+        "ipOrMask": "10.0.10.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.10.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> L3SW1:Gi0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.20.20.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.20.20.100/24",
+        "vlanOrZone": "GW 10.20.20.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "L3SW1 forms OSPF neighbor with R1",
+        "instruction": "Verify OSPF process on L3SW1 forms a FULL neighbor adjacency with R1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 via L3SW1 SVI + OSPF",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 084: Advertise Loopback0 in OSPF Area 0 (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
 }

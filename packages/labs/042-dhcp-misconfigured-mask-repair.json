@@ -128,5 +128,77 @@
   "id": "042-dhcp-misconfigured-mask-repair",
   "order": 42,
   "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Enterprise edge routers automate workstation IPv4 onboarding via DHCP pools while excluding static infrastructure and supplying DNS/gateway options. In this scenario involving PC1, SW1, DHCP-RTR, your objective is straightforward: Inspect R1 DHCP pool settings in `show running-config` — verify `network` mask matches 255.255.255.0 and `default-router 10.22.10.1`. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Inspect R1 DHCP pool settings in `show running-config` — verify `network` mask matches 255.255.255.0 and `default-router 10.22.10.1`.",
+      "Confirm: PC1 leased dynamic IP in 10.22.10.0",
+      "Confirm: PC1 default gateway is 10.22.10.1",
+      "Confirm: PC1 reaches R1 / Server via DHCP lease"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.22.10.1/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "DHCP-RTR",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.22.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 leased dynamic IP in 10.22.10.0",
+        "instruction": "Verify PC1 receives or assigns an active IPv4 lease inside 10.22.10.0/24."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 default gateway is 10.22.10.1",
+        "instruction": "Set PC1 Default Gateway to 10.22.10.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches R1 / Server via DHCP lease",
+        "instruction": "Send PDU or ping from PC1 to R1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 041: DHCP Pool for a /25 Subnet (or toggle Review Mode in Settings).",
+      "Review Module 6: Core Services — DHCP & DNS Discovery theory (DHCP pools, excluded ranges, gateway/DNS options, client lease)."
+    ],
+    "learnModuleLink": {
+      "module": 6,
+      "title": "Module 6: Core Services — DHCP & DNS Discovery",
+      "conceptSummary": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
+    }
+  }
 }

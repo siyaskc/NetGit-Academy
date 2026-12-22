@@ -1,9 +1,6 @@
 {
   "id": "073-missing-route-fix",
-  "order": 73,
   "module": 10,
-  "moduleTitle": "Module 10: Static Routing & Default Paths",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 7,
   "title": "Missing Route Fix",
@@ -183,5 +180,89 @@
   ],
   "walkthrough": [
     "R2: `ip route 10.10.0.0 255.255.255.0 10.0.12.1`"
-  ]
+  ],
+  "order": 73,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Inspect R1 and R2 routing tables and restore the missing return static route on R2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Inspect R1 and R2 routing tables and restore the missing return static route on R2.",
+      "Confirm: R2 has return route 10.10.0.0/24 via 10.0.12.1",
+      "Confirm: PC1 reaches SRV1 (10.20.0.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.0.10/24",
+        "vlanOrZone": "GW 10.10.0.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.10.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.20.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.20.0.50/24",
+        "vlanOrZone": "GW 10.20.0.1",
+        "cableHint": "patch -> R2:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 has return route 10.10.0.0/24 via 10.0.12.1",
+        "instruction": "Ensure R2 routing table contains 10.10.0.0/24 via 10.0.12.1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 (10.20.0.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 072: Default Route (0.0.0.0/0) (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
 }

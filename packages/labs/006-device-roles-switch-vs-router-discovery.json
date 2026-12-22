@@ -112,5 +112,70 @@
   "id": "006-device-roles-switch-vs-router-discovery",
   "order": 6,
   "moduleTitle": "Module 1: What Is a Network & Types",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Production networks begin by clearly separating scope boundaries across Personal, Local, Metropolitan, and Wide Area domains before scaling hardware. In this scenario involving PC1, SW1, R1, your objective is straightforward: Set SW1 hostname to ACCESS-SW and R1 hostname to EDGE-RTR via IP & VLANs Device Identity or CLI. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Set SW1 hostname to ACCESS-SW and R1 hostname to EDGE-RTR via IP & VLANs Device Identity or CLI.",
+      "Confirm: Switch named ACCESS-SW",
+      "Confirm: Router named EDGE-RTR"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Switch named ACCESS-SW",
+        "instruction": "Rename SW1 hostname to ACCESS-SW in visual device identity or global config."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Router named EDGE-RTR",
+        "instruction": "Rename R1 hostname to EDGE-RTR in visual device identity or global config."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 005: Branch-to-HQ Router WAN Link (or toggle Review Mode in Settings).",
+      "Review Module 1: What Is a Network & Types theory (Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers)."
+    ],
+    "learnModuleLink": {
+      "module": 1,
+      "title": "Module 1: What Is a Network & Types",
+      "conceptSummary": "Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers"
+    }
+  }
 }

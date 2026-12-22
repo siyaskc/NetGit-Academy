@@ -120,5 +120,70 @@
   "id": "018-binary-cidr-slash26-quarter-split",
   "order": 18,
   "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions. In this scenario involving PC1, SW1, SRV1, your objective is straightforward: Set PC1:Eth0 to 172.20.4.140 / 255.255.255.192 and reach SRV1 (172.20.4.150/26). Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Set PC1:Eth0 to 172.20.4.140 / 255.255.255.192 and reach SRV1 (172.20.4.150/26).",
+      "Confirm: PC1 set to 172.20.4.140/26",
+      "Confirm: PC1 reaches SRV1 inside .128/26"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.20.4.20/26",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.20.4.150/26",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 set to 172.20.4.140/26",
+        "instruction": "Assign IPv4 172.20.4.140 / 255.255.255.192 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 inside .128/26",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 017: Binary Subnetting: The /25 Split (or toggle Review Mode in Settings).",
+      "Review Module 3: NICs, MACs, IPv4 & Binary CIDR theory (RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard)."
+    ],
+    "learnModuleLink": {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "conceptSummary": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    }
+  }
 }

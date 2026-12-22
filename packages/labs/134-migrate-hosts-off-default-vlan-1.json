@@ -137,5 +137,85 @@
   "id": "134-migrate-hosts-off-default-vlan-1",
   "order": 134,
   "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
-  "track": "SECURITY"
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Switching access edges and encrypted WAN tunnels remain exposed unless unused ports are quarantined, port-security bounds MACs, native VLANs shift off VLAN 1, and VPN peer paths converge. In this scenario involving Trusted-PC, SW1, Core_SW, your objective is straightforward: Enable `switchport port-security maximum 1` on Fa0/1, shut down Fa0/4, move hosts off VLAN 1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable `switchport port-security maximum 1` on Fa0/1, shut down Fa0/4, move hosts off VLAN 1.",
+      "Confirm: Port-Security enforced on SW1:Fa0/1 (max 1)",
+      "Confirm: Unused port SW1:Fa0/4 quarantined (shutdown)",
+      "Confirm: Host moved off default VLAN 1 -> VLAN 50"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Trusted-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/4",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (All) · Native 1",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Core_SW",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Port-Security enforced on SW1:Fa0/1 (max 1)",
+        "instruction": "Enable switchport port-security on SW1:Fa0/1 with maximum 1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Unused port SW1:Fa0/4 quarantined (shutdown)",
+        "instruction": "Quarantine SW1:Fa0/4 via Ports tab (Admin Down) or CLI shutdown to isolate unused/rogue links."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Host moved off default VLAN 1 -> VLAN 50",
+        "instruction": "Configure SW1:Fa0/1 as access in VLAN 50 via Ports tab or CLI."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 133: Port-Security Max-MAC 2 (PC + Phone) (or toggle Review Mode in Settings).",
+      "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
+    ],
+    "learnModuleLink": {
+      "module": 17,
+      "title": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+      "conceptSummary": "Port-security, unused port quarantine, native VLAN, VPN peer transit"
+    }
+  }
 }

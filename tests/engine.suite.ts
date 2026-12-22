@@ -105,6 +105,41 @@ for (const lab of labs) {
   assert.ok(Array.isArray(lab.walkthrough) && lab.walkthrough.length > 0, `Lab ${lab.id} missing walkthrough`);
   assert.ok(Array.isArray(lab.hints) && lab.hints.length > 0, `Lab ${lab.id} missing hints`);
 
+  // Enforce structured LabBriefing schema across all 150 labs
+  assert.ok(lab.briefing, `Lab ${lab.id} missing briefing`);
+  assert.ok(
+    typeof lab.briefing.scenario === 'string' && lab.briefing.scenario.trim().length >= 90,
+    `Lab ${lab.id} briefing.scenario too short`
+  );
+  assert.ok(
+    Array.isArray(lab.briefing.objectives) && lab.briefing.objectives.length >= 2,
+    `Lab ${lab.id} briefing.objectives must contain at least 2 items`
+  );
+  assert.ok(
+    Array.isArray(lab.briefing.addressingGuide) && lab.briefing.addressingGuide.length >= lab.topology.devices.length,
+    `Lab ${lab.id} briefing.addressingGuide must cover topology devices`
+  );
+  assert.equal(
+    lab.briefing.stepTasks.length,
+    lab.checks.length,
+    `Lab ${lab.id} briefing.stepTasks must map 1-to-1 to checks`
+  );
+  for (let idx = 0; idx < lab.checks.length; idx++) {
+    const task = lab.briefing.stepTasks[idx];
+    assert.equal(task.step, idx + 1);
+    assert.equal(task.checkId, lab.checks[idx].id);
+    assert.ok(task.instruction.trim().length > 10);
+  }
+  assert.ok(
+    Array.isArray(lab.briefing.prerequisites) && lab.briefing.prerequisites.length >= 1,
+    `Lab ${lab.id} missing prerequisites`
+  );
+  assert.equal(
+    lab.briefing.learnModuleLink?.module,
+    lab.module,
+    `Lab ${lab.id} briefing.learnModuleLink module mismatch`
+  );
+
   const initial = buildNetworkStateFromLab(lab);
   if (lab.module === 18 && lab.faults && lab.faults.length > 0) {
     const baseReport = gradeLab(initial, lab.checks);

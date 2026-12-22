@@ -179,5 +179,100 @@
   "id": "051-finance-vlan-40-isolation",
   "order": 51,
   "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Grouping users into named VLANs prevents noisy Layer 2 broadcasts from flooding across departments and keeps HR, Finance, and IoT hosts isolated. In this scenario involving PC1, Guest1, SW1, and 1 more node(s), your objective is straightforward: Configure VLAN 40 (FINANCE) on SW1, place Fa0/1 and Fa0/2 into VLAN 40, and confirm PC1 reaches SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure VLAN 40 (FINANCE) on SW1, place Fa0/1 and Fa0/2 into VLAN 40, and confirm PC1 reaches SRV1.",
+      "Confirm: VLAN 40 (FINANCE) exists on SW1",
+      "Confirm: SW1 Fa0/1 access VLAN 40",
+      "Confirm: PC1 reaches SRV1 inside VLAN 40",
+      "Confirm: Guest1 remains isolated from VLAN"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.0.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Guest1",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.0.99/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 99",
+        "cableHint": "patch -> GUEST1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.0.50/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "VLAN 40 (FINANCE) exists on SW1",
+        "instruction": "Create VLAN 40 named FINANCE on SW1 via IP & VLANs or CLI vlan 40."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 Fa0/1 access VLAN 40",
+        "instruction": "Configure SW1:Fa0/1 as access in VLAN 40 via Ports tab or CLI."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 inside VLAN 40",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Guest1 remains isolated from VLAN",
+        "instruction": "Test policy enforcement from GUEST1 to SRV1 and confirm Packets inspector shows blocked/dropped traffic."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 050: Dedicated Server VLAN 30 Segmentation (or toggle Review Mode in Settings).",
+      "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
+    ],
+    "learnModuleLink": {
+      "module": 7,
+      "title": "Module 7: Layer 2 Switching & VLANs",
+      "conceptSummary": "MAC forwarding, named VLANs, access ports, departmental isolation"
+    }
+  }
 }

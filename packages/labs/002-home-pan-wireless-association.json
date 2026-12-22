@@ -112,5 +112,77 @@
   "id": "002-home-pan-wireless-association",
   "order": 2,
   "moduleTitle": "Module 1: What Is a Network & Types",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Production networks begin by clearly separating scope boundaries across Personal, Local, Metropolitan, and Wide Area domains before scaling hardware. In this scenario involving Laptop1, AP1, SRV1, your objective is straightforward: Associate Laptop1 Wlan0 to AP1 Wlan0 with a Wireless link and assign Laptop1 IP 192.168.0.15/24. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Associate Laptop1 Wlan0 to AP1 Wlan0 with a Wireless link and assign Laptop1 IP 192.168.0.15/24.",
+      "Confirm: Laptop1 Wlan0 linked to AP1 Wlan0",
+      "Confirm: Laptop1 Wlan0 IP is 192.168.0.15/24",
+      "Confirm: Laptop1 reaches SRV1 via AP1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Laptop1",
+        "role": "Laptop",
+        "interfaceName": "Wlan0",
+        "ipOrMask": "192.168.0.15/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> AP1:Wlan0"
+      },
+      {
+        "device": "AP1",
+        "role": "Wireless AP",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "AP1",
+        "role": "Wireless AP",
+        "interfaceName": "Wlan0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> LAP1:Wlan0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.0.50/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> AP1:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Laptop1 Wlan0 linked to AP1 Wlan0",
+        "instruction": "Use Plug Cable or drag between LAP1:Wlan0 and AP1:Wlan0 until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Laptop1 Wlan0 IP is 192.168.0.15/24",
+        "instruction": "Assign IPv4 192.168.0.15 / 255.255.255.0 to LAP1:Wlan0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Laptop1 reaches SRV1 via AP1",
+        "instruction": "Send PDU or ping from LAP1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 001: First Network: Two Hosts Direct Link (or toggle Review Mode in Settings).",
+      "Review Module 1: What Is a Network & Types theory (Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers)."
+    ],
+    "learnModuleLink": {
+      "module": 1,
+      "title": "Module 1: What Is a Network & Types",
+      "conceptSummary": "Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers"
+    }
+  }
 }

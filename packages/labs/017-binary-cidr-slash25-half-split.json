@@ -103,5 +103,77 @@
   "id": "017-binary-cidr-slash25-half-split",
   "order": 17,
   "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions. In this scenario involving PC1, SW1, PC2, your objective is straightforward: Configure PC1 (192.168.8.10/25) in the lower half and PC2 (192.168.8.150/25) in the upper half. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure PC1 (192.168.8.10/25) in the lower half and PC2 (192.168.8.150/25) in the upper half.",
+      "Confirm: PC1 IP 192.168.8.10/25",
+      "Confirm: PC2 IP 192.168.8.150/25",
+      "Confirm: Separate /25 halves do not reach without router"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.8.10/25 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.8.150/25 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 IP 192.168.8.10/25",
+        "instruction": "Assign IPv4 192.168.8.10 / 255.255.255.128 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC2 IP 192.168.8.150/25",
+        "instruction": "Assign IPv4 192.168.8.150 / 255.255.255.128 to PC2:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Separate /25 halves do not reach without router",
+        "instruction": "Test policy enforcement from PC1 to PC2 and confirm Packets inspector shows blocked/dropped traffic."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 016: Static IPv4 Configuration (or toggle Review Mode in Settings).",
+      "Review Module 3: NICs, MACs, IPv4 & Binary CIDR theory (RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard)."
+    ],
+    "learnModuleLink": {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "conceptSummary": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    }
+  }
 }

@@ -475,6 +475,35 @@ export interface LabDeviceInitialConfig {
   dhcpExcluded?: Array<{ low: string; high?: string }>;
 }
 
+export interface LabAddressingRow {
+  device: string;
+  role: string;
+  interfaceName: string;
+  ipOrMask: string;
+  vlanOrZone: string;
+  cableHint: string;
+}
+
+export interface LabStepTask {
+  step: number;
+  checkId: string;
+  title: string;
+  instruction: string;
+}
+
+export interface LabBriefing {
+  scenario: string;
+  objectives: string[];
+  addressingGuide: LabAddressingRow[];
+  stepTasks: LabStepTask[];
+  prerequisites: string[];
+  learnModuleLink: {
+    module: number;
+    title: string;
+    conceptSummary: string;
+  };
+}
+
 export interface LabDefinition {
   id: string;
   order: number;
@@ -487,6 +516,7 @@ export interface LabDefinition {
   title: string;
   summary: string;
   objective: string;
+  briefing: LabBriefing;
   steps: string[];
   hints: string[];
   walkthrough?: string[];

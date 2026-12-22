@@ -104,5 +104,79 @@
   "id": "066-stp-elect-l3-core-root-bridge",
   "order": 66,
   "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving Access-SW1, Core-L3SW, Access-SW2, your objective is straightforward: Make L3SW1 the Spanning Tree Root Bridge and verify end-to-end host reachability. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Make L3SW1 the Spanning Tree Root Bridge and verify end-to-end host reachability.",
+      "Confirm: Core-L3SW is STP Root Bridge"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Access-SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> L3SW1:Gi0/24"
+      },
+      {
+        "device": "Access-SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/2"
+      },
+      {
+        "device": "Core-L3SW",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/24",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "Core-L3SW",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/4",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "Access-SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> L3SW1:Gi0/4"
+      },
+      {
+        "device": "Access-SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Core-L3SW is STP Root Bridge",
+        "instruction": "Run `show spanning-tree` on SW1 and L3SW1 to inspect the current Root Bridge."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 065: EtherChannel (LACP) Basics (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
 }

@@ -196,5 +196,109 @@
   "id": "058-expand-roas-vlan-30-dmz",
   "order": 58,
   "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing. In this scenario involving PC1, SRV1, SW1, and 1 more node(s), your objective is straightforward: Route between VLAN 10 (PC1) and newly added VLAN 30 (SRV1) via ROAS on R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Route between VLAN 10 (PC1) and newly added VLAN 30 (SRV1) via ROAS on R1.",
+      "Confirm: SW1 Fa0/24 trunk allows VLAN 30",
+      "Confirm: R1 Gi0/0.30 is 192.168.30.1/24",
+      "Confirm: PC1 (VLAN 10) reaches SRV1 (VLAN 30)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.30.10/24",
+        "vlanOrZone": "GW 192.168.30.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 30",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (10)",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.10",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "802.1Q VLAN 10",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.30",
+        "ipOrMask": "192.168.30.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/24 trunk allows VLAN 30",
+        "instruction": "Verify 802.1Q trunk SW1:Fa0/24 permits VLAN 30 across the uplink."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/0.30 is 192.168.30.1/24",
+        "instruction": "Assign IPv4 192.168.30.1 / 255.255.255.0 to R1:Gi0/0.30 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 (VLAN 10) reaches SRV1 (VLAN 30)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 057: Trunk Fault Repair (or toggle Review Mode in Settings).",
+      "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
+    ],
+    "learnModuleLink": {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "conceptSummary": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    }
+  }
 }

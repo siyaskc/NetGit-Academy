@@ -1,9 +1,6 @@
 {
   "id": "024-subnet-mismatch-fix",
-  "order": 24,
   "module": 4,
-  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 7,
   "title": "Subnet Mismatch Fix",
@@ -154,5 +151,89 @@
   ],
   "walkthrough": [
     "PC1 -> IP & VLANs tab -> update Subnet Mask from 255.255.255.240 to 255.255.255.0"
-  ]
+  ],
+  "order": 24,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, SW1, R1, and 1 more node(s), your objective is straightforward: Correct PC1 subnet mask from 255.255.255.240 to 255.255.255.0 so PC1 reaches R1 (192.168.50.1) and SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Correct PC1 subnet mask from 255.255.255.240 to 255.255.255.0 so PC1 reaches R1 (192.168.50.1) and SRV1.",
+      "Confirm: PC1 mask corrected to 255.255.255.0",
+      "Confirm: PC1 reaches SRV1 (10.50.0.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.50.20/28",
+        "vlanOrZone": "GW 192.168.50.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.50.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.50.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.50/24",
+        "vlanOrZone": "GW 10.50.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 mask corrected to 255.255.255.0",
+        "instruction": "Assign IPv4 192.168.50.20 / 255.255.255.0 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 (10.50.0.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 023: Ping & Traceroute Diagnostics (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

@@ -1,9 +1,6 @@
 {
   "id": "070-bidirectional-return-path",
-  "order": 70,
   "module": 10,
-  "moduleTitle": "Module 10: Static Routing & Default Paths",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 8,
   "title": "Bidirectional Return Path",
@@ -220,5 +217,128 @@
   "walkthrough": [
     "R1: `ip route 192.168.2.0 255.255.255.0 10.0.12.2`",
     "R2: `ip route 192.168.1.0 255.255.255.0 10.0.12.1`"
-  ]
+  ],
+  "order": 70,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving PC1, SW1, R1, and 3 more node(s), your objective is straightforward: Configure R1 -> 192.168.2.0/24 via 10.0.12.2 and R2 -> 192.168.1.0/24 via 10.0.12.1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure R1 -> 192.168.2.0/24 via 10.0.12.2 and R2 -> 192.168.1.0/24 via 10.0.12.1.",
+      "Confirm: R1 static route to 192.168.2.0/24",
+      "Confirm: R2 static route to 192.168.1.0/24",
+      "Confirm: PC1 reaches PC2 end-to-end"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.1.10/24",
+        "vlanOrZone": "GW 192.168.1.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.2.10/24",
+        "vlanOrZone": "GW 192.168.2.1",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 static route to 192.168.2.0/24",
+        "instruction": "Ensure R1 routing table contains 192.168.2.0/24 via 10.0.12.2."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R2 static route to 192.168.1.0/24",
+        "instruction": "Ensure R2 routing table contains 192.168.1.0/24 via 10.0.12.1."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 end-to-end",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 069: Single Static Route (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
 }

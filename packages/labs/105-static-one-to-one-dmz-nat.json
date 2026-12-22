@@ -180,5 +180,86 @@
   "id": "105-static-one-to-one-dmz-nat",
   "order": 105,
   "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
-  "track": "CCNP"
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Private RFC1918 LAN addresses cannot route publicly without inside/outside NAT roles, PAT overload translation, or 1:1 DMZ static bindings. In this scenario involving DMZ_Web, Edge_R1, ISP, and 1 more node(s), your objective is straightforward: Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.80. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.80.",
+      "Confirm: Edge_R1 NAT roles and translation rule configured",
+      "Confirm: DMZ_Web reaches Ext_Client via NAT"
+    ],
+    "addressingGuide": [
+      {
+        "device": "DMZ_Web",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.100.10/24",
+        "vlanOrZone": "GW 192.168.100.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Edge_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.100.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Edge_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "203.0.113.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> ISP:Gi0/0"
+      },
+      {
+        "device": "ISP",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.113.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "ISP",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "198.51.100.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "Ext_Client",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "198.51.100.80/24",
+        "vlanOrZone": "GW 198.51.100.1",
+        "cableHint": "patch -> ISP:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Edge_R1 NAT roles and translation rule configured",
+        "instruction": "Verify R1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "DMZ_Web reaches Ext_Client via NAT",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 104: NAT / PAT Overload (or toggle Review Mode in Settings).",
+      "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
+    ],
+    "learnModuleLink": {
+      "module": 14,
+      "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
+      "conceptSummary": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
+    }
+  }
 }

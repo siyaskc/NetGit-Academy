@@ -213,5 +213,109 @@
   "id": "077-enterprise-summary-static-route",
   "order": 77,
   "moduleTitle": "Module 10: Static Routing & Default Paths",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving PC1, Laptop1, Core_R1, and 2 more node(s), your objective is straightforward: Install `ip route 172.16.0.0 255.255.0.0 10.0.12.1` on R2 so PC1 and Laptop1 reach SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Install `ip route 172.16.0.0 255.255.0.0 10.0.12.1` on R2 so PC1 and Laptop1 reach SRV1.",
+      "Confirm: Edge_R2 has summary route 172.16.0.0/16",
+      "Confirm: PC1 reaches SRV1",
+      "Confirm: Laptop1 reaches SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.1.10/24",
+        "vlanOrZone": "GW 172.16.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Laptop1",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.2.20/24",
+        "vlanOrZone": "GW 172.16.2.1",
+        "cableHint": "patch -> R1:Gi0/2"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "172.16.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> LAP1:Eth0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "Edge_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "Edge_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "198.51.100.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "198.51.100.10/24",
+        "vlanOrZone": "GW 198.51.100.1",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Edge_R2 has summary route 172.16.0.0/16",
+        "instruction": "Ensure R2 routing table contains 172.16.0.0/16."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Laptop1 reaches SRV1",
+        "instruction": "Send PDU or ping from LAP1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 076: Dual-Branch Hub-and-Spoke Static Routing (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
 }

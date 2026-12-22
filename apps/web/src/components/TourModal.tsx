@@ -9,28 +9,28 @@ interface TourModalProps {
 
 const TOUR_STEPS = [
   {
-    title: '1. 18 Modules · 150 Labs (Zero-to-Hard Security)',
+    title: '1. Airy 2-Zone Workspace & 150 Briefed Labs',
     icon: Compass,
     color: 'text-[#8B5CF6]',
-    body: 'Progress sequentially from Zero-to-Basics, CCENT Foundations, CCNA Switching/Routing, CCNP Enterprise/WAN, through Hard Security. Toggle Unlock All (Review Mode) in Settings anytime.',
+    body: 'Browse 18 modules & 150 labs from the top Module/Lab selector. Read the Scenario, Objectives, Addressing Table, and Step Tasks inside the collapsible Lab Brief drawer before cabling.',
   },
   {
     title: '2. Magnetic Snap-to-Port Cabling & Live Simulation',
     icon: Cable,
     color: 'text-[#10B981]',
-    body: 'Zoom/pan cleanly across hardware panels, snap patch/fiber/console/wireless cables to sockets, and toggle Live Sim in the header to trace MAC, IP, TTL, VLAN tags, and exact drop reasons.',
+    body: 'Work cleanly on an unobstructed hardware canvas with zoom/pan and snap-to-port sockets. Toggle Live Simulation in the header to trace MAC/IP/TTL/VLAN hops and drops inside Packets.',
   },
   {
-    title: '3. Web + Offline Desktop App (Identical UI)',
-    icon: Sliders,
-    color: 'text-[#8B5CF6]',
-    body: 'Click any port for visual Ports, IP & VLANs, Firewall ACLs, Routing, or Cables—or switch to the synced CLI Terminal. Export Offline Lab Packs or download the desktop bundle.',
-  },
-  {
-    title: '4. Locked Hints, Walkthroughs & Task Grading',
+    title: '3. Resizable Bottom CLI Sheet & Focus Mode',
     icon: Terminal,
+    color: 'text-[#8B5CF6]',
+    body: 'Expand or pop out the bottom CLI sheet anytime with Show, Clear, and Pop out presets, configure hardware visually inside Inspector CLI, or enter Focus Mode for maximum canvas room.',
+  },
+  {
+    title: '4. Locked Hints, Review Mode & Offline Pack',
+    icon: Sliders,
     color: 'text-[#F59E0B]',
-    body: 'Verify each requirement with Check Task or run Check Lab to unlock Lab N+1. Hints remain hidden behind "Need a hint?" with exact steps in "Simplest Way (Walkthrough)".',
+    body: 'Hints and walkthroughs remain locked inside the Hints tab until unlocked. Toggle Review Mode, Progress JSON Export/Import, and Desktop Offline Packs inside Settings.',
   },
 ];
 

@@ -330,5 +330,131 @@
   "id": "150-final-security-architect-4-layer-capstone",
   "order": 150,
   "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
-  "track": "SECURITY"
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across Sec-Client, Access-SW1, Core-R1, and 2 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"Complete loss of reachability to Vault-SRV following emergency quarantine changes.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+      "Confirm: SW1 Fa0/1 keeps Port-Security active",
+      "Confirm: SW1 Fa0/1 back in VLAN 100",
+      "Confirm: Core-R1 Gi0/1 up/up",
+      "Confirm: Edge-FW1 SSHv2 management verified",
+      "Confirm: Sec-Client reaches Vault-SRV across all 4 layers"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Sec-Client",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.100.10/24",
+        "vlanOrZone": "GW 192.168.100.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Access-SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 100",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Access-SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (100)",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Core-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "Core-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.100",
+        "ipOrMask": "192.168.100.1/24",
+        "vlanOrZone": "802.1Q VLAN 100",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "Core-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.99.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "Edge-FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.99.2/30",
+        "vlanOrZone": "ACL 100 In",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "Edge-FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.200.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "Vault-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.200.0.50/24",
+        "vlanOrZone": "GW 10.200.0.1",
+        "cableHint": "patch -> FW1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/1 keeps Port-Security active",
+        "instruction": "Enable switchport port-security on SW1:Fa0/1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 Fa0/1 back in VLAN 100",
+        "instruction": "Configure SW1:Fa0/1 as access in VLAN 100 via Ports tab or CLI."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Core-R1 Gi0/1 up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Edge-FW1 SSHv2 management verified",
+        "instruction": "Confirm FW1 has a domain name, SSH user, SSH enabled, and VTY lines set to transport input ssh."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "Sec-Client reaches Vault-SRV across all 4 layers",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 149: Hard Drill 8: Multi-Area OSPF + FW Zone Outage (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
 }

@@ -1,9 +1,6 @@
 {
   "id": "064-portfast-on-edge-ports",
-  "order": 64,
   "module": 9,
-  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 5,
   "title": "PortFast on Edge Ports",
@@ -106,5 +103,73 @@
   ],
   "walkthrough": [
     "SW1 -> Ports tab -> check PortFast on Fa0/1 and Fa0/2 (CLI: `spanning-tree portfast`)"
-  ]
+  ],
+  "order": 64,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving PC1, SW1, PC2, your objective is straightforward: Enable `spanning-tree portfast` on SW1 Fa0/1 and Fa0/2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable `spanning-tree portfast` on SW1 Fa0/1 and Fa0/2.",
+      "Confirm: PortFast enabled on SW1 Fa0/1",
+      "Confirm: PortFast enabled on SW1 Fa0/2"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PortFast enabled on SW1 Fa0/1",
+        "instruction": "Click SW1 -> Ports tab (or CLI `interface Fa0/1` -> `spanning-tree portfast`)."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PortFast enabled on SW1 Fa0/2",
+        "instruction": "Enable PortFast on both Fa0/1 (PC1) and Fa0/2 (PC2)."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 063: Loop Prevention & Port States (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
 }

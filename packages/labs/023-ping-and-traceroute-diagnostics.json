@@ -1,9 +1,6 @@
 {
   "id": "023-ping-and-traceroute-diagnostics",
-  "order": 23,
   "module": 4,
-  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 7,
   "title": "Ping & Traceroute Diagnostics",
@@ -195,5 +192,89 @@
   ],
   "walkthrough": [
     "R2 -> Ports tab -> toggle Gi0/0 to Admin Up (CLI: `int g0/0` -> `no sh`)"
-  ]
+  ],
+  "order": 23,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Run `traceroute 10.0.2.50` from PC1 to pinpoint where packets stop, then enable R2 Gi0/0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Run `traceroute 10.0.2.50` from PC1 to pinpoint where packets stop, then enable R2 Gi0/0.",
+      "Confirm: R2 Gi0/0 is up/up",
+      "Confirm: PC1 reaches SRV1 (10.0.2.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.0.1.10/24",
+        "vlanOrZone": "GW 10.0.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.0.2.50/24",
+        "vlanOrZone": "GW 10.0.2.1",
+        "cableHint": "patch -> R2:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 Gi0/0 is up/up",
+        "instruction": "Select R2, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 (10.0.2.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 022: Default Gateway Routing (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

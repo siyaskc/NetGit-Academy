@@ -1,9 +1,6 @@
 {
   "id": "022-default-gateway-routing",
-  "order": 22,
   "module": 4,
-  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 8,
   "title": "Default Gateway Routing",
@@ -216,5 +213,140 @@
   "walkthrough": [
     "R1: `int g0/0` -> `ip add 192.168.10.1 255.255.255.0` -> `no sh`; `int g0/1` -> `ip add 192.168.20.1 255.255.255.0` -> `no sh`",
     "PC1 Gateway: 192.168.10.1 | PC2 Gateway: 192.168.20.1"
-  ]
+  ],
+  "order": 22,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, SW1, R1, and 2 more node(s), your objective is straightforward: Configure R1 Gi0/0 (192.168.10.1/24) and Gi0/1 (192.168.20.1/24), enable both ports, and set gateways on PC1 and PC2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure R1 Gi0/0 (192.168.10.1/24) and Gi0/1 (192.168.20.1/24), enable both ports, and set gateways on PC1 and PC2.",
+      "Confirm: R1 Gi0/0 is up/up",
+      "Confirm: R1 Gi0/1 is up/up",
+      "Confirm: R1 Gi0/0 is 192.168.10.1 /24",
+      "Confirm: R1 Gi0/1 is 192.168.20.1 /24",
+      "Confirm: PC1 Default Gateway is 192.168.10.1",
+      "Confirm: PC2 Default Gateway is 192.168.20.1",
+      "Confirm: PC1 reaches PC2 across R1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "192.168.20.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.20.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/0 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/1 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 Gi0/0 is 192.168.10.1 /24",
+        "instruction": "Assign IPv4 192.168.10.1 / 255.255.255.0 to R1:Gi0/0 and verify link protocol up."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "R1 Gi0/1 is 192.168.20.1 /24",
+        "instruction": "Assign IPv4 192.168.20.1 / 255.255.255.0 to R1:Gi0/1 and verify link protocol up."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "PC1 Default Gateway is 192.168.10.1",
+        "instruction": "Set PC1 Default Gateway to 192.168.10.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 6,
+        "checkId": "c6",
+        "title": "PC2 Default Gateway is 192.168.20.1",
+        "instruction": "Set PC2 Default Gateway to 192.168.20.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 7,
+        "checkId": "c7",
+        "title": "PC1 reaches PC2 across R1",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 021: Subnet Masks & Boundaries (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

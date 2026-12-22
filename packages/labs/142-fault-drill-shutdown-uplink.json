@@ -1,9 +1,6 @@
 {
   "id": "142-fault-drill-shutdown-uplink",
-  "order": 142,
   "module": 18,
-  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
-  "track": "SECURITY",
   "difficulty": "Intermediate",
   "estimatedMinutes": 7,
   "title": "Fault Drill: Shutdown Uplink",
@@ -198,5 +195,96 @@
   ],
   "walkthrough": [
     "Inspect red links / Ports tab on SW1 (Fa0/24) and R1 (Gi0/1) -> toggle disabled port to Admin Up"
-  ]
+  ],
+  "order": 142,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across PC1, SW1, R1, and 1 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"PC1 reaches R1 (192.168.50.1), but fails to reach SRV1 (10.50.0.50).\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Locate the administratively disabled interface and bring it back up so PC1 reaches SRV1 (10.50.0.50).",
+      "Confirm: SW1 Fa0/24 is up/up",
+      "Confirm: R1 Gi0/1 is up/up",
+      "Confirm: PC1 reaches SRV1 (10.50.0.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.50.10/24",
+        "vlanOrZone": "GW 192.168.50.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.50.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.50.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.50/24",
+        "vlanOrZone": "GW 10.50.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/24 is up/up",
+        "instruction": "Select SW1, open Ports tab or CLI interface Fa0/24, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/1 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 (10.50.0.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 141: Multi-Site Encrypted Tunnel Verification (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
 }

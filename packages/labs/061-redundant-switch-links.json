@@ -1,9 +1,6 @@
 {
   "id": "061-redundant-switch-links",
-  "order": 61,
   "module": 9,
-  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 6,
   "title": "Redundant Switch Links",
@@ -148,5 +145,105 @@
   ],
   "walkthrough": [
     "Cable Tool -> connect SW1:Fa0/2 to SW2:Fa0/2 (Patch)"
-  ]
+  ],
+  "order": 61,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving PC1, SW1, SW2, and 1 more node(s), your objective is straightforward: Connect SW1 Fa0/2 to SW2 Fa0/2 as a redundant uplink and verify loop-free reachability between PC1 and PC2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Connect SW1 Fa0/2 to SW2 Fa0/2 as a redundant uplink and verify loop-free reachability between PC1 and PC2.",
+      "Confirm: Redundant link SW1:Fa0/2 <-> SW2:Fa0/2 connected",
+      "Confirm: PC1 reaches PC2 loop-free"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.1.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire patch -> SW2:Fa0/2"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.1.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Redundant link SW1:Fa0/2 <-> SW2:Fa0/2 connected",
+        "instruction": "Use Plug Cable or drag between SW1:Fa0/2 and SW2:Fa0/2 until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches PC2 loop-free",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 060: Align 802.1Q Trunk Native VLAN 99 (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
 }

@@ -203,5 +203,116 @@
   "id": "059-core-l3-switch-three-vlan-svis",
   "order": 59,
   "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing. In this scenario involving PC1, Laptop1, L3SW1, and 1 more node(s), your objective is straightforward: Route between VLAN 10 (PC1), VLAN 20 (Laptop1), and VLAN 30 (SRV1) internally on L3SW1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Route between VLAN 10 (PC1), VLAN 20 (Laptop1), and VLAN 30 (SRV1) internally on L3SW1.",
+      "Confirm: Vlan10 SVI is 10.1.10.1/24",
+      "Confirm: Vlan30 SVI is 10.1.30.1/24",
+      "Confirm: PC1 reaches SRV1 across L3SW1 SVIs",
+      "Confirm: Laptop1 reaches SRV1 across L3SW1 SVIs"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.10.10/24",
+        "vlanOrZone": "GW 10.1.10.1",
+        "cableHint": "patch -> L3SW1:Gi0/1"
+      },
+      {
+        "device": "Laptop1",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.20.10/24",
+        "vlanOrZone": "GW 10.1.20.1",
+        "cableHint": "patch -> L3SW1:Gi0/2"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> LAP1:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/3",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 30",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Vlan10",
+        "ipOrMask": "10.1.10.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Vlan30",
+        "ipOrMask": "10.1.30.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.30.100/24",
+        "vlanOrZone": "GW 10.1.30.1",
+        "cableHint": "patch -> L3SW1:Gi0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Vlan10 SVI is 10.1.10.1/24",
+        "instruction": "Assign IPv4 10.1.10.1 / 255.255.255.0 to L3SW1:Vlan10 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Vlan30 SVI is 10.1.30.1/24",
+        "instruction": "Assign IPv4 10.1.30.1 / 255.255.255.0 to L3SW1:Vlan30 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 across L3SW1 SVIs",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Laptop1 reaches SRV1 across L3SW1 SVIs",
+        "instruction": "Send PDU or ping from LAP1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 058: Expand Router-on-a-Stick with VLAN 30 (or toggle Review Mode in Settings).",
+      "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
+    ],
+    "learnModuleLink": {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "conceptSummary": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    }
+  }
 }

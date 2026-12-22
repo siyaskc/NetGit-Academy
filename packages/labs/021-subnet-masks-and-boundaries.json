@@ -1,9 +1,6 @@
 {
   "id": "021-subnet-masks-and-boundaries",
-  "order": 21,
   "module": 4,
-  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 7,
   "title": "Subnet Masks & Boundaries",
@@ -146,5 +143,96 @@
   ],
   "walkthrough": [
     "PC2 -> IP & VLANs tab -> IP 192.168.4.25, Mask 255.255.255.192 -> Apply"
-  ]
+  ],
+  "order": 21,
+  "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, PC2, SW1, and 1 more node(s), your objective is straightforward: Configure PC2 inside the 192.168.4.0/26 subnet (IP 192.168.4.25, mask 255.255.255.192) to communicate with PC1 and SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure PC2 inside the 192.168.4.0/26 subnet (IP 192.168.4.25, mask 255.255.255.192) to communicate with PC1 and SRV1.",
+      "Confirm: PC2 is 192.168.4.25 /26",
+      "Confirm: PC2 reaches PC1",
+      "Confirm: PC2 reaches SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.4.10/26",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.4.25/26 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.4.60/26",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC2 is 192.168.4.25 /26",
+        "instruction": "Assign IPv4 192.168.4.25 / 255.255.255.192 to PC2:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC2 reaches PC1",
+        "instruction": "Send PDU or ping from PC2 to PC1 and verify bidirectional reply."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC2 reaches SRV1",
+        "instruction": "Send PDU or ping from PC2 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 020: Align Dual Workstations to /27 (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

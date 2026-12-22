@@ -1,9 +1,6 @@
 {
   "id": "037-dhcp-server-pool-setup",
-  "order": 37,
   "module": 6,
-  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
-  "track": "CCENT",
   "difficulty": "Intermediate",
   "estimatedMinutes": 8,
   "title": "DHCP Server Pool Setup",
@@ -120,5 +117,73 @@
   "walkthrough": [
     "R1: `ip dhcp excluded-address 192.168.30.1 192.168.30.9` -> `ip dhcp pool LAN` -> `network 192.168.30.0 255.255.255.0` -> `default-router 192.168.30.1`",
     "PC1 -> IP & VLANs tab -> Request DHCP (CLI: `ip dhcp`)"
-  ]
+  ],
+  "order": 37,
+  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Enterprise edge routers automate workstation IPv4 onboarding via DHCP pools while excluding static infrastructure and supplying DNS/gateway options. In this scenario involving PC1, SW1, R1, your objective is straightforward: Configure `ip dhcp pool LAN` on R1 for 192.168.30.0/24 (default-router 192.168.30.1) and obtain a lease on PC1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip dhcp pool LAN` on R1 for 192.168.30.0/24 (default-router 192.168.30.1) and obtain a lease on PC1.",
+      "Confirm: PC1 acquired DHCP IP in 192.168.30.0/24",
+      "Confirm: PC1 reaches R1 gateway"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "DHCP Client",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.30.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 acquired DHCP IP in 192.168.30.0/24",
+        "instruction": "Verify PC1 receives or assigns an active IPv4 lease inside 192.168.30.0/24."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches R1 gateway",
+        "instruction": "Send PDU or ping from PC1 to R1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 036: Multi-Device Interface Bring-Up & Save (or toggle Review Mode in Settings).",
+      "Review Module 6: Core Services — DHCP & DNS Discovery theory (DHCP pools, excluded ranges, gateway/DNS options, client lease)."
+    ],
+    "learnModuleLink": {
+      "module": 6,
+      "title": "Module 6: Core Services — DHCP & DNS Discovery",
+      "conceptSummary": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
+    }
+  }
 }

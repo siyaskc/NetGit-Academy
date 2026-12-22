@@ -254,5 +254,116 @@
   "id": "090-stub-branch-passive-multiarea",
   "order": 90,
   "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
-  "track": "CCNP"
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Larger campus backbones isolate LSAs into non-backbone areas linked through Area Border Routers (ABRs) bridging Area 0 and regional /29 or /24 blocks. In this scenario involving PC1, R1 (A0), R2 (ABR), and 2 more node(s), your objective is straightforward: Configure ABR R2 matching Area 0 toward R1 and Area 30 toward R3 so inter-area routes converge. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure ABR R2 matching Area 0 toward R1 and Area 30 toward R3 so inter-area routes converge.",
+      "Confirm: ABR R2 forms FULL adjacency in Area 0",
+      "Confirm: ABR R2 forms FULL adjacency in Area 30",
+      "Confirm: PC1 (10.30.0.10) reaches SRV1 (10.30.1.100)",
+      "Confirm: R1 Gi0/0 passive-interface tuned"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.30.0.10/24",
+        "vlanOrZone": "GW 10.30.0.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.30.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.4.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.4.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.4.23.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R3:Gi0/0"
+      },
+      {
+        "device": "R3 (A30)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.4.23.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R3 (A30)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.30.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.30.1.100/24",
+        "vlanOrZone": "GW 10.30.1.1",
+        "cableHint": "patch -> R3:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "ABR R2 forms FULL adjacency in Area 0",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "ABR R2 forms FULL adjacency in Area 30",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R3."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 (10.30.0.10) reaches SRV1 (10.30.1.100)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "R1 Gi0/0 passive-interface tuned",
+        "instruction": "Mark LAN edge R1:Gi0/0 passive inside OSPF config (passive-interface Gi0/0)."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 089: Repair ABR Inter-Area Adjacency Mismatch (or toggle Review Mode in Settings).",
+      "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
+    ],
+    "learnModuleLink": {
+      "module": 12,
+      "title": "Module 12: Multi-Area OSPF & Enterprise Design",
+      "conceptSummary": "Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence"
+    }
+  }
 }

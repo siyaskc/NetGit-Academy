@@ -1,9 +1,6 @@
 {
   "id": "032-saving-startup-configuration",
-  "order": 32,
   "module": 5,
-  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 5,
   "title": "Saving Startup Configuration",
@@ -126,5 +123,80 @@
   "walkthrough": [
     "R1 -> Gi0/0 IP 192.168.1.1 / 255.255.255.0 + Admin Up",
     "R1 -> click Save Config (or CLI `copy running-config startup-config`)"
-  ]
+  ],
+  "order": 32,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving R1, SW1, PC1, your objective is straightforward: Configure R1 Gi0/0 as 192.168.1.1/24 (up) and save the configuration on R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure R1 Gi0/0 as 192.168.1.1/24 (up) and save the configuration on R1.",
+      "Confirm: R1 Gi0/0 is up/up",
+      "Confirm: R1 Gi0/0 is 192.168.1.1 /24",
+      "Confirm: R1 configuration saved to startup-config"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.1.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.1.10/24",
+        "vlanOrZone": "GW 192.168.1.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/0 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/0 is 192.168.1.1 /24",
+        "instruction": "Assign IPv4 192.168.1.1 / 255.255.255.0 to R1:Gi0/0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 configuration saved to startup-config",
+        "instruction": "Run Save Startup Config (or copy running-config startup-config) on R1."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 031: Show Interface & Config Inspection (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

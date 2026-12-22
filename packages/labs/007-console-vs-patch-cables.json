@@ -1,9 +1,6 @@
 {
   "id": "007-console-vs-patch-cables",
-  "order": 7,
   "module": 2,
-  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
-  "track": "ZERO",
   "difficulty": "Beginner",
   "estimatedMinutes": 4,
   "title": "Console vs Patch Cables",
@@ -114,5 +111,80 @@
     "Cable Tool -> PC1:RS232 to R1:Con0 (Console cable)",
     "Cable Tool -> PC1:Eth0 to R1:Gi0/0 (Patch cable)",
     "R1 -> Ports tab -> toggle Gi0/0 to Admin Up (CLI: `int g0/0` -> `no sh`)"
-  ]
+  ],
+  "order": 7,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Most early field tickets originate at OSI Layer 1: mismatched console/patch media, unplugged jacks, wrong SFP fiber uplinks, or admin-down ports. In this scenario involving PC1, R1, your objective is straightforward: Connect a console cable from PC1 RS232 to R1 Con0, and a Cat6 patch cable from PC1 Eth0 to R1 Gi0/0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Connect a console cable from PC1 RS232 to R1 Con0, and a Cat6 patch cable from PC1 Eth0 to R1 Gi0/0.",
+      "Confirm: Console cable connects PC1:RS232 to R1:Con0",
+      "Confirm: Patch cable connects PC1:Eth0 to R1:Gi0/0",
+      "Confirm: R1 Gi0/0 link LED is up/up"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.1.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> R1:Gi0/0"
+      },
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "RS232",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire console -> R1:Con0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Wire patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Con0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Wire console -> PC1:RS232"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Console cable connects PC1:RS232 to R1:Con0",
+        "instruction": "Use Plug Cable or drag between PC1:RS232 and R1:Con0 (console) until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Patch cable connects PC1:Eth0 to R1:Gi0/0",
+        "instruction": "Use Plug Cable or drag between PC1:Eth0 and R1:Gi0/0 (patch) until link status is connected."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 Gi0/0 link LED is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 006: Device Roles & Inventory Naming (or toggle Review Mode in Settings).",
+      "Review Module 2: Physical Media, Connectors & LEDs theory (Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs)."
+    ],
+    "learnModuleLink": {
+      "module": 2,
+      "title": "Module 2: Physical Media, Connectors & LEDs",
+      "conceptSummary": "Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs"
+    }
+  }
 }

@@ -128,5 +128,93 @@
   "id": "012-wireless-laptop-ap-bridge-to-switch",
   "order": 12,
   "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Most early field tickets originate at OSI Layer 1: mismatched console/patch media, unplugged jacks, wrong SFP fiber uplinks, or admin-down ports. In this scenario involving Laptop1, AP1, SW1, and 1 more node(s), your objective is straightforward: Wire AP1:Gi0/0 to SW1:Fa0/2 with Cat6 Patch and associate Laptop1:Wlan0 to AP1:Wlan0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Wire AP1:Gi0/0 to SW1:Fa0/2 with Cat6 Patch and associate Laptop1:Wlan0 to AP1:Wlan0.",
+      "Confirm: Laptop1 wireless Wlan0 associated with AP1:Wlan0",
+      "Confirm: AP1:Gi0/0 patched into SW1:Fa0/2",
+      "Confirm: Laptop1 reaches wired SRV1 via AP1 + SW1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Laptop1",
+        "role": "Laptop",
+        "interfaceName": "Wlan0",
+        "ipOrMask": "192.168.30.15/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire wireless -> AP1:Wlan0"
+      },
+      {
+        "device": "AP1",
+        "role": "Wireless AP",
+        "interfaceName": "Wlan0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire wireless -> LAP1:Wlan0"
+      },
+      {
+        "device": "AP1",
+        "role": "Wireless AP",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire patch -> AP1:Gi0/0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.30.100/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Laptop1 wireless Wlan0 associated with AP1:Wlan0",
+        "instruction": "Use Plug Cable or drag between LAP1:Wlan0 and AP1:Wlan0 (wireless) until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "AP1:Gi0/0 patched into SW1:Fa0/2",
+        "instruction": "Use Plug Cable or drag between AP1:Gi0/0 and SW1:Fa0/2 until link status is connected."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Laptop1 reaches wired SRV1 via AP1 + SW1",
+        "instruction": "Send PDU or ping from LAP1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 011: Fiber SFP Uplink to L3 Core Switch (or toggle Review Mode in Settings).",
+      "Review Module 2: Physical Media, Connectors & LEDs theory (Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs)."
+    ],
+    "learnModuleLink": {
+      "module": 2,
+      "title": "Module 2: Physical Media, Connectors & LEDs",
+      "conceptSummary": "Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs"
+    }
+  }
 }

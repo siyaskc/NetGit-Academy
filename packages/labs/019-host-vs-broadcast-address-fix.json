@@ -103,5 +103,54 @@
   "id": "019-host-vs-broadcast-address-fix",
   "order": 19,
   "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions. In this scenario involving PC1, R1, your objective is straightforward: Reconfigure PC1 from broadcast 192.168.99.63 to usable host 192.168.99.30/26 and reach R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Reconfigure PC1 from broadcast 192.168.99.63 to usable host 192.168.99.30/26 and reach R1.",
+      "Confirm: PC1 set to usable host 192.168.99.30/26",
+      "Confirm: PC1 reaches R1 Gi0/0"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.99.63/26",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.99.1/26",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 set to usable host 192.168.99.30/26",
+        "instruction": "Assign IPv4 192.168.99.30 / 255.255.255.192 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches R1 Gi0/0",
+        "instruction": "Send PDU or ping from PC1 to R1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 018: Binary Subnetting: The /26 Block (or toggle Review Mode in Settings).",
+      "Review Module 3: NICs, MACs, IPv4 & Binary CIDR theory (RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard)."
+    ],
+    "learnModuleLink": {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "conceptSummary": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    }
+  }
 }

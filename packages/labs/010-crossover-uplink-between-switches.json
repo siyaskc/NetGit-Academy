@@ -128,5 +128,86 @@
   "id": "010-crossover-uplink-between-switches",
   "order": 10,
   "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Most early field tickets originate at OSI Layer 1: mismatched console/patch media, unplugged jacks, wrong SFP fiber uplinks, or admin-down ports. In this scenario involving PC1, SW1, SW2, and 1 more node(s), your objective is straightforward: Connect SW1:Fa0/24 to SW2:Fa0/24 using Crossover cable and verify PC1 reaches PC2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Connect SW1:Fa0/24 to SW2:Fa0/24 using Crossover cable and verify PC1 reaches PC2.",
+      "Confirm: Crossover cable between SW1:Fa0/24 and SW2:Fa0/24",
+      "Confirm: PC1 reaches PC2 across crossover uplink"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.12.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire crossover -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire crossover -> SW1:Fa0/24"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.12.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Crossover cable between SW1:Fa0/24 and SW2:Fa0/24",
+        "instruction": "Use Plug Cable or drag between SW1:Fa0/24 and SW2:Fa0/24 (crossover) until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches PC2 across crossover uplink",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 009: Link Lights & Port State (or toggle Review Mode in Settings).",
+      "Review Module 2: Physical Media, Connectors & LEDs theory (Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs)."
+    ],
+    "learnModuleLink": {
+      "module": 2,
+      "title": "Module 2: Physical Media, Connectors & LEDs",
+      "conceptSummary": "Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs"
+    }
+  }
 }

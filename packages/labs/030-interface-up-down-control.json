@@ -1,9 +1,6 @@
 {
   "id": "030-interface-up-down-control",
-  "order": 30,
   "module": 5,
-  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 6,
   "title": "Interface Up / Down Control",
@@ -160,5 +157,94 @@
   "walkthrough": [
     "R1: `int g0/0` -> `ip add 172.16.1.1 255.255.255.0` -> `no sh`",
     "R1: `int g0/1` -> `ip add 172.16.2.1 255.255.255.0` -> `no sh`"
-  ]
+  ],
+  "order": 30,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving PC1, R1, SRV1, your objective is straightforward: Assign R1 Gi0/0 (172.16.1.1/24) and Gi0/1 (172.16.2.1/24), bring both up, and pass traffic from PC1 to SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Assign R1 Gi0/0 (172.16.1.1/24) and Gi0/1 (172.16.2.1/24), bring both up, and pass traffic from PC1 to SRV1.",
+      "Confirm: R1 Gi0/0 is up/up",
+      "Confirm: R1 Gi0/1 is up/up",
+      "Confirm: R1 Gi0/0 is 172.16.1.1 /24",
+      "Confirm: R1 Gi0/1 is 172.16.2.1 /24",
+      "Confirm: PC1 reaches SRV1 (172.16.2.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.1.10/24",
+        "vlanOrZone": "GW 172.16.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.1.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "172.16.2.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.2.50/24",
+        "vlanOrZone": "GW 172.16.2.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/0 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/1 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 Gi0/0 is 172.16.1.1 /24",
+        "instruction": "Assign IPv4 172.16.1.1 / 255.255.255.0 to R1:Gi0/0 and verify link protocol up."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "R1 Gi0/1 is 172.16.2.1 /24",
+        "instruction": "Assign IPv4 172.16.2.1 / 255.255.255.0 to R1:Gi0/1 and verify link protocol up."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "PC1 reaches SRV1 (172.16.2.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 029: Hostname & Privileged Mode (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

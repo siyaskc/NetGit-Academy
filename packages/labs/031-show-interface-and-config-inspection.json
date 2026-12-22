@@ -1,9 +1,6 @@
 {
   "id": "031-show-interface-and-config-inspection",
-  "order": 31,
   "module": 5,
-  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT",
   "difficulty": "Beginner",
   "estimatedMinutes": 6,
   "title": "Show Interface & Config Inspection",
@@ -159,5 +156,89 @@
   ],
   "walkthrough": [
     "R1: `en` -> `show ip int br` -> `conf t` -> `int g0/1` -> `no sh`"
-  ]
+  ],
+  "order": 31,
+  "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving PC1, SW1, R1, and 1 more node(s), your objective is straightforward: Inspect R1 with `show ip interface brief` and `show running-config`, then bring up Gi0/1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Inspect R1 with `show ip interface brief` and `show running-config`, then bring up Gi0/1.",
+      "Confirm: R1 Gi0/1 is up/up",
+      "Confirm: PC1 reaches SRV1 (10.10.2.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.1.10/24",
+        "vlanOrZone": "GW 10.10.1.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.10.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.2.50/24",
+        "vlanOrZone": "GW 10.10.2.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/1 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 (10.10.2.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 030: Interface Up / Down Control (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

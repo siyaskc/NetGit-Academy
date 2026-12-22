@@ -1,9 +1,6 @@
 {
   "id": "082-mismatched-ospf-area-fix",
-  "order": 82,
   "module": 11,
-  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 7,
   "title": "Mismatched OSPF Area Fix",
@@ -205,5 +202,89 @@
   ],
   "walkthrough": [
     "R2: `router ospf 1` -> `no network 10.0.12.0 0.0.0.3 area 1` -> `network 10.0.12.0 0.0.0.3 area 0`"
-  ]
+  ],
+  "order": 82,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Fix R2 OSPF configuration so 10.0.12.0 uses area 0 instead of area 1, forming adjacency with R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Fix R2 OSPF configuration so 10.0.12.0 uses area 0 instead of area 1, forming adjacency with R1.",
+      "Confirm: R1 forms adjacency with R2",
+      "Confirm: PC1 reaches PC2"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.1.10/24",
+        "vlanOrZone": "GW 192.168.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.2.10/24",
+        "vlanOrZone": "GW 192.168.2.1",
+        "cableHint": "patch -> R2:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 forms adjacency with R2",
+        "instruction": "Verify OSPF process on R1 forms a FULL neighbor adjacency with R2."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches PC2",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 081: OSPF Route Verification (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
 }

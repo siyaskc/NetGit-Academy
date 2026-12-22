@@ -202,5 +202,95 @@
   "id": "076-dual-branch-hub-static-routing",
   "order": 76,
   "moduleTitle": "Module 10: Static Routing & Default Paths",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving BR_A-PC, BR_A, HUB_R1, and 2 more node(s), your objective is straightforward: Add return static routes on BR_A and BR_B pointing through HUB_R1 so PC1 reaches PC2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Add return static routes on BR_A and BR_B pointing through HUB_R1 so PC1 reaches PC2.",
+      "Confirm: BR_A-PC reaches BR_B-PC through HUB_R1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "BR_A-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.11.0.10/24",
+        "vlanOrZone": "GW 10.11.0.1",
+        "cableHint": "patch -> BR_A:Gi0/0"
+      },
+      {
+        "device": "BR_A",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.11.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "BR_A",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.10.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> HUB:Gi0/0"
+      },
+      {
+        "device": "HUB_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.10.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> BR_A:Gi0/1"
+      },
+      {
+        "device": "HUB_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.20.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> BR_B:Gi0/1"
+      },
+      {
+        "device": "BR_B",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.22.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "BR_B",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.20.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> HUB:Gi0/1"
+      },
+      {
+        "device": "BR_B-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.22.0.20/24",
+        "vlanOrZone": "GW 10.22.0.1",
+        "cableHint": "patch -> BR_B:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "BR_A-PC reaches BR_B-PC through HUB_R1",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 075: Branch Default Route Return Symmetry (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
 }

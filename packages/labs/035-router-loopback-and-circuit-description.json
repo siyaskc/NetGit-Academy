@@ -94,5 +94,69 @@
   "id": "035-router-loopback-and-circuit-description",
   "order": 35,
   "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving R1, SW1, your objective is straightforward: Create Loopback0 (1.1.1.1 / 255.255.255.255) on R1 and add description containing WAN to Gi0/0, then save config. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Create Loopback0 (1.1.1.1 / 255.255.255.255) on R1 and add description containing WAN to Gi0/0, then save config.",
+      "Confirm: R1 Loopback0 is 1.1.1.1/32",
+      "Confirm: R1 Gi0/0 describes WAN",
+      "Confirm: R1 running-config saved to NVRAM"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Loopback0",
+        "ipOrMask": "1.1.1.1/32 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Loopback0 is 1.1.1.1/32",
+        "instruction": "Assign IPv4 1.1.1.1 / 255.255.255.255 to R1:Loopback0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/0 describes WAN",
+        "instruction": "On `interface Gi0/0`: `description WAN Circuit 101`, then run `write memory`."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 running-config saved to NVRAM",
+        "instruction": "Run Save Startup Config (or copy running-config startup-config) on R1."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 034: Configure Switch Management SVI (Vlan1) (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

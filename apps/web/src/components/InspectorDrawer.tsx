@@ -1,0 +1,415 @@
+import React, { useState } from 'react';
+import {
+  Activity,
+  BookOpen,
+  Cable,
+  Cpu,
+  ExternalLink,
+  FileText,
+  Lightbulb,
+  PanelRightClose,
+  Route as RouteIcon,
+  Shield,
+  Sliders,
+  Terminal as TerminalIcon,
+} from 'lucide-react';
+import {
+  AclRule,
+  CableType,
+  CheckResult,
+  GradeReport,
+  LabDefinition,
+  LabFault,
+  NetworkState,
+  PduSimulationTrace,
+} from '@netgit/engine';
+import { LabBriefPanel } from './LabBriefPanel';
+import { PacketsPanel } from './PacketsPanel';
+import { HintsPanel } from './HintsPanel';
+import { VisualConfigPanel, VisualTabMode } from './VisualConfigPanel';
+
+export type InspectorTab = 'brief' | 'cli' | 'packets' | 'hints';
+
+interface InspectorDrawerProps {
+  open: boolean;
+  activeTab: InspectorTab;
+  onChangeTab: (tab: InspectorTab) => void;
+  onClose: () => void;
+  lab: LabDefinition;
+  sandboxMode: boolean;
+  activeFault: LabFault | null;
+  lastGrade: GradeReport | null;
+  taskResults: Record<string, CheckResult>;
+  onCheckTask: (checkId: string) => void;
+  onCheckAll: () => void;
+  onResetLab: () => void;
+  onInjectFault: () => void;
+  onOpenLearn: () => void;
+  state: NetworkState;
+  selectedDeviceId: string;
+  selectedPortName?: string;
+  visualTab: VisualTabMode;
+  onChangeVisualTab: (mode: VisualTabMode) => void;
+  onSelectDevice: (deviceId: string, portName?: string) => void;
+  onTogglePortAdmin: (deviceId: string, ifaceName: string, adminUp: boolean) => void;
+  onUpdatePortDescription: (deviceId: string, ifaceName: string, description: string) => void;
+  onUpdateSwitchport: (
+    deviceId: string,
+    ifaceName: string,
+    opts: {
+      mode: 'access' | 'trunk';
+      accessVlan?: number;
+      trunkAllowedVlans?: number[];
+      portfast?: boolean;
+    }
+  ) => void;
+  onUpdateInterfaceIp: (deviceId: string, ifaceName: string, ip: string, mask: string) => void;
+  onApplyPcSettings: (
+    deviceId: string,
+    settings: { ipAddress: string; subnetMask: string; defaultGateway?: string; dnsServer?: string }
+  ) => void;
+  onRequestDhcp: (deviceId: string) => void;
+  onUpsertVlan: (deviceId: string, vlanId: number, name: string) => void;
+  onSetHostname: (deviceId: string, hostname: string) => void;
+  onToggleIpRouting: (deviceId: string, enabled: boolean) => void;
+  onSaveConfig: (deviceId: string) => void;
+  onAddStaticRoute: (deviceId: string, prefix: string, mask: string, nextHop: string) => void;
+  onRemoveStaticRoute: (deviceId: string, prefix: string, mask: string) => void;
+  onAddOspfNetwork: (
+    deviceId: string,
+    processId: number,
+    network: string,
+    wildcard: string,
+    area: number,
+    routerId?: string
+  ) => void;
+  onRemoveOspfNetwork: (deviceId: string, index: number) => void;
+  onAddAclRule: (
+    deviceId: string,
+    aclId: string,
+    aclType: 'standard' | 'extended',
+    rule: AclRule
+  ) => void;
+  onRemoveAclRule: (deviceId: string, aclId: string, index: number) => void;
+  onBindInterfaceAcl: (
+    deviceId: string,
+    ifaceName: string,
+    direction: 'in' | 'out',
+    aclId?: string
+  ) => void;
+  onConnectPorts: (
+    fromDevice: string,
+    fromInterface: string,
+    toDevice: string,
+    toInterface: string,
+    cableType?: CableType
+  ) => void;
+  onDisconnectLink: (linkId: string) => void;
+  onOpenBottomCli: () => void;
+  onPopOutCli: () => void;
+  onInsertCommand: (cmd: string) => void;
+  simMode: 'realtime' | 'simulation';
+  onSimModeChange: (mode: 'realtime' | 'simulation') => void;
+  pduFrom: string;
+  pduTo: string;
+  pduProto: 'icmp' | 'tcp' | 'udp';
+  onChangePduFrom: (devId: string) => void;
+  onChangePduTo: (devId: string) => void;
+  onChangePduProto: (proto: 'icmp' | 'tcp' | 'udp') => void;
+  pduTrace: PduSimulationTrace | null;
+  pduStepIdx: number;
+  pduPlaying: boolean;
+  liveLoop: boolean;
+  onStartTrace: () => void;
+  onTogglePlaying: () => void;
+  onStepForward: () => void;
+  onResetTrace: () => void;
+  onToggleLiveLoop: () => void;
+  onSelectHop: (idx: number) => void;
+}
+
+const VISUAL_SUB_TABS: Array<{ id: VisualTabMode; label: string; icon: React.FC<{ className?: string }> }> = [
+  { id: 'ports', label: 'Ports', icon: Cpu },
+  { id: 'ip_vlans', label: 'IP & VLANs', icon: Sliders },
+  { id: 'firewall', label: 'Firewall', icon: Shield },
+  { id: 'routing', label: 'Routing', icon: RouteIcon },
+  { id: 'cables', label: 'Cables', icon: Cable },
+];
+
+export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
+  open,
+  activeTab,
+  onChangeTab,
+  onClose,
+  lab,
+  sandboxMode,
+  activeFault,
+  lastGrade,
+  taskResults,
+  onCheckTask,
+  onCheckAll,
+  onResetLab,
+  onInjectFault,
+  onOpenLearn,
+  state,
+  selectedDeviceId,
+  selectedPortName,
+  visualTab,
+  onChangeVisualTab,
+  onSelectDevice,
+  onTogglePortAdmin,
+  onUpdatePortDescription,
+  onUpdateSwitchport,
+  onUpdateInterfaceIp,
+  onApplyPcSettings,
+  onRequestDhcp,
+  onUpsertVlan,
+  onSetHostname,
+  onToggleIpRouting,
+  onSaveConfig,
+  onAddStaticRoute,
+  onRemoveStaticRoute,
+  onAddOspfNetwork,
+  onRemoveOspfNetwork,
+  onAddAclRule,
+  onRemoveAclRule,
+  onBindInterfaceAcl,
+  onConnectPorts,
+  onDisconnectLink,
+  onOpenBottomCli,
+  onPopOutCli,
+  onInsertCommand,
+  simMode,
+  onSimModeChange,
+  pduFrom,
+  pduTo,
+  pduProto,
+  onChangePduFrom,
+  onChangePduTo,
+  onChangePduProto,
+  pduTrace,
+  pduStepIdx,
+  pduPlaying,
+  liveLoop,
+  onStartTrace,
+  onTogglePlaying,
+  onStepForward,
+  onResetTrace,
+  onToggleLiveLoop,
+  onSelectHop,
+}) => {
+  const [cliSubNoteDismissed, setCliSubNoteDismissed] = useState(false);
+
+  if (!open) return null;
+
+  const tabs: Array<{ id: InspectorTab; label: string; icon: React.FC<{ className?: string }> }> = [
+    { id: 'brief', label: 'Lab Brief', icon: FileText },
+    { id: 'cli', label: 'CLI', icon: TerminalIcon },
+    { id: 'packets', label: 'Packets', icon: Activity },
+    { id: 'hints', label: 'Hints', icon: Lightbulb },
+  ];
+
+  return (
+    <aside
+      aria-label="Docked Inspector Drawer"
+      className="fixed inset-y-0 right-0 z-30 w-full max-w-[380px] lg:static lg:w-[325px] xl:w-[390px] 2xl:w-[420px] shrink-0 border-l border-white/[0.08] bg-[#14141B] flex flex-col min-h-0 shadow-2xl lg:shadow-none"
+    >
+      {/* Slim Inspector Tab Header */}
+      <div className="px-2 py-2 border-b border-white/[0.08] flex items-center justify-between gap-1 shrink-0">
+        <div role="tablist" aria-label="Inspector Tabs" className="flex items-center gap-1 flex-1 min-w-0">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onChangeTab(tab.id)}
+                className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium border transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6]/55 text-[#F4F4F5]'
+                    : 'bg-transparent border-transparent text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.04]'
+                }`}
+              >
+                <Icon
+                  className={`w-3 h-3 shrink-0 ${
+                    active
+                      ? tab.id === 'packets'
+                        ? 'text-[#10B981]'
+                        : tab.id === 'hints'
+                          ? 'text-[#F59E0B]'
+                          : 'text-[#8B5CF6]'
+                      : 'text-current'
+                  }`}
+                />
+                {tab.id === 'brief' ? (
+                  <span>
+                    <span className="hidden xl:inline">Lab </span>Brief
+                  </span>
+                ) : (
+                  <span>{tab.label}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          title="Collapse Inspector Drawer"
+          aria-label="Collapse Inspector Drawer"
+          className="p-1.5 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.06] shrink-0"
+        >
+          <PanelRightClose className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Active Inspector Body */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#0E0E12]/40">
+        {activeTab === 'brief' && (
+          <LabBriefPanel
+            lab={lab}
+            sandboxMode={sandboxMode}
+            activeFault={activeFault}
+            lastGrade={lastGrade}
+            taskResults={taskResults}
+            onCheckTask={onCheckTask}
+            onCheckAll={onCheckAll}
+            onResetLab={onResetLab}
+            onInjectFault={onInjectFault}
+            onOpenLearn={onOpenLearn}
+          />
+        )}
+
+        {activeTab === 'cli' && (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Compact Console Sheet Launcher + Visual Config Mode Switch */}
+            <div className="p-2.5 border-b border-white/[0.08] bg-[#14141B]/70 space-y-2 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenBottomCli}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white flex-1 justify-center transition-colors"
+                >
+                  <TerminalIcon className="w-3.5 h-3.5" />
+                  <span>Open Bottom CLI Sheet</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onPopOutCli}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+                  title="Pop out full CLI window"
+                >
+                  <ExternalLink className="w-3 h-3 text-[#8B5CF6]" />
+                  <span>Pop out</span>
+                </button>
+              </div>
+
+              {!cliSubNoteDismissed && (
+                <div className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-white/[0.03] text-[10px] text-[#A1A1AA]">
+                  <span className="inline-flex items-center gap-1">
+                    <BookOpen className="w-3 h-3 text-[#8B5CF6]" />
+                    <span>Hardware changes sync live to CLI.</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCliSubNoteDismissed(true)}
+                    className="text-[#71717A] hover:text-[#F4F4F5]"
+                  >
+                    Hide
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                {VISUAL_SUB_TABS.map((vt) => {
+                  const Icon = vt.icon;
+                  const active = visualTab === vt.id;
+                  return (
+                    <button
+                      key={vt.id}
+                      type="button"
+                      onClick={() => onChangeVisualTab(vt.id)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border shrink-0 transition-colors ${
+                        active
+                          ? 'bg-[#7C3AED]/20 border-[#8B5CF6]/50 text-[#F4F4F5]'
+                          : 'bg-white/[0.02] border-white/[0.06] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      }`}
+                    >
+                      <Icon className="w-3 h-3" />
+                      <span>{vt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <VisualConfigPanel
+                mode={visualTab}
+                state={state}
+                selectedDeviceId={selectedDeviceId}
+                selectedPortName={selectedPortName}
+                onSelectDevice={onSelectDevice}
+                onTogglePortAdmin={onTogglePortAdmin}
+                onUpdatePortDescription={onUpdatePortDescription}
+                onUpdateSwitchport={onUpdateSwitchport}
+                onUpdateInterfaceIp={onUpdateInterfaceIp}
+                onApplyPcSettings={onApplyPcSettings}
+                onRequestDhcp={onRequestDhcp}
+                onUpsertVlan={onUpsertVlan}
+                onSetHostname={onSetHostname}
+                onToggleIpRouting={onToggleIpRouting}
+                onSaveConfig={onSaveConfig}
+                onAddStaticRoute={onAddStaticRoute}
+                onRemoveStaticRoute={onRemoveStaticRoute}
+                onAddOspfNetwork={onAddOspfNetwork}
+                onRemoveOspfNetwork={onRemoveOspfNetwork}
+                onAddAclRule={onAddAclRule}
+                onRemoveAclRule={onRemoveAclRule}
+                onBindInterfaceAcl={onBindInterfaceAcl}
+                onConnectPorts={onConnectPorts}
+                onDisconnectLink={onDisconnectLink}
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'packets' && (
+          <PacketsPanel
+            state={state}
+            simMode={simMode}
+            onSimModeChange={onSimModeChange}
+            pduFrom={pduFrom}
+            pduTo={pduTo}
+            pduProto={pduProto}
+            onChangeFrom={onChangePduFrom}
+            onChangeTo={onChangePduTo}
+            onChangeProto={onChangePduProto}
+            pduTrace={pduTrace}
+            pduStepIdx={pduStepIdx}
+            pduPlaying={pduPlaying}
+            liveLoop={liveLoop}
+            onStartTrace={onStartTrace}
+            onTogglePlaying={onTogglePlaying}
+            onStepForward={onStepForward}
+            onResetTrace={onResetTrace}
+            onToggleLiveLoop={onToggleLiveLoop}
+            onSelectHop={onSelectHop}
+          />
+        )}
+
+        {activeTab === 'hints' && (
+          <HintsPanel
+            lab={lab}
+            sandboxMode={sandboxMode}
+            onInsertCommand={onInsertCommand}
+          />
+        )}
+      </div>
+    </aside>
+  );
+};

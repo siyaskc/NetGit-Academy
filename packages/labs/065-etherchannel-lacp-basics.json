@@ -1,9 +1,6 @@
 {
   "id": "065-etherchannel-lacp-basics",
-  "order": 65,
   "module": 9,
-  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 8,
   "title": "EtherChannel (LACP) Basics",
@@ -159,5 +156,112 @@
   "walkthrough": [
     "SW1: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`",
     "SW2: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`"
-  ]
+  ],
+  "order": 65,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving PC1, SW1, SW2, and 1 more node(s), your objective is straightforward: Configure `channel-group 1 mode active` on SW1 Fa0/3–4 and SW2 Fa0/3–4 so Port-channel1 comes up. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `channel-group 1 mode active` on SW1 Fa0/3–4 and SW2 Fa0/3–4 so Port-channel1 comes up.",
+      "Confirm: SW1 Port-channel1 active with 2 links",
+      "Confirm: SW2 Port-channel1 active with 2 links",
+      "Confirm: PC1 reaches PC2 across EtherChannel"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.20.1.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/3"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/4",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/4"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/3"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/4",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/4"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.20.1.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Port-channel1 active with 2 links",
+        "instruction": "Notice initially one of the two parallel links between SW1 and SW2 is STP-blocked (amber LED)."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW2 Port-channel1 active with 2 links",
+        "instruction": "On SW1: `interface Fa0/3` -> `channel-group 1 mode active`, and repeat on `interface Fa0/4`."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 across EtherChannel",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 064: PortFast on Edge Ports (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
 }

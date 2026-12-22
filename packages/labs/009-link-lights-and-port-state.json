@@ -1,9 +1,6 @@
 {
   "id": "009-link-lights-and-port-state",
-  "order": 9,
   "module": 2,
-  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
-  "track": "ZERO",
   "difficulty": "Beginner",
   "estimatedMinutes": 5,
   "title": "Link Lights & Port State",
@@ -145,5 +142,80 @@
   "walkthrough": [
     "R1 -> Ports tab -> set Gi0/0 Admin Up",
     "SW1 -> Ports tab -> set Fa0/2 Admin Up"
-  ]
+  ],
+  "order": 9,
+  "moduleTitle": "Module 2: Physical Media, Connectors & LEDs",
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Most early field tickets originate at OSI Layer 1: mismatched console/patch media, unplugged jacks, wrong SFP fiber uplinks, or admin-down ports. In this scenario involving R1, SW1, SRV1, your objective is straightforward: Bring up R1 Gi0/0 and SW1 Fa0/2 using the Ports tab or CLI until all hardware LEDs glow green. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Bring up R1 Gi0/0 and SW1 Fa0/2 using the Ports tab or CLI until all hardware LEDs glow green.",
+      "Confirm: R1 Gi0/0 is up/up",
+      "Confirm: SW1 Fa0/2 is up/up",
+      "Confirm: R1 reaches SRV1 (10.1.1.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.1.50/24",
+        "vlanOrZone": "GW 10.1.1.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 Gi0/0 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 Fa0/2 is up/up",
+        "instruction": "Select SW1, open Ports tab or CLI interface Fa0/2, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 reaches SRV1 (10.1.1.50)",
+        "instruction": "Send PDU or ping from R1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 008: RJ45 Ports & Interfaces (or toggle Review Mode in Settings).",
+      "Review Module 2: Physical Media, Connectors & LEDs theory (Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs)."
+    ],
+    "learnModuleLink": {
+      "module": 2,
+      "title": "Module 2: Physical Media, Connectors & LEDs",
+      "conceptSummary": "Console vs patch, RJ45, crossover, fiber SFP, Wi-Fi AP, port LEDs"
+    }
+  }
 }

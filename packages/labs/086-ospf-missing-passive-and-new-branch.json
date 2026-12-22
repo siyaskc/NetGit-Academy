@@ -203,5 +203,93 @@
   "id": "086-ospf-missing-passive-and-new-branch",
   "order": 86,
   "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Add network `172.16.40.0 0.0.0.255 area 0` and set `passive-interface Gi0/1` on R2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Add network `172.16.40.0 0.0.0.255 area 0` and set `passive-interface Gi0/1` on R2.",
+      "Confirm: R2 Gi0/1 set as OSPF passive-interface",
+      "Confirm: R1 learned 172.16.40.0/24 via OSPF",
+      "Confirm: PC1 reaches Branch-PC via OSPF"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.10.10/24",
+        "vlanOrZone": "GW 172.16.10.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "172.16.40.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "Branch-PC",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.40.20/24",
+        "vlanOrZone": "GW 172.16.40.1",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 Gi0/1 set as OSPF passive-interface",
+        "instruction": "Mark LAN edge R2:Gi0/1 passive inside OSPF config (passive-interface Gi0/1)."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 learned 172.16.40.0/24 via OSPF",
+        "instruction": "Ensure R1 routing table contains 172.16.40.0/24."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches Branch-PC via OSPF",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 085: Multilayer Switch Core in OSPF Area 0 (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
 }

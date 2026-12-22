@@ -145,5 +145,100 @@
   "id": "020-multi-host-cidr-slash27-align",
   "order": 20,
   "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions. In this scenario involving PC1, Laptop1, SW1, and 1 more node(s), your objective is straightforward: Set PC1 to 10.5.5.10/27 and Laptop1 to 10.5.5.11/27, then confirm both reach SRV1 (10.5.5.30/27). Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Set PC1 to 10.5.5.10/27 and Laptop1 to 10.5.5.11/27, then confirm both reach SRV1 (10.5.5.30/27).",
+      "Confirm: PC1 configured 10.5.5.10/27",
+      "Confirm: Laptop1 configured 10.5.5.11/27",
+      "Confirm: PC1 reaches SRV1",
+      "Confirm: Laptop1 reaches SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.5.5.10/27 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Laptop1",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.5.5.11/27 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> LAP1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.5.5.30/27",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 configured 10.5.5.10/27",
+        "instruction": "Assign IPv4 10.5.5.10 / 255.255.255.224 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Laptop1 configured 10.5.5.11/27",
+        "instruction": "Assign IPv4 10.5.5.11 / 255.255.255.224 to LAP1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Laptop1 reaches SRV1",
+        "instruction": "Send PDU or ping from LAP1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 019: Fix Reserved Broadcast IP Assignment (or toggle Review Mode in Settings).",
+      "Review Module 3: NICs, MACs, IPv4 & Binary CIDR theory (RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard)."
+    ],
+    "learnModuleLink": {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "conceptSummary": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    }
+  }
 }

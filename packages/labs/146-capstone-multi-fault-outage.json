@@ -1,9 +1,6 @@
 {
   "id": "146-capstone-multi-fault-outage",
-  "order": 146,
   "module": 18,
-  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
-  "track": "SECURITY",
   "difficulty": "Advanced",
   "estimatedMinutes": 15,
   "title": "Capstone: Multi-Fault Core Outage",
@@ -345,5 +342,142 @@
     "Ports tab: ensure R2 Gi0/0 (and all uplink ports) are Admin Up",
     "SW1 Ports: ensure Fa0/1 is in VLAN 10",
     "R1 & R2 Routing: verify R1 -> 10.1.20.0/24 via 10.0.12.2 and R2 -> 10.1.10.0/24 via 10.0.12.1"
-  ]
+  ],
+  "order": 146,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across PC1, SW1, R1, and 3 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"PC1 cannot reach its local gateway AND R2 lacks a return path to 10.1.10.0/24.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Diagnose and repair all injected Layer 2 and Layer 3 faults between PC1 (10.1.10.10/24) and SRV1 (10.1.20.50/24).",
+      "Confirm: SW1 Fa0/1 in VLAN 10",
+      "Confirm: R2 Gi0/0 is up/up",
+      "Confirm: R1 routes 10.1.20.0/24 via 10.0.12.2",
+      "Confirm: R2 returns 10.1.10.0/24 via 10.0.12.1",
+      "Confirm: PC1 reaches SRV1 (10.1.20.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.10.10/24",
+        "vlanOrZone": "GW 10.1.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.20.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.20.50/24",
+        "vlanOrZone": "GW 10.1.20.1",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/1 in VLAN 10",
+        "instruction": "Configure SW1:Fa0/1 as access in VLAN 10 via Ports tab or CLI."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R2 Gi0/0 is up/up",
+        "instruction": "Select R2, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 routes 10.1.20.0/24 via 10.0.12.2",
+        "instruction": "Ensure R1 routing table contains 10.1.20.0/24 via 10.0.12.2."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "R2 returns 10.1.10.0/24 via 10.0.12.1",
+        "instruction": "Ensure R2 routing table contains 10.1.10.0/24 via 10.0.12.1."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "PC1 reaches SRV1 (10.1.20.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 145: Fault Drill: Misplaced ACL Blocking Traffic (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
 }

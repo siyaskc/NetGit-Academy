@@ -1,9 +1,6 @@
 {
   "id": "104-nat-pat-overload",
-  "order": 104,
   "module": 14,
-  "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
-  "track": "CCNP",
   "difficulty": "Intermediate",
   "estimatedMinutes": 10,
   "title": "NAT / PAT Overload",
@@ -184,5 +181,89 @@
   "walkthrough": [
     "R1: `int g0/0` -> `ip nat inside`; `int g0/1` -> `ip nat outside`",
     "R1: `access-list 1 permit 192.168.1.0 0.0.0.255` -> `ip nat inside source list 1 interface Gi0/1 overload`"
-  ]
+  ],
+  "order": 104,
+  "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Private RFC1918 LAN addresses cannot route publicly without inside/outside NAT roles, PAT overload translation, or 1:1 DMZ static bindings. In this scenario involving PC1, R1, ISP-R2, and 1 more node(s), your objective is straightforward: Configure `ip nat inside` (Gi0/0), `ip nat outside` (Gi0/1), ACL 1 for 192.168.1.0/24, and PAT overload on R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip nat inside` (Gi0/0), `ip nat outside` (Gi0/1), ACL 1 for 192.168.1.0/24, and PAT overload on R1.",
+      "Confirm: NAT inside/outside & PAT rule configured on R1",
+      "Confirm: Private PC1 reaches public SRV1 (8.8.8.8) via NAT"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.1.10/24",
+        "vlanOrZone": "GW 192.168.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "203.0.113.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "ISP-R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "203.0.113.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "ISP-R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "8.8.8.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "DNS-8.8.8.8",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "8.8.8.8/24",
+        "vlanOrZone": "GW 8.8.8.1",
+        "cableHint": "patch -> R2:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "NAT inside/outside & PAT rule configured on R1",
+        "instruction": "Verify R1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Private PC1 reaches public SRV1 (8.8.8.8) via NAT",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 103: Campus Redundant Gateway Final Verification (or toggle Review Mode in Settings).",
+      "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
+    ],
+    "learnModuleLink": {
+      "module": 14,
+      "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
+      "conceptSummary": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
+    }
+  }
 }

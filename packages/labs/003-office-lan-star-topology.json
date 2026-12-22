@@ -135,5 +135,86 @@
   "id": "003-office-lan-star-topology",
   "order": 3,
   "moduleTitle": "Module 1: What Is a Network & Types",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Production networks begin by clearly separating scope boundaries across Personal, Local, Metropolitan, and Wide Area domains before scaling hardware. In this scenario involving PC1, PC2, SW1, and 1 more node(s), your objective is straightforward: Plug PC2 into SW1:Fa0/2, configure 192.168.5.20/24 on PC2, and reach SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Plug PC2 into SW1:Fa0/2, configure 192.168.5.20/24 on PC2, and reach SRV1.",
+      "Confirm: PC2 linked to SW1:Fa0/2",
+      "Confirm: PC2 reaches SRV1 on the office LAN"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.5.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.5.20/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire patch -> PC2:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.5.100/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC2 linked to SW1:Fa0/2",
+        "instruction": "Use Plug Cable or drag between PC2:Eth0 and SW1:Fa0/2 until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC2 reaches SRV1 on the office LAN",
+        "instruction": "Send PDU or ping from PC2 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 002: Home PAN & Wireless Association (or toggle Review Mode in Settings).",
+      "Review Module 1: What Is a Network & Types theory (Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers)."
+    ],
+    "learnModuleLink": {
+      "module": 1,
+      "title": "Module 1: What Is a Network & Types",
+      "conceptSummary": "Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers"
+    }
+  }
 }

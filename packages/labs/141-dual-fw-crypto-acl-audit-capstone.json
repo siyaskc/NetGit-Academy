@@ -184,5 +184,79 @@
   "id": "141-dual-fw-crypto-acl-audit-capstone",
   "order": 141,
   "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
-  "track": "SECURITY"
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Switching access edges and encrypted WAN tunnels remain exposed unless unused ports are quarantined, port-security bounds MACs, native VLANs shift off VLAN 1, and VPN peer paths converge. In this scenario involving HQ_FW, ISP_Core, BR_FW, your objective is straightforward: Ensure HQ_FW Loopback0 (10.254.7.1/32) and BR_FW Loopback0 (10.254.8.2/32) reach each other cleanly over WAN ISP. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Ensure HQ_FW Loopback0 (10.254.7.1/32) and BR_FW Loopback0 (10.254.8.2/32) reach each other cleanly over WAN ISP.",
+      "Confirm: IPsec Tunnel Peers (10.254.7.1 <-> 10.254.8.2) reachable"
+    ],
+    "addressingGuide": [
+      {
+        "device": "HQ_FW",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.113.1/30",
+        "vlanOrZone": "ACL 110 In",
+        "cableHint": "patch -> ISP:Gi0/0"
+      },
+      {
+        "device": "HQ_FW",
+        "role": "Firewall",
+        "interfaceName": "Loopback0",
+        "ipOrMask": "10.254.7.1/32",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "ISP_Core",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.113.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> HQ_FW:Gi0/0"
+      },
+      {
+        "device": "ISP_Core",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "198.51.100.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> BR_FW:Gi0/0"
+      },
+      {
+        "device": "BR_FW",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "198.51.100.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> ISP:Gi0/1"
+      },
+      {
+        "device": "BR_FW",
+        "role": "Firewall",
+        "interfaceName": "Loopback0",
+        "ipOrMask": "10.254.8.2/32",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "IPsec Tunnel Peers (10.254.7.1 <-> 10.254.8.2) reachable",
+        "instruction": "Send PDU or ping from HQ_FW to 10.254.8.2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 140: Restore Branch-to-HQ IPsec Return Path (or toggle Review Mode in Settings).",
+      "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
+    ],
+    "learnModuleLink": {
+      "module": 17,
+      "title": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+      "conceptSummary": "Port-security, unused port quarantine, native VLAN, VPN peer transit"
+    }
+  }
 }

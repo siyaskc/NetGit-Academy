@@ -1,9 +1,6 @@
 {
   "id": "123-extended-acl-traffic-rules",
-  "order": 123,
   "module": 16,
-  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
-  "track": "SECURITY",
   "difficulty": "Intermediate",
   "estimatedMinutes": 10,
   "title": "Extended ACL Traffic Rules",
@@ -192,5 +189,112 @@
   "walkthrough": [
     "FW1 -> Firewall tab (or CLI): ACL 100 `deny tcp host 192.168.10.20 host 10.10.10.100 eq 80`, then `permit ip any any`",
     "FW1: Bind ACL 100 Inbound on `Gi0/0` (`ip access-group 100 in`)"
-  ]
+  ],
+  "order": 123,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving PC1, PC2, SW1, and 2 more node(s), your objective is straightforward: Create Extended ACL 100 on R1 denying TCP port 80 from PC2 (192.168.10.20) to SRV1 (10.10.10.100), permitting all other IP traffic inbound on Gi0/0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Create Extended ACL 100 on R1 denying TCP port 80 from PC2 (192.168.10.20) to SRV1 (10.10.10.100), permitting all other IP traffic inbound on Gi0/0.",
+      "Confirm: Admin PC1 reaches SRV1 on TCP/80",
+      "Confirm: Guest PC2 blocked from SRV1 TCP/80",
+      "Confirm: Guest PC2 still permitted ICMP ping to SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.20/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.100/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Admin PC1 reaches SRV1 on TCP/80",
+        "instruction": "Send PDU or ping from PC1 to SRV1 (TCP:80) and verify bidirectional reply."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Guest PC2 blocked from SRV1 TCP/80",
+        "instruction": "Test policy enforcement from PC2 to SRV1 (port 80) and confirm Packets inspector shows blocked/dropped traffic."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Guest PC2 still permitted ICMP ping to SRV1",
+        "instruction": "Send PDU or ping from PC2 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 122: Standard ACL Filtering (or toggle Review Mode in Settings).",
+      "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+    ],
+    "learnModuleLink": {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    }
+  }
 }

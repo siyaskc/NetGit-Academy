@@ -157,5 +157,84 @@
   "id": "026-wrong-default-gateway-recovery",
   "order": 26,
   "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, R1, SRV1, your objective is straightforward: Ensure PC1 (10.40.1.25) and SRV1 (10.40.2.50) use valid subnet masks and default gateways through R1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Ensure PC1 (10.40.1.25) and SRV1 (10.40.2.50) use valid subnet masks and default gateways through R1.",
+      "Confirm: PC1 gateway set to 10.40.1.1",
+      "Confirm: R1 Gi0/0 up/up",
+      "Confirm: R1 Gi0/1 up/up",
+      "Confirm: PC1 reaches SRV1 across R1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.1.25/24",
+        "vlanOrZone": "GW 10.40.2.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.40.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.40.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.2.50/24",
+        "vlanOrZone": "GW 10.40.2.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 gateway set to 10.40.1.1",
+        "instruction": "Set PC1 Default Gateway to 10.40.1.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/0 up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 Gi0/1 up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "PC1 reaches SRV1 across R1",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 025: Route Between Two /27 Subnets (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

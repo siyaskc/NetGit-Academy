@@ -4,13 +4,9 @@ import {
   Cable,
   Eye,
   EyeOff,
-  Pause,
-  Play,
   Plus,
-  RotateCcw,
   Scissors,
   Send,
-  SkipForward,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -26,7 +22,6 @@ import {
   getInterfaceStatus,
   isConsolePort,
   isLinkUp,
-  tracePduSimulation,
 } from '@netgit/engine';
 import {
   getPortAbsolutePos,
@@ -40,8 +35,14 @@ interface TopologyCanvasProps {
   selectedDeviceId: string;
   selectedPortName?: string;
   simMode: 'realtime' | 'simulation';
-  onSimModeChange: (mode: 'realtime' | 'simulation') => void;
   sandboxMode: boolean;
+  pduFrom: string;
+  pduTo: string;
+  pduProto: 'icmp' | 'tcp' | 'udp';
+  pduTrace: PduSimulationTrace | null;
+  pduStepIdx: number;
+  onStartTrace: () => void;
+  onOpenPacketsTab: () => void;
   onSelectDevice: (deviceId: string, portName?: string) => void;
   onMoveDevice: (deviceId: string, x: number, y: number) => void;
   onConnectPorts: (
@@ -73,8 +74,14 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   selectedDeviceId,
   selectedPortName,
   simMode,
-  onSimModeChange,
   sandboxMode,
+  pduFrom,
+  pduTo,
+  pduProto,
+  pduTrace,
+  pduStepIdx,
+  onStartTrace,
+  onOpenPacketsTab,
   onSelectDevice,
   onMoveDevice,
   onConnectPorts,
@@ -116,16 +123,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const [hoveredPort, setHoveredPort] = useState<{ deviceId: string; port: string } | null>(null);
   const [showCableLabels, setShowCableLabels] = useState(true);
   const [showPalette, setShowPalette] = useState(false);
-
-  // Realtime vs Live Simulation (Packet Trace) State
-  const [pduFrom, setPduFrom] = useState<string>('');
-  const [pduTo, setPduTo] = useState<string>('');
-  const [pduProto, setPduProto] = useState<'icmp' | 'tcp' | 'udp'>('icmp');
-  const [pduTrace, setPduTrace] = useState<PduSimulationTrace | null>(null);
-  const [pduStepIdx, setPduStepIdx] = useState<number>(0);
-  const [pduPlaying, setPduPlaying] = useState<boolean>(false);
   const [pduProgress, setPduProgress] = useState<number>(0);
-  const [liveLoop, setLiveLoop] = useState<boolean>(false);
 
   const stp = useMemo(() => computeStpSummary(state), [state]);
   const devices = Object.values(state.devices);
@@ -138,17 +136,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     if (hoveredLinkId && !state.links.some((l) => l.id === hoveredLinkId)) setHoveredLinkId(null);
   }, [state.devices, state.links, cableStart, dragCable, hoveredPort, hoveredLinkId]);
 
-  // Sync default PDU From/To when topology changes
   useEffect(() => {
-    const ids = Object.keys(state.devices);
-    if (ids.length === 0) return;
-    if (!state.devices[pduFrom]) setPduFrom(ids[0]);
-    if (!state.devices[pduTo] || pduTo === pduFrom) {
-      setPduTo(ids[ids.length - 1] ?? ids[0]);
-    }
-    setPduTrace(null);
-    setPduPlaying(false);
-    setLiveLoop(false);
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, [Object.keys(state.devices).join(',')]);
@@ -170,34 +158,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [pduTrace, pduStepIdx]);
-
-  // Auto-advance when Playing (or restart loop if liveLoop enabled)
-  useEffect(() => {
-    if (!pduPlaying || !pduTrace) return;
-    if (pduStepIdx >= pduTrace.hops.length - 1) {
-      if (liveLoop && pduFrom && pduTo) {
-        const timer = setTimeout(() => {
-          const portOpt =
-            pduProto === 'tcp'
-              ? { protocol: 'tcp' as const, destPort: 80 }
-              : pduProto === 'udp'
-                ? { protocol: 'udp' as const, destPort: 53 }
-                : { protocol: 'icmp' as const };
-          const refreshed = tracePduSimulation(state, pduFrom, pduTo, portOpt);
-          setPduTrace(refreshed);
-          setPduStepIdx(0);
-          setPduPlaying(refreshed.hops.length > 0);
-        }, 1200);
-        return () => clearTimeout(timer);
-      }
-      setPduPlaying(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setPduStepIdx((i) => Math.min(pduTrace.hops.length - 1, i + 1));
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [pduPlaying, pduStepIdx, pduTrace, liveLoop, pduFrom, pduTo, pduProto, state]);
 
   const vbW = 900 / zoom;
   const vbH = 390 / zoom;
@@ -377,20 +337,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     onSelectDevice(deviceId, portName);
   };
 
-  const handleStartTrace = () => {
-    if (!pduFrom || !pduTo) return;
-    const opts =
-      pduProto === 'tcp'
-        ? { protocol: 'tcp' as const, destPort: 80 }
-        : pduProto === 'udp'
-          ? { protocol: 'udp' as const, destPort: 53 }
-          : { protocol: 'icmp' as const };
-    const trace = tracePduSimulation(state, pduFrom, pduTo, opts);
-    setPduTrace(trace);
-    setPduStepIdx(0);
-    setPduPlaying(trace.hops.length > 0);
-  };
-
   const activeHop = pduTrace?.hops[pduStepIdx] ?? null;
 
   const pduDotPos = useMemo(() => {
@@ -427,60 +373,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const paletteVisible = sandboxMode || showPalette;
 
   return (
-    <section className="glass-surface rounded-xl overflow-hidden flex flex-col shrink-0">
-      {/* Hardware Topology Header Bar */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#14141B] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex rounded-md border border-white/[0.1] bg-[#0E0E12] p-0.5 text-[11px] font-medium">
-            <button
-              type="button"
-              onClick={() => {
-                onSimModeChange('realtime');
-                setPduPlaying(false);
-                setLiveLoop(false);
-              }}
-              className={`px-2.5 py-0.5 rounded transition-colors ${
-                simMode === 'realtime'
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
-              }`}
-            >
-              Realtime
-            </button>
-            <button
-              type="button"
-              onClick={() => onSimModeChange('simulation')}
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded transition-colors ${
-                simMode === 'simulation'
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
-              }`}
-            >
-              <Activity className="w-3 h-3" />
-              <span>Simulation (Trace)</span>
-            </button>
-          </div>
-
-          <div className="hidden xl:flex items-center gap-2 text-[10px] font-mono text-[#A1A1AA]">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-              Up
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
-              STP Blk
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
-              Down
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-              Console
-            </span>
-          </div>
-        </div>
-
+    <section className="flex-1 min-h-0 glass-surface rounded-xl overflow-hidden flex flex-col">
+      {/* Slim Hardware Canvas Toolbar */}
+      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#14141B] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           <select
             value={cableChoice}
@@ -570,6 +465,27 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               </button>
             </>
           )}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="hidden xl:flex items-center gap-2 text-[10px] font-mono text-[#A1A1AA] mr-1">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+              Up
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+              STP Blk
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+              Down
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+              Console
+            </span>
+          </div>
 
           <div className="inline-flex items-center rounded-md border border-white/[0.08] bg-[#0E0E12] overflow-hidden">
             <button
@@ -628,9 +544,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
       {/* Packet Tracer Drag-and-Drop Hardware Palette */}
       {paletteVisible && (
-        <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#1A1A23] flex flex-wrap items-center gap-1.5">
+        <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#1A1A23] flex flex-wrap items-center gap-1.5 shrink-0">
           <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA] mr-1">
-            Hardware Palette (Drag or Click):
+            Hardware Palette:
           </span>
           {PALETTE_ITEMS.map((item) => (
             <button
@@ -650,126 +566,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </div>
       )}
 
-      {/* Simulation (Packet Trace) Control Bar */}
-      {simMode === 'simulation' && (
-        <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#1A1A23] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#8B5CF6]">
-              PDU Trace
-            </span>
-            <select
-              value={pduFrom}
-              onChange={(e) => setPduFrom(e.target.value)}
-              className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
-            >
-              {devices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  Src: {d.name}
-                </option>
-              ))}
-            </select>
-            <span className="text-[#A1A1AA]">→</span>
-            <select
-              value={pduTo}
-              onChange={(e) => setPduTo(e.target.value)}
-              className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
-            >
-              {devices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  Dst: {d.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={pduProto}
-              onChange={(e) => setPduProto(e.target.value as 'icmp' | 'tcp' | 'udp')}
-              className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
-            >
-              <option value="icmp">ICMP Ping</option>
-              <option value="tcp">TCP:80 HTTP</option>
-              <option value="udp">UDP:53 DNS</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleStartTrace}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
-            >
-              <Send className="w-3 h-3" />
-              <span>Send PDU</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !liveLoop;
-                setLiveLoop(next);
-                if (next && !pduTrace) {
-                  handleStartTrace();
-                } else if (next && pduTrace && pduTrace.hops.length > 0) {
-                  setPduPlaying(true);
-                }
-              }}
-              title="Continuously pulse live packet traces across the topology"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono transition-colors ${
-                liveLoop
-                  ? 'bg-[#10B981]/20 border-[#10B981] text-[#10B981]'
-                  : 'bg-[#0E0E12] border-white/[0.12] text-[#A1A1AA] hover:text-[#F4F4F5]'
-              }`}
-            >
-              <Activity className="w-3 h-3" />
-              <span>Live Stream</span>
-            </button>
-          </div>
-
-          {pduTrace && (
-            <div className="flex items-center gap-1.5 font-mono">
-              <button
-                type="button"
-                onClick={() => setPduPlaying((p) => !p)}
-                className="p-1 rounded bg-[#0E0E12] border border-white/[0.1] text-[#F4F4F5] hover:border-[#8B5CF6]"
-                title={pduPlaying ? 'Pause' : 'Auto-play'}
-              >
-                {pduPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPduPlaying(false);
-                  setPduStepIdx((i) => Math.min(pduTrace.hops.length - 1, i + 1));
-                }}
-                disabled={pduStepIdx >= pduTrace.hops.length - 1}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.1] text-[#F4F4F5] disabled:opacity-40"
-              >
-                <span>Step</span>
-                <SkipForward className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPduPlaying(false);
-                  setPduStepIdx(0);
-                }}
-                className="p-1 rounded bg-[#0E0E12] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F4F4F5]"
-                title="Reset trace to hop 1"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
-              <span className={pduTrace.success ? 'text-[#10B981]' : 'text-[#EF4444]'}>
-                {pduTrace.hops.length > 0
-                  ? `Hop ${pduStepIdx + 1}/${pduTrace.hops.length}`
-                  : pduTrace.failureReason ?? 'No hops'}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Hardware Topology SVG Canvas */}
+      {/* Unobstructed Airy Hardware SVG Stage */}
       <div
-        className={`relative w-full bg-[#0E0E12] select-none ${
-          simMode === 'simulation' && pduTrace
-            ? 'h-[235px] sm:h-[260px] lg:h-[280px]'
-            : 'h-[270px] sm:h-[300px] lg:h-[325px]'
-        }`}
+        className="relative flex-1 min-h-[260px] w-full bg-[#0E0E12] select-none"
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) {
             e.preventDefault();
@@ -1066,63 +865,35 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             <span className="text-[#A1A1AA]">[{hoveredLink.cableType ?? 'patch'}]</span>
           </div>
         )}
+        {/* Subtle Live Sim Quick Capsule on Canvas */}
+        {simMode === 'simulation' && (
+          <div className="absolute bottom-2.5 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#14141B]/95 border border-[#10B981]/35 text-[11px] shadow-lg">
+            <Activity className="w-3.5 h-3.5 text-[#10B981]" />
+            <span className="font-mono text-[#E4E4E7]">
+              {state.devices[pduFrom]?.name ?? pduFrom} → {state.devices[pduTo]?.name ?? pduTo} ({pduProto.toUpperCase()})
+            </span>
+            <button
+              type="button"
+              onClick={onStartTrace}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
+            >
+              <Send className="w-3 h-3" />
+              <span>Send</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenPacketsTab}
+              className="px-2 py-0.5 rounded border border-white/[0.1] bg-white/[0.04] hover:border-[#10B981] text-[#A1A1AA] hover:text-[#F4F4F5]"
+            >
+              {activeHop
+                ? activeHop.status === 'ok'
+                  ? `Hop ${pduStepIdx + 1}/${pduTrace?.hops.length}`
+                  : activeHop.dropCategory ?? 'Drop'
+                : 'Packets'}
+            </button>
+          </div>
+        )}
       </div>
-
-      {/* Docked Live Simulation PDU Inspection Strip (zero overlap with chassis SVG) */}
-      {simMode === 'simulation' && pduTrace && (
-        <div className="px-3 py-2 border-t border-white/[0.08] bg-[#14141B] text-[11px] font-mono flex flex-col gap-1">
-          {activeHop ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
-                      activeHop.status === 'ok'
-                        ? 'bg-[#10B981]/15 text-[#10B981]'
-                        : 'bg-[#EF4444]/15 text-[#EF4444]'
-                    }`}
-                  >
-                    {activeHop.status === 'ok'
-                      ? 'FORWARDED'
-                      : activeHop.dropCategory
-                        ? `DROP: ${activeHop.dropCategory}`
-                        : 'DROPPED'}
-                  </span>
-                  <span className="font-semibold text-[#F4F4F5] shrink-0">
-                    PDU #{activeHop.step} ({activeHop.direction === 'forward' ? 'Echo Request' : 'Echo Reply'})
-                  </span>
-                  <span className="text-[#A1A1AA] truncate">
-                    {activeHop.fromDeviceName}:{activeHop.fromInterface} → {activeHop.toDeviceName}:
-                    {activeHop.toInterface}
-                  </span>
-                </div>
-                <div className={activeHop.status === 'ok' ? 'text-[#10B981] text-[10px]' : 'text-[#EF4444] text-[10px]'}>
-                  {activeHop.dropReason ?? activeHop.l3Summary}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-[#A1A1AA]">
-                <span>
-                  MAC: <span className="text-[#F4F4F5]">{activeHop.srcMac} → {activeHop.dstMac}</span>
-                </span>
-                <span>
-                  IP: <span className="text-[#8B5CF6]">{activeHop.srcIp} → {activeHop.dstIp}</span>
-                </span>
-                <span>
-                  TTL: <span className="text-[#F4F4F5]">{activeHop.ttl}</span>
-                </span>
-                <span>
-                  VLAN: <span className="text-[#38BDF8]">{activeHop.vlanId ?? 'Routed'}</span>
-                </span>
-                <span className="truncate">L2: {activeHop.l2Summary}</span>
-              </div>
-            </>
-          ) : (
-            <div className="text-[#EF4444]">
-              {pduTrace.failureReason ?? 'Trace failed before first hop.'}
-            </div>
-          )}
-        </div>
-      )}
     </section>
   );
 };

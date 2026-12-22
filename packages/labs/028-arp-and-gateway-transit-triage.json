@@ -196,5 +196,93 @@
   "id": "028-arp-and-gateway-transit-triage",
   "order": 28,
   "moduleTitle": "Module 4: Subnetting, ARP & Default Gateways",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Cross-subnet traffic stalls immediately whenever hosts hold mismatched subnet masks or omit an active Layer 3 default gateway address. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Fix the mismatched /30 mask on R2:Gi0/0 (255.255.255.252) and missing return gateway on SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Fix the mismatched /30 mask on R2:Gi0/0 (255.255.255.252) and missing return gateway on SRV1.",
+      "Confirm: R2 Gi0/0 uses /30 mask",
+      "Confirm: SRV1 gateway set to 10.99.2.1",
+      "Confirm: PC1 reaches SRV1 end-to-end"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.99.1.10/24",
+        "vlanOrZone": "GW 10.99.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.99.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.99.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.99.2.50/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 Gi0/0 uses /30 mask",
+        "instruction": "Assign IPv4 10.0.12.2 / 255.255.255.252 to R2:Gi0/0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SRV1 gateway set to 10.99.2.1",
+        "instruction": "Set SRV1 Default Gateway to 10.99.2.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 end-to-end",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 027: Gateway Setup with /28 Server Subnet (or toggle Review Mode in Settings).",
+      "Review Module 4: Subnetting, ARP & Default Gateways theory (Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage)."
+    ],
+    "learnModuleLink": {
+      "module": 4,
+      "title": "Module 4: Subnetting, ARP & Default Gateways",
+      "conceptSummary": "Subnet masks, L3 gateways, ARP resolution, ping/traceroute triage"
+    }
+  }
 }

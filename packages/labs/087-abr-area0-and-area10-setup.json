@@ -248,5 +248,109 @@
   "id": "087-abr-area0-and-area10-setup",
   "order": 87,
   "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
-  "track": "CCNP"
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Larger campus backbones isolate LSAs into non-backbone areas linked through Area Border Routers (ABRs) bridging Area 0 and regional /29 or /24 blocks. In this scenario involving PC1, R1 (A0), R2 (ABR), and 2 more node(s), your objective is straightforward: Configure ABR R2 matching Area 0 toward R1 and Area 10 toward R3 so inter-area routes converge. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure ABR R2 matching Area 0 toward R1 and Area 10 toward R3 so inter-area routes converge.",
+      "Confirm: ABR R2 forms FULL adjacency in Area 0",
+      "Confirm: ABR R2 forms FULL adjacency in Area 10",
+      "Confirm: PC1 (172.16.0.10) reaches SRV1 (172.16.10.100)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.0.10/24",
+        "vlanOrZone": "GW 172.16.0.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.1.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.1.23.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R3:Gi0/0"
+      },
+      {
+        "device": "R3 (A10)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.23.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R3 (A10)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "172.16.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.10.100/24",
+        "vlanOrZone": "GW 172.16.10.1",
+        "cableHint": "patch -> R3:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "ABR R2 forms FULL adjacency in Area 0",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "ABR R2 forms FULL adjacency in Area 10",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R3."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 (172.16.0.10) reaches SRV1 (172.16.10.100)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 086: Add Branch LAN & Harden OSPF Passive-Interface (or toggle Review Mode in Settings).",
+      "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
+    ],
+    "learnModuleLink": {
+      "module": 12,
+      "title": "Module 12: Multi-Area OSPF & Enterprise Design",
+      "conceptSummary": "Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence"
+    }
+  }
 }

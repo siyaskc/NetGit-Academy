@@ -128,5 +128,86 @@
   "id": "004-campus-man-fiber-uplink",
   "order": 4,
   "moduleTitle": "Module 1: What Is a Network & Types",
-  "track": "ZERO"
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Production networks begin by clearly separating scope boundaries across Personal, Local, Metropolitan, and Wide Area domains before scaling hardware. In this scenario involving BldgA-PC, SW1, SW2, and 1 more node(s), your objective is straightforward: Connect SW1:Fa0/24 to SW2:Fa0/24 using Fiber cable and confirm PC1 reaches SRV1 across buildings. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Connect SW1:Fa0/24 to SW2:Fa0/24 using Fiber cable and confirm PC1 reaches SRV1 across buildings.",
+      "Confirm: Fiber link connects SW1:Fa0/24 <-> SW2:Fa0/24",
+      "Confirm: PC1 reaches BldgB-SRV across campus MAN"
+    ],
+    "addressingGuide": [
+      {
+        "device": "BldgA-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.0.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire fiber -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire fiber -> SW1:Fa0/24"
+      },
+      {
+        "device": "BldgB-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.0.50/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Fiber link connects SW1:Fa0/24 <-> SW2:Fa0/24",
+        "instruction": "Use Plug Cable or drag between SW1:Fa0/24 and SW2:Fa0/24 (fiber) until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches BldgB-SRV across campus MAN",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 003: Small Office Star LAN via Switch (or toggle Review Mode in Settings).",
+      "Review Module 1: What Is a Network & Types theory (Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers)."
+    ],
+    "learnModuleLink": {
+      "module": 1,
+      "title": "Module 1: What Is a Network & Types",
+      "conceptSummary": "Node links, PAN/LAN/MAN/WAN boundaries, switches vs routers"
+    }
+  }
 }

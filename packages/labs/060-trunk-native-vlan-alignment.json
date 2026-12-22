@@ -188,5 +188,93 @@
   "id": "060-trunk-native-vlan-alignment",
   "order": 60,
   "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing. In this scenario involving PC1, SW1, SW2, and 1 more node(s), your objective is straightforward: Set `switchport trunk native vlan 99` on SW1:Fa0/24 and SW2:Fa0/24 while carrying VLAN 10 traffic cleanly. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Set `switchport trunk native vlan 99` on SW1:Fa0/24 and SW2:Fa0/24 while carrying VLAN 10 traffic cleanly.",
+      "Confirm: SW1 Fa0/24 native VLAN is 99",
+      "Confirm: SW2 Fa0/24 native VLAN is 99",
+      "Confirm: PC1 reaches PC2 across aligned trunk"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.1.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (10,99) · Native 1",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (10,99) · Native 88",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.1.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW2:Fa0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/24 native VLAN is 99",
+        "instruction": "Set 802.1Q native VLAN on SW1:Fa0/24 to VLAN 99 (switchport trunk native vlan 99)."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW2 Fa0/24 native VLAN is 99",
+        "instruction": "Set 802.1Q native VLAN on SW2:Fa0/24 to VLAN 99 (switchport trunk native vlan 99)."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 across aligned trunk",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 059: Multilayer Switch Three-VLAN SVI Routing (or toggle Review Mode in Settings).",
+      "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
+    ],
+    "learnModuleLink": {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "conceptSummary": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    }
+  }
 }

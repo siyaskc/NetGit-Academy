@@ -188,5 +188,93 @@
   "id": "103-multi-vlan-core-failover-audit",
   "order": 103,
   "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
-  "track": "CCNP"
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Dual-homed enterprise core topologies eliminate single points of failure with standby gateway transit and non-stop L2/L3 forwarding paths. In this scenario involving PC1, Core_R1, Standby_R2, and 1 more node(s), your objective is straightforward: Configure `ip route 10.124.1.0 255.255.255.0 10.0.57.1` on R2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip route 10.124.1.0 255.255.255.0 10.0.57.1` on R2.",
+      "Confirm: Standby_R2 Gi0/0 is up/up",
+      "Confirm: R2 knows route back to 10.124.1.0/24",
+      "Confirm: PC1 reaches SRV1 across redundant core"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.124.1.10/24",
+        "vlanOrZone": "GW 10.124.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.124.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.57.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "Standby_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.57.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "Standby_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.224.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.224.1.100/24",
+        "vlanOrZone": "GW 10.224.1.1",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Standby_R2 Gi0/0 is up/up",
+        "instruction": "Select R2, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R2 knows route back to 10.124.1.0/24",
+        "instruction": "Ensure R2 routing table contains 10.124.1.0/24."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 across redundant core",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 102: Core-to-Edge Layer 3 Redundant Link (or toggle Review Mode in Settings).",
+      "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
+    ],
+    "learnModuleLink": {
+      "module": 13,
+      "title": "Module 13: Redundant Gateways & Core Transit",
+      "conceptSummary": "HSRP/VRRP core gateway resilience, SVI+router transit, failover"
+    }
+  }
 }

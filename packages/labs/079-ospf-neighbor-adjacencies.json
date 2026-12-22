@@ -1,9 +1,6 @@
 {
   "id": "079-ospf-neighbor-adjacencies",
-  "order": 79,
   "module": 11,
-  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
-  "track": "CCNA",
   "difficulty": "Intermediate",
   "estimatedMinutes": 7,
   "title": "OSPF Neighbor Adjacencies",
@@ -178,5 +175,89 @@
   ],
   "walkthrough": [
     "R2: `router ospf 1` -> `router-id 2.2.2.2` -> `network 10.0.12.0 0.0.0.3 area 0` & `network 10.0.23.0 0.0.0.3 area 0`"
-  ]
+  ],
+  "order": 79,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving R1, R2, R3, your objective is straightforward: Configure `router ospf 1` and `router-id 2.2.2.2` on R2 and advertise both /30 transit links into area 0. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `router ospf 1` and `router-id 2.2.2.2` on R2 and advertise both /30 transit links into area 0.",
+      "Confirm: R2 has 2 FULL OSPF neighbors",
+      "Confirm: R1 learned 10.0.23.0/30 via OSPF"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "10.0.23.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R3:Gi0/2"
+      },
+      {
+        "device": "R3",
+        "role": "Router",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "10.0.23.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/2"
+      },
+      {
+        "device": "R3",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.3.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 has 2 FULL OSPF neighbors",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 learned 10.0.23.0/30 via OSPF",
+        "instruction": "Ensure R1 routing table contains 10.0.23.0/30."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 078: Single-Area OSPF Setup (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
 }

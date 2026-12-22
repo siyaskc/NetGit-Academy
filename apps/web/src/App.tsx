@@ -2,14 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
-  Cable,
-  Columns2,
-  Cpu,
   Lock,
-  Route as RouteIcon,
-  Shield,
-  Sliders,
-  Terminal as TerminalIcon,
+  Minimize2,
   Unlock,
 } from 'lucide-react';
 import {
@@ -38,6 +32,7 @@ import {
   setInterfaceAdmin,
   setInterfaceIpConfig,
   setSwitchportConfig,
+  tracePduSimulation,
   upsertVlan,
 } from '@netgit/engine';
 import { applyPcSettingsViaCli, executeCliCommand } from '@netgit/engine';
@@ -52,6 +47,7 @@ import {
   LabDefinition,
   LabFault,
   NetworkState,
+  PduSimulationTrace,
 } from '@netgit/engine';
 import { HeaderBar } from './components/HeaderBar';
 import {
@@ -60,12 +56,11 @@ import {
 } from './components/LearningPathSidebar';
 import { LearnPanel } from './components/LearnPanel';
 import { TopologyCanvas } from './components/TopologyCanvas';
-import { GuidePanel } from './components/GuidePanel';
-import { VisualConfigPanel } from './components/VisualConfigPanel';
-import { TerminalPanel } from './components/TerminalPanel';
+import { InspectorDrawer, InspectorTab } from './components/InspectorDrawer';
+import { CliBottomSheet } from './components/CliBottomSheet';
+import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
 import { SettingsModal } from './components/SettingsModal';
-import { DownloadModal } from './components/DownloadModal';
 import { TourModal } from './components/TourModal';
 import { FooterBar } from './components/FooterBar';
 
@@ -105,15 +100,6 @@ async function computeSha256Hex(text: string): Promise<string> {
   }
   return 'webcrypto-unavailable';
 }
-
-type DrawerTab =
-  | 'guide'
-  | 'ports'
-  | 'ip_vlans'
-  | 'firewall'
-  | 'routing'
-  | 'cables'
-  | 'terminal';
 
 interface ProgressPayload {
   version: number;
@@ -221,7 +207,18 @@ export function App() {
     [labs, activeLabId]
   );
 
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [curriculumOpen, setCurriculumOpen] = useState<boolean>(false);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('brief');
+  const [visualTab, setVisualTab] = useState<VisualTabMode>('ports');
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+
+  const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(false);
+  const [cliPoppedOut, setCliPoppedOut] = useState<boolean>(false);
+  const [cliHeight, setCliHeight] = useState<number>(240);
+
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('All');
   const [completedLabIds, setCompletedLabIds] = useState<string[]>(() => loadSavedProgress());
   const [solvedQuestionIds, setSolvedQuestionIds] = useState<string[]>(() =>
@@ -230,7 +227,6 @@ export function App() {
   const [settings, setSettings] = useState<AcademySettings>(() => loadSavedSettings());
   const [simMode, setSimMode] = useState<'realtime' | 'simulation'>('realtime');
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  const [downloadOpen, setDownloadOpen] = useState<boolean>(false);
 
   const [workspaceSection, setWorkspaceSection] = useState<'learn' | 'lab'>('lab');
   const [activeLearnModule, setActiveLearnModule] = useState<number>(
@@ -265,9 +261,14 @@ export function App() {
   );
   const [sandboxSelectedId, setSandboxSelectedId] = useState<string>('R1');
 
-  // Split guide keeps Guide visible alongside Visual Config / CLI drawer on desktop/laptop screens
-  const [splitGuide, setSplitGuide] = useState<boolean>(true);
-  const [drawerTab, setDrawerTab] = useState<DrawerTab>('ports');
+  const [pduFrom, setPduFrom] = useState<string>('');
+  const [pduTo, setPduTo] = useState<string>('');
+  const [pduProto, setPduProto] = useState<'icmp' | 'tcp' | 'udp'>('icmp');
+  const [pduTrace, setPduTrace] = useState<PduSimulationTrace | null>(null);
+  const [pduStepIdx, setPduStepIdx] = useState<number>(0);
+  const [pduPlaying, setPduPlaying] = useState<boolean>(false);
+  const [liveLoop, setLiveLoop] = useState<boolean>(false);
+
   const [taskResults, setTaskResults] = useState<Record<string, CheckResult>>({});
   const [draftCommand, setDraftCommand] = useState<string | null>(null);
 
@@ -351,6 +352,73 @@ export function App() {
   const currentNetwork = sandboxMode ? sandboxState : labState;
   const currentSelectedDevice = sandboxMode ? sandboxSelectedId : selectedDeviceId;
 
+  // Exit Focus Mode on Escape
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocusMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusMode]);
+
+  // Sync default Live Simulation endpoints when active topology changes
+  const deviceKeyList = Object.keys(currentNetwork.devices).join(',');
+  useEffect(() => {
+    const ids = Object.keys(currentNetwork.devices);
+    if (ids.length === 0) return;
+    setPduFrom((prev) => (currentNetwork.devices[prev] ? prev : ids[0]));
+    setPduTo((prev) =>
+      currentNetwork.devices[prev] && prev !== ids[0] ? prev : ids[ids.length - 1] ?? ids[0]
+    );
+    setPduTrace(null);
+    setPduStepIdx(0);
+    setPduPlaying(false);
+    setLiveLoop(false);
+  }, [deviceKeyList]);
+
+  // Auto-advance Live Simulation hops (and loop when Live Stream active)
+  useEffect(() => {
+    if (!pduPlaying || !pduTrace) return;
+    if (pduStepIdx >= pduTrace.hops.length - 1) {
+      if (liveLoop && pduFrom && pduTo) {
+        const timer = setTimeout(() => {
+          const opts =
+            pduProto === 'tcp'
+              ? { protocol: 'tcp' as const, destPort: 80 }
+              : pduProto === 'udp'
+                ? { protocol: 'udp' as const, destPort: 53 }
+                : { protocol: 'icmp' as const };
+          const refreshed = tracePduSimulation(currentNetwork, pduFrom, pduTo, opts);
+          setPduTrace(refreshed);
+          setPduStepIdx(0);
+          setPduPlaying(refreshed.hops.length > 0);
+        }, 1200);
+        return () => clearTimeout(timer);
+      }
+      setPduPlaying(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPduStepIdx((i) => Math.min(pduTrace.hops.length - 1, i + 1));
+    }, 850);
+    return () => clearTimeout(timer);
+  }, [pduPlaying, pduStepIdx, pduTrace, liveLoop, pduFrom, pduTo, pduProto, currentNetwork]);
+
+  const handleStartTrace = () => {
+    if (!pduFrom || !pduTo) return;
+    const opts =
+      pduProto === 'tcp'
+        ? { protocol: 'tcp' as const, destPort: 80 }
+        : pduProto === 'udp'
+          ? { protocol: 'udp' as const, destPort: 53 }
+          : { protocol: 'icmp' as const };
+    const trace = tracePduSimulation(currentNetwork, pduFrom, pduTo, opts);
+    setPduTrace(trace);
+    setPduStepIdx(0);
+    setPduPlaying(trace.hops.length > 0);
+  };
+
   const updateCurrentNetwork = useCallback(
     (updater: (prev: NetworkState) => NetworkState) => {
       if (sandboxMode) {
@@ -366,7 +434,7 @@ export function App() {
     setSandboxMode(false);
     setWorkspaceSection('lab');
     setActiveLabId(labId);
-    setDrawerTab((prev) => (prev === 'guide' ? 'guide' : 'ports'));
+    setInspectorTab('brief');
   };
 
   const handleSelectLearnModule = (moduleNum: number) => {
@@ -386,6 +454,7 @@ export function App() {
     }
     setSandboxMode(false);
     setWorkspaceSection('lab');
+    setInspectorTab('brief');
   };
 
   const handleSolveQuestion = (questionId: string) => {
@@ -399,8 +468,11 @@ export function App() {
       setSelectedDeviceId(deviceId);
     }
     setSelectedPortName(portName);
-    // Clicking a device opens visual config tabs first (Ports) rather than forcing CLI
-    setDrawerTab((prev) => (prev === 'guide' || portName ? 'ports' : prev));
+    if (portName) {
+      setVisualTab('ports');
+      setInspectorTab('cli');
+      setInspectorOpen(true);
+    }
   };
 
   const handleSelectDeviceInDrawer = (deviceId: string, portName?: string) => {
@@ -691,7 +763,10 @@ export function App() {
   const handleToggleSandbox = () => {
     setSandboxMode((prev) => {
       const next = !prev;
-      if (next) setDrawerTab('ports');
+      if (next) {
+        setInspectorTab('cli');
+        setVisualTab('ports');
+      }
       return next;
     });
   };
@@ -847,59 +922,77 @@ export function App() {
 
   return (
     <div className="h-screen flex flex-col bg-[#0E0E12] text-[#F4F4F5] overflow-hidden">
-      <HeaderBar
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={() => setSidebarOpen((o) => !o)}
-        activeLab={activeLab}
-        activeModule={activeLearnModule}
-        workspaceSection={workspaceSection}
-        onSectionChange={(sec) => {
-          setSandboxMode(false);
-          setWorkspaceSection(sec);
-          if (sec === 'learn') {
-            setActiveLearnModule(activeLab.module);
-          }
-        }}
-        simMode={simMode}
-        onToggleSimMode={() =>
-          setSimMode((prev) => (prev === 'realtime' ? 'simulation' : 'realtime'))
-        }
-        sandboxMode={sandboxMode}
-        unlockAllReviewMode={settings.unlockAllReviewMode}
-        activeFault={activeFault}
-        onCheckLab={handleCheckLab}
-        onResetLab={handleResetLab}
-        onInjectFault={handleInjectFault}
-        onToggleSandbox={handleToggleSandbox}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenDownload={() => setDownloadOpen(true)}
-        onOpenTour={() => setTourOpen(true)}
-      />
-
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        <LearningPathSidebar
-          open={sidebarOpen}
-          labs={labs}
-          activeLabId={activeLab.id}
+      {!focusMode ? (
+        <HeaderBar
+          curriculumOpen={curriculumOpen}
+          onToggleCurriculum={() => setCurriculumOpen((o) => !o)}
+          inspectorOpen={inspectorOpen}
+          onToggleInspector={() => setInspectorOpen((o) => !o)}
+          activeLab={activeLab}
           activeModule={activeLearnModule}
           workspaceSection={workspaceSection}
-          completedLabIds={completedLabIds}
-          lockMap={lockMap}
+          onSectionChange={(sec) => {
+            setSandboxMode(false);
+            setWorkspaceSection(sec);
+            if (sec === 'learn') {
+              setActiveLearnModule(activeLab.module);
+            }
+          }}
+          simMode={simMode}
+          onToggleSimMode={() => {
+            const next = simMode === 'realtime' ? 'simulation' : 'realtime';
+            setSimMode(next);
+            if (next === 'simulation') {
+              setInspectorTab('packets');
+              setInspectorOpen(true);
+            } else {
+              setPduPlaying(false);
+              setLiveLoop(false);
+            }
+          }}
+          sandboxMode={sandboxMode}
           unlockAllReviewMode={settings.unlockAllReviewMode}
-          moduleQuestionCounts={moduleQuestionCounts}
-          filter={trackFilter}
-          onFilterChange={setTrackFilter}
-          onSelectLab={handleSelectLab}
-          onSelectLearnModule={handleSelectLearnModule}
+          activeFault={activeFault}
+          onCheckLab={handleCheckLab}
+          onToggleFocusMode={() => setFocusMode(true)}
           onOpenSettings={() => setSettingsOpen(true)}
-          onOpenDownload={() => setDownloadOpen(true)}
-          onExportProgress={handleExportProgress}
-          onImportProgress={handleImportProgress}
         />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setFocusMode(false)}
+          className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#14141B]/95 hover:bg-[#1A1A23] border border-[#8B5CF6]/45 text-xs font-medium text-[#F4F4F5] shadow-xl backdrop-blur-md transition-colors"
+        >
+          <Minimize2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+          <span>Exit Focus Mode</span>
+        </button>
+      )}
 
-        {/* Workspace Main: Learn (Info), Locked Lab Guard, or Packet Tracer Lab Workspace */}
+      {/* Slide-Over Curriculum Drawer (Opened from Module/Lab Selector) */}
+      <LearningPathSidebar
+        open={curriculumOpen && !focusMode}
+        onClose={() => setCurriculumOpen(false)}
+        labs={labs}
+        activeLabId={activeLab.id}
+        activeModule={activeLearnModule}
+        workspaceSection={workspaceSection}
+        sandboxMode={sandboxMode}
+        completedLabIds={completedLabIds}
+        lockMap={lockMap}
+        unlockAllReviewMode={settings.unlockAllReviewMode}
+        moduleQuestionCounts={moduleQuestionCounts}
+        filter={trackFilter}
+        onFilterChange={setTrackFilter}
+        onSelectLab={handleSelectLab}
+        onSelectLearnModule={handleSelectLearnModule}
+        onToggleSandbox={handleToggleSandbox}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      {/* Airy 2-Zone Workspace: Primary Stage (~72%) + Collapsible Docked Inspector Drawer (~28%) */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
         {workspaceSection === 'learn' && !sandboxMode ? (
-          <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden p-2 sm:p-4">
             <LearnPanel
               lesson={activeLesson}
               solvedQuestionIds={solvedQuestionIds}
@@ -991,246 +1084,156 @@ export function App() {
             </div>
           </main>
         ) : (
-          <main className="flex-1 flex flex-col min-w-0 min-h-0 p-2.5 sm:p-3 gap-2.5 overflow-hidden">
-            <TopologyCanvas
-              state={currentNetwork}
-              selectedDeviceId={currentSelectedDevice}
-              selectedPortName={selectedPortName}
-              sandboxMode={sandboxMode}
-              simMode={simMode}
-              onSimModeChange={setSimMode}
-              onSelectDevice={handleSelectDeviceFromTopology}
-              onMoveDevice={handleMoveDevice}
-              onConnectPorts={handleConnectPorts}
-              onDisconnectLink={handleDisconnectLink}
-              onAddDevice={handleAddSandboxDevice}
-              onDeleteDevice={handleDeleteSandboxDevice}
-              onClearSandbox={handleClearSandbox}
-            />
+          <>
+            {/* Primary Stage (~72% unobstructed canvas + compact resizable bottom CLI sheet) */}
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 sm:p-4 gap-3 overflow-hidden">
+              <TopologyCanvas
+                state={currentNetwork}
+                selectedDeviceId={currentSelectedDevice}
+                selectedPortName={selectedPortName}
+                simMode={simMode}
+                sandboxMode={sandboxMode}
+                pduFrom={pduFrom}
+                pduTo={pduTo}
+                pduProto={pduProto}
+                pduTrace={pduTrace}
+                pduStepIdx={pduStepIdx}
+                onStartTrace={handleStartTrace}
+                onOpenPacketsTab={() => {
+                  setInspectorTab('packets');
+                  setInspectorOpen(true);
+                }}
+                onSelectDevice={handleSelectDeviceFromTopology}
+                onMoveDevice={handleMoveDevice}
+                onConnectPorts={handleConnectPorts}
+                onDisconnectLink={handleDisconnectLink}
+                onAddDevice={handleAddSandboxDevice}
+                onDeleteDevice={handleDeleteSandboxDevice}
+                onClearSandbox={handleClearSandbox}
+              />
 
-            {/* Bottom Device Drawer: Visual Config Tabs First + Optional CLI Terminal */}
-            <section className="flex-1 min-h-0 glass-surface rounded-xl overflow-hidden flex flex-col">
-              <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#14141B] flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('guide')}
-                    className={`${
-                      splitGuide ? 'lg:hidden ' : ''
-                    }inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'guide'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>Tasks</span>
-                  </button>
+              <CliBottomSheet
+                state={currentNetwork}
+                selectedDeviceId={currentSelectedDevice}
+                open={cliSheetOpen}
+                poppedOut={cliPoppedOut}
+                height={cliHeight}
+                draftCommand={draftCommand}
+                onToggleOpen={() => setCliSheetOpen((o) => !o)}
+                onSetPoppedOut={setCliPoppedOut}
+                onChangeHeight={setCliHeight}
+                onConsumeDraftCommand={() => setDraftCommand(null)}
+                onSelectDevice={handleSelectDeviceInDrawer}
+                onRunCommand={handleRunCommand}
+                onApplyPcSettings={handleApplyPcSettings}
+                onAppendInfoLines={handleAppendInfoLines}
+              />
+            </main>
 
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('ports')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'ports'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <Cpu className="w-3.5 h-3.5 text-[#10B981]" />
-                    <span>Ports</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('ip_vlans')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'ip_vlans'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <Sliders className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span>IP &amp; VLANs</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('firewall')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'firewall'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <Shield className="w-3.5 h-3.5 text-[#EF4444]" />
-                    <span>Firewall</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('routing')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'routing'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <RouteIcon className="w-3.5 h-3.5 text-[#F59E0B]" />
-                    <span>Routing</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('cables')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'cables'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <Cable className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    <span>Cables</span>
-                  </button>
-
-                  <span className="h-4 w-px bg-white/[0.08] mx-1" />
-
-                  <button
-                    type="button"
-                    onClick={() => setDrawerTab('terminal')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 ${
-                      drawerTab === 'terminal'
-                        ? 'bg-[#7C3AED]/20 text-[#F4F4F5] border border-[#8B5CF6]/50'
-                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] border border-transparent'
-                    }`}
-                  >
-                    <TerminalIcon className="w-3.5 h-3.5 text-[#A1A1AA]" />
-                    <span>CLI Terminal</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSplitGuide((s) => {
-                      const next = !s;
-                      if (next && drawerTab === 'guide') setDrawerTab('ports');
-                      return next;
-                    });
-                  }}
-                  className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors shrink-0 ${
-                    splitGuide
-                      ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/50 text-[#F4F4F5]'
-                      : 'bg-white/[0.03] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
-                  }`}
-                  title="Pin Lab Tasks alongside visual hardware tabs"
-                >
-                  <Columns2 className="w-3.5 h-3.5" />
-                  <span>Pin Guide</span>
-                </button>
-              </div>
-
-              <div className="flex-1 min-h-0 flex overflow-hidden">
-                {(splitGuide || drawerTab === 'guide') && (
-                  <div
-                    className={`${
-                      splitGuide
-                        ? 'hidden lg:block lg:w-[42%] border-r border-white/[0.08]'
-                        : 'w-full'
-                    } h-full min-h-0 overflow-hidden`}
-                  >
-                    <GuidePanel
-                      lab={activeLab}
-                      sandboxMode={sandboxMode}
-                      activeFault={activeFault}
-                      lastGrade={lastGrade}
-                      taskResults={taskResults}
-                      onCheckTask={handleCheckTask}
-                      onCheckAll={handleCheckLab}
-                      onInsertCommand={(cmd) => {
-                        setDraftCommand(cmd);
-                        setDrawerTab('terminal');
-                      }}
-                      onOpenLearn={() => {
-                        setActiveLearnModule(activeLab.module);
-                        setWorkspaceSection('learn');
-                      }}
-                    />
-                  </div>
-                )}
-
-                {/* When splitGuide is enabled on <lg screens, allow toggling to Guide on small viewports too */}
-                {(drawerTab !== 'guide' || splitGuide) && (
-                  <div
-                    className={`${
-                      splitGuide ? 'w-full lg:w-[58%]' : 'w-full'
-                    } h-full min-h-0 overflow-hidden`}
-                  >
-                    {drawerTab === 'terminal' ? (
-                      <TerminalPanel
-                        state={currentNetwork}
-                        selectedDeviceId={currentSelectedDevice}
-                        draftCommand={draftCommand}
-                        onConsumeDraftCommand={() => setDraftCommand(null)}
-                        onSelectDevice={handleSelectDeviceInDrawer}
-                        onRunCommand={handleRunCommand}
-                        onApplyPcSettings={handleApplyPcSettings}
-                        onAppendInfoLines={handleAppendInfoLines}
-                      />
-                    ) : drawerTab === 'guide' ? (
-                      <GuidePanel
-                        lab={activeLab}
-                        sandboxMode={sandboxMode}
-                        activeFault={activeFault}
-                        lastGrade={lastGrade}
-                        taskResults={taskResults}
-                        onCheckTask={handleCheckTask}
-                        onCheckAll={handleCheckLab}
-                        onInsertCommand={(cmd) => {
-                          setDraftCommand(cmd);
-                          setDrawerTab('terminal');
-                        }}
-                        onOpenLearn={() => {
-                          setActiveLearnModule(activeLab.module);
-                          setWorkspaceSection('learn');
-                        }}
-                      />
-                    ) : (
-                      <VisualConfigPanel
-                        mode={drawerTab}
-                        state={currentNetwork}
-                        selectedDeviceId={currentSelectedDevice}
-                        selectedPortName={selectedPortName}
-                        onSelectDevice={handleSelectDeviceInDrawer}
-                        onTogglePortAdmin={handleTogglePortAdmin}
-                        onUpdatePortDescription={handleUpdatePortDescription}
-                        onUpdateSwitchport={handleUpdateSwitchport}
-                        onUpdateInterfaceIp={handleUpdateInterfaceIp}
-                        onApplyPcSettings={handleApplyPcSettings}
-                        onRequestDhcp={(devId) => handleRunCommand(devId, 'ip dhcp')}
-                        onUpsertVlan={handleUpsertVlan}
-                        onSetHostname={handleSetHostname}
-                        onToggleIpRouting={handleToggleIpRouting}
-                        onSaveConfig={handleSaveConfig}
-                        onAddStaticRoute={handleAddStaticRoute}
-                        onRemoveStaticRoute={handleRemoveStaticRoute}
-                        onAddOspfNetwork={handleAddOspfNetwork}
-                        onRemoveOspfNetwork={handleRemoveOspfNetwork}
-                        onAddAclRule={handleAddAclRule}
-                        onRemoveAclRule={handleRemoveAclRule}
-                        onBindInterfaceAcl={handleBindInterfaceAcl}
-                        onConnectPorts={handleConnectPorts}
-                        onDisconnectLink={handleDisconnectLink}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
-          </main>
+            {/* Collapsible Right Docked Inspector Drawer: Lab Brief | CLI | Packets | Hints */}
+            {!focusMode && (
+              <InspectorDrawer
+                open={inspectorOpen}
+                activeTab={inspectorTab}
+                onChangeTab={setInspectorTab}
+                onClose={() => setInspectorOpen(false)}
+                lab={activeLab}
+                sandboxMode={sandboxMode}
+                activeFault={activeFault}
+                lastGrade={lastGrade}
+                taskResults={taskResults}
+                onCheckTask={handleCheckTask}
+                onCheckAll={handleCheckLab}
+                onResetLab={handleResetLab}
+                onInjectFault={handleInjectFault}
+                onOpenLearn={() => {
+                  setActiveLearnModule(activeLab.module);
+                  setWorkspaceSection('learn');
+                }}
+                state={currentNetwork}
+                selectedDeviceId={currentSelectedDevice}
+                selectedPortName={selectedPortName}
+                visualTab={visualTab}
+                onChangeVisualTab={setVisualTab}
+                onSelectDevice={handleSelectDeviceInDrawer}
+                onTogglePortAdmin={handleTogglePortAdmin}
+                onUpdatePortDescription={handleUpdatePortDescription}
+                onUpdateSwitchport={handleUpdateSwitchport}
+                onUpdateInterfaceIp={handleUpdateInterfaceIp}
+                onApplyPcSettings={handleApplyPcSettings}
+                onRequestDhcp={(devId) => handleRunCommand(devId, 'ip dhcp')}
+                onUpsertVlan={handleUpsertVlan}
+                onSetHostname={handleSetHostname}
+                onToggleIpRouting={handleToggleIpRouting}
+                onSaveConfig={handleSaveConfig}
+                onAddStaticRoute={handleAddStaticRoute}
+                onRemoveStaticRoute={handleRemoveStaticRoute}
+                onAddOspfNetwork={handleAddOspfNetwork}
+                onRemoveOspfNetwork={handleRemoveOspfNetwork}
+                onAddAclRule={handleAddAclRule}
+                onRemoveAclRule={handleRemoveAclRule}
+                onBindInterfaceAcl={handleBindInterfaceAcl}
+                onConnectPorts={handleConnectPorts}
+                onDisconnectLink={handleDisconnectLink}
+                onOpenBottomCli={() => {
+                  setCliPoppedOut(false);
+                  setCliSheetOpen(true);
+                }}
+                onPopOutCli={() => setCliPoppedOut(true)}
+                onInsertCommand={(cmd) => {
+                  setDraftCommand(cmd);
+                  setCliPoppedOut(false);
+                  setCliSheetOpen(true);
+                }}
+                simMode={simMode}
+                onSimModeChange={(mode) => {
+                  setSimMode(mode);
+                  if (mode === 'realtime') {
+                    setPduPlaying(false);
+                    setLiveLoop(false);
+                  }
+                }}
+                pduFrom={pduFrom}
+                pduTo={pduTo}
+                pduProto={pduProto}
+                onChangePduFrom={setPduFrom}
+                onChangePduTo={setPduTo}
+                onChangePduProto={setPduProto}
+                pduTrace={pduTrace}
+                pduStepIdx={pduStepIdx}
+                pduPlaying={pduPlaying}
+                liveLoop={liveLoop}
+                onStartTrace={handleStartTrace}
+                onTogglePlaying={() => setPduPlaying((p) => !p)}
+                onStepForward={() => {
+                  if (!pduTrace) return;
+                  setPduPlaying(false);
+                  setPduStepIdx((i) => Math.min(pduTrace.hops.length - 1, i + 1));
+                }}
+                onResetTrace={() => {
+                  setPduPlaying(false);
+                  setPduStepIdx(0);
+                }}
+                onToggleLiveLoop={() => {
+                  const next = !liveLoop;
+                  setLiveLoop(next);
+                  if (next && !pduTrace) {
+                    handleStartTrace();
+                  } else if (next && pduTrace && pduTrace.hops.length > 0) {
+                    setPduPlaying(true);
+                  }
+                }}
+                onSelectHop={(idx) => {
+                  setPduPlaying(false);
+                  setPduStepIdx(idx);
+                }}
+              />
+            )}
+          </>
         )}
       </div>
 
-      <FooterBar />
+      {!focusMode && <FooterBar />}
 
       <GradingModal
         report={gradeModalReport}
@@ -1257,6 +1260,11 @@ export function App() {
         onToggleOfflinePackMode={(val) =>
           setSettings((prev) => ({ ...prev, offlinePackMode: val }))
         }
+        sandboxMode={sandboxMode}
+        onToggleSandbox={handleToggleSandbox}
+        onResetLab={handleResetLab}
+        onInjectFault={handleInjectFault}
+        onOpenTour={() => setTourOpen(true)}
         completedCount={completedLabIds.length}
         totalLabs={labs.length}
         nextUnlockedLab={nextUnlockedLab}
@@ -1270,14 +1278,6 @@ export function App() {
         onExportOfflinePack={handleExportOfflinePack}
         onImportOfflinePack={handleImportOfflinePack}
         onResetAllProgress={handleResetAllProgress}
-      />
-
-      <DownloadModal
-        open={downloadOpen}
-        onClose={() => setDownloadOpen(false)}
-        labCount={labs.length}
-        moduleCount={Object.keys(lessonsMap).length}
-        onExportOfflinePack={handleExportOfflinePack}
       />
 
       <TourModal open={tourOpen} onClose={handleCloseTour} />

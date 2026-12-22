@@ -132,5 +132,62 @@
   "id": "084-ospf-advertise-loopback0-identity",
   "order": 84,
   "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
-  "track": "CCNA"
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving R1, R2, your objective is straightforward: Configure R2 OSPF network `2.2.2.2 0.0.0.0 area 0` so R1 reaches 2.2.2.2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure R2 OSPF network `2.2.2.2 0.0.0.0 area 0` so R1 reaches 2.2.2.2.",
+      "Confirm: R1 learns OSPF route to 2.2.2.2/32",
+      "Confirm: R1 pings R2 Loopback 2.2.2.2"
+    ],
+    "addressingGuide": [
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Loopback0",
+        "ipOrMask": "2.2.2.2/32",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 learns OSPF route to 2.2.2.2/32",
+        "instruction": "Ensure R1 routing table contains 2.2.2.2/32."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 pings R2 Loopback 2.2.2.2",
+        "instruction": "Send PDU or ping from R1 to 2.2.2.2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 083: Fix OSPF Link Mask Mismatch (/30 vs /24) (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
 }

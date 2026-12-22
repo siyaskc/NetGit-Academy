@@ -140,5 +140,85 @@
   "id": "034-switch-svi-vlan1-management-ip",
   "order": 34,
   "moduleTitle": "Module 5: IOS CLI Modes & Interface Control",
-  "track": "CCENT"
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Network engineers rely on privileged IOS modes, clean interface descriptions, live show verification, and NVRAM saves so configs survive reboots. In this scenario involving SW1, R1, SRV1, your objective is straightforward: Configure SW1 Vlan1 to 192.168.10.2/24, bring it up, set ip default-gateway 192.168.10.1, and reach SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure SW1 Vlan1 to 192.168.10.2/24, bring it up, set ip default-gateway 192.168.10.1, and reach SRV1.",
+      "Confirm: SW1 Vlan1 is 192.168.10.2/24",
+      "Confirm: SW1 Vlan1 up/up",
+      "Confirm: SW1 manages across R1 to SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Vlan1",
+        "ipOrMask": "192.168.10.2/24 (target)",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.50.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.50/24",
+        "vlanOrZone": "GW 10.50.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Vlan1 is 192.168.10.2/24",
+        "instruction": "Assign IPv4 192.168.10.2 / 255.255.255.0 to SW1:Vlan1 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 Vlan1 up/up",
+        "instruction": "Select SW1, open Ports tab or CLI interface Vlan1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "SW1 manages across R1 to SRV1",
+        "instruction": "Send PDU or ping from SW1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 033: Basic Topology Documentation (or toggle Review Mode in Settings).",
+      "Review Module 5: IOS CLI Modes & Interface Control theory (User/Priv/Config modes, no shutdown, show commands, save NVRAM)."
+    ],
+    "learnModuleLink": {
+      "module": 5,
+      "title": "Module 5: IOS CLI Modes & Interface Control",
+      "conceptSummary": "User/Priv/Config modes, no shutdown, show commands, save NVRAM"
+    }
+  }
 }

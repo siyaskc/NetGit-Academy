@@ -1,9 +1,6 @@
 {
   "id": "014-pc-nic-setup",
-  "order": 14,
   "module": 3,
-  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
-  "track": "ZERO",
   "difficulty": "Beginner",
   "estimatedMinutes": 5,
   "title": "PC NIC Setup",
@@ -120,5 +117,80 @@
   "walkthrough": [
     "Cable Tool -> PC1:Eth0 to SW1:Fa0/1 (Patch)",
     "PC1 -> IP & VLANs tab -> IP 192.168.10.10, Mask 255.255.255.0 -> Apply IP Settings"
-  ]
+  ],
+  "order": 14,
+  "moduleTitle": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+  "track": "ZERO",
+  "briefing": {
+    "scenario": "Hosts on the same broadcast domain must share valid RFC1918 subnet boundaries and avoid network or directed-broadcast address collisions. In this scenario involving PC1, SW1, SRV1, your objective is straightforward: Connect PC1 Eth0 to SW1 Fa0/1, assign PC1 IP 192.168.10.10/24, and reach SRV1 (192.168.10.50). Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Connect PC1 Eth0 to SW1 Fa0/1, assign PC1 IP 192.168.10.10/24, and reach SRV1 (192.168.10.50).",
+      "Confirm: PC1:Eth0 cabled to SW1:Fa0/1",
+      "Confirm: PC1 IP is 192.168.10.10 /24",
+      "Confirm: PC1 reaches SRV1 (192.168.10.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "Wire patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Wire patch -> PC1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.50/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1:Eth0 cabled to SW1:Fa0/1",
+        "instruction": "Use Plug Cable or drag between PC1:Eth0 and SW1:Fa0/1 until link status is connected."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 IP is 192.168.10.10 /24",
+        "instruction": "Assign IPv4 192.168.10.10 / 255.255.255.0 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 (192.168.10.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 013: Switch Port Basics (or toggle Review Mode in Settings).",
+      "Review Module 3: NICs, MACs, IPv4 & Binary CIDR theory (RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard)."
+    ],
+    "learnModuleLink": {
+      "module": 3,
+      "title": "Module 3: NICs, MACs, IPv4 & Binary CIDR",
+      "conceptSummary": "RFC1918 LAN IPs, binary subnet split (/25 /26), broadcast guard"
+    }
+  }
 }
