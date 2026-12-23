@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Circle,
   Lock,
-  Sparkles,
   Zap,
 } from 'lucide-react';
 import { LabDefinition, LabLockStatus } from '@netgit/engine';
@@ -234,8 +233,7 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                                 <span>·</span>
                                 <span>M{lab.module}</span>
                                 {!session.signedIn && isFreeLab && (
-                                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-[#10B981]/15 text-[#10B981]">
-                                    <Sparkles className="w-2.5 h-2.5" />
+                                  <span className="px-1.5 py-0.2 rounded bg-[#059669]/10 text-[#059669]">
                                     Free Trial
                                   </span>
                                 )}

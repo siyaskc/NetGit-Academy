@@ -5,62 +5,62 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --ng-bg: #f7f7fb;
+  --ng-bg: #f8f9fa;
   --ng-surface: #ffffff;
-  --ng-elevated: #f1effb;
-  --ng-surface-elevated: #f1effb;
-  --ng-border: #e4e4f0;
+  --ng-elevated: #f3f4f6;
+  --ng-surface-elevated: #f3f4f6;
+  --ng-border: #e5e7eb;
   --ng-accent: #6d28d9;
-  --ng-accent-hover: #7c3aed;
-  --ng-accent-soft: rgba(109, 40, 217, 0.12);
-  --ng-text: #14141f;
-  --ng-muted: #5b5b73;
-  --ng-text-muted: #5b5b73;
-  --ng-soft-bg: rgba(109, 40, 217, 0.045);
-  --ng-soft-hover: rgba(109, 40, 217, 0.09);
-  --ng-input-bg: #f4f2fc;
-  --ng-terminal-bg: #f3f1fa;
-  --ng-terminal-text: #14141f;
-  --ng-terminal-muted: #52526b;
+  --ng-accent-hover: #5b21b6;
+  --ng-accent-soft: rgba(109, 40, 217, 0.08);
+  --ng-text: #111827;
+  --ng-muted: #4b5563;
+  --ng-text-muted: #4b5563;
+  --ng-soft-bg: #f9fafb;
+  --ng-soft-hover: #f3f4f6;
+  --ng-input-bg: #ffffff;
+  --ng-terminal-bg: #f9fafb;
+  --ng-terminal-text: #111827;
+  --ng-terminal-muted: #4b5563;
   --ng-term-prompt: #6d28d9;
   --ng-term-success: #047857;
   --ng-term-info: #b45309;
   --ng-term-error: #dc2626;
-  --ng-term-system: #5b21b6;
+  --ng-term-system: #4b5563;
   --ng-node-fill: #ffffff;
-  --ng-node-inner: #f4f2fc;
-  --ng-grid-dot: rgba(109, 40, 217, 0.14);
-  --ng-cable-halo: rgba(109, 40, 217, 0.25);
+  --ng-node-inner: #f3f4f6;
+  --ng-grid-dot: rgba(17, 24, 39, 0.12);
+  --ng-cable-halo: rgba(109, 40, 217, 0.16);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
   --ng-bg: #0e0e12;
-  --ng-surface: #16161d;
-  --ng-elevated: #1d1d27;
-  --ng-surface-elevated: #1d1d27;
-  --ng-border: #262634;
+  --ng-surface: #141418;
+  --ng-elevated: #1c1c22;
+  --ng-surface-elevated: #1c1c22;
+  --ng-border: #2a2a35;
   --ng-accent: #7c3aed;
-  --ng-accent-hover: #8b5cf6;
+  --ng-accent-hover: #6d28d9;
   --ng-accent-soft: rgba(124, 58, 237, 0.14);
-  --ng-text: #f4f4f8;
-  --ng-muted: #a1a1b5;
-  --ng-text-muted: #a1a1b5;
-  --ng-soft-bg: rgba(255, 255, 255, 0.03);
-  --ng-soft-hover: rgba(255, 255, 255, 0.06);
-  --ng-input-bg: #0b0b10;
-  --ng-terminal-bg: #0b0b10;
-  --ng-terminal-text: #e4e4f0;
-  --ng-terminal-muted: #9898ad;
+  --ng-text: #f9fafb;
+  --ng-muted: #9ca3af;
+  --ng-text-muted: #9ca3af;
+  --ng-soft-bg: #18181f;
+  --ng-soft-hover: #22222c;
+  --ng-input-bg: #0b0b0f;
+  --ng-terminal-bg: #0b0b0f;
+  --ng-terminal-text: #f3f4f6;
+  --ng-terminal-muted: #9ca3af;
   --ng-term-prompt: #a78bfa;
   --ng-term-success: #34d399;
   --ng-term-info: #fbbf24;
   --ng-term-error: #f87171;
   --ng-term-system: #c4b5fd;
-  --ng-node-fill: #181822;
-  --ng-node-inner: #101118;
-  --ng-grid-dot: rgba(255, 255, 255, 0.065);
-  --ng-cable-halo: rgba(124, 58, 237, 0.35);
+  --ng-node-fill: #18181f;
+  --ng-node-inner: #101016;
+  --ng-grid-dot: rgba(255, 255, 255, 0.08);
+  --ng-cable-halo: rgba(124, 58, 237, 0.25);
 }
 
 @layer base {
@@ -82,58 +82,19 @@
 }
 
 @layer components {
-  .glass-panel {
-    background: var(--ng-soft-bg);
-    border: 1px solid var(--ng-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .glass-surface {
+  .panel-surface {
     background: var(--ng-surface);
     border: 1px solid var(--ng-border);
   }
 }
 
-@keyframes ng-dot-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.92;
-  }
-  50% {
-    transform: scale(1.12);
-    opacity: 1;
-  }
-}
-
-@keyframes ng-splash-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.ng-splash-enter {
-  animation: ng-splash-fade 220ms ease-out forwards;
-}
-
-.ng-splash-logo {
-  animation: ng-dot-pulse 1.2s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ng-splash-enter,
-  .ng-splash-logo,
   .animate-pulse {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* Scrollbars adapt cleanly to active theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

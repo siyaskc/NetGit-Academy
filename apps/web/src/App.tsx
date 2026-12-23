@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Lock,
   Minimize2,
   Unlock,
@@ -65,6 +64,7 @@ import {
   saveSandboxToLocalStorage,
   serializeSandboxTopology,
 } from './sandbox/sandboxPresets';
+import { HomeView } from './components/HomeView';
 import { HeaderBar, ThemeMode, WorkspaceSection } from './components/HeaderBar';
 import {
   LearningPathSidebar,
@@ -74,14 +74,14 @@ import { LearnPanel } from './components/LearnPanel';
 import { NinetyDayTrackPanel } from './components/NinetyDayTrackPanel';
 import { TopologyCanvas } from './components/TopologyCanvas';
 import { InspectorDrawer, InspectorTab } from './components/InspectorDrawer';
-import { CliBottomSheet, CliHeightPreset } from './components/CliBottomSheet';
+import { CliBottomSheet } from './components/CliBottomSheet';
 import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
 import { SettingsModal, SettingsSectionFocus } from './components/SettingsModal';
 import { SignInModal } from './components/SignInModal';
-import { SplashOverlay } from './components/SplashOverlay';
 import { TourModal } from './components/TourModal';
 import { FooterBar } from './components/FooterBar';
+import { buildNinetyDayRoadmap, getActiveSprintWeek } from './tracks/ninetyDayTrack';
 import {
   AuthSession,
   FREE_TRIAL_LAB_LIMIT,
@@ -219,17 +219,14 @@ export function App() {
   );
 
   const [curriculumOpen, setCurriculumOpen] = useState<boolean>(false);
-  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('brief');
   const [visualTab, setVisualTab] = useState<VisualTabMode>('ports');
   const [focusMode, setFocusMode] = useState<boolean>(false);
 
-  const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(true);
-  const [cliPoppedOut, setCliPoppedOut] = useState<boolean>(false);
-  const [cliHeightPreset, setCliHeightPreset] = useState<CliHeightPreset | null>('comfort');
-  const [cliCustomHeightPx, setCliCustomHeightPx] = useState<number>(265);
+  const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(false);
+  const [cliCustomHeightPx, setCliCustomHeightPx] = useState<number>(210);
+  const [cliMaximized, setCliMaximized] = useState<boolean>(false);
   const [terminalFocusSignal, setTerminalFocusSignal] = useState<number>(0);
   const [cliVerifiedNotice, setCliVerifiedNotice] = useState<string | null>(null);
   const cliNoticeTimerRef = useRef<number | null>(null);
@@ -248,7 +245,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [settingsFocus, setSettingsFocus] = useState<SettingsSectionFocus>('all');
 
-  const [workspaceSection, setWorkspaceSection] = useState<WorkspaceSection>('lab');
+  const [workspaceSection, setWorkspaceSection] = useState<WorkspaceSection>('home');
   const [activeLearnModule, setActiveLearnModule] = useState<number>(
     () => activeLab?.module ?? 1
   );
@@ -310,13 +307,7 @@ export function App() {
   const [lastGrade, setLastGrade] = useState<GradeReport | null>(null);
   const [gradeModalReport, setGradeModalReport] = useState<GradeReport | null>(null);
 
-  const [tourOpen, setTourOpen] = useState<boolean>(() => {
-    try {
-      return !localStorage.getItem(TOUR_STORAGE_KEY);
-    } catch {
-      return false;
-    }
-  });
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -1217,6 +1208,10 @@ export function App() {
 
   const activeIndex = labs.findIndex((l) => l.id === activeLab?.id);
   const nextLab = activeIndex >= 0 && activeIndex < labs.length - 1 ? labs[activeIndex + 1] : null;
+  const activeSprintWeek = useMemo(() => {
+    const roadmap = buildNinetyDayRoadmap(labs);
+    return getActiveSprintWeek(roadmap, completedLabIds);
+  }, [labs, completedLabIds]);
 
   if (!activeLab) {
     return (
@@ -1238,32 +1233,48 @@ export function App() {
 
   return (
     <div className="h-screen flex flex-col bg-[var(--ng-bg)] text-[var(--ng-text)] overflow-hidden transition-colors duration-150">
-      <SplashOverlay />
-
       {!focusMode ? (
         <HeaderBar
-          curriculumOpen={curriculumOpen}
-          onToggleCurriculum={() => setCurriculumOpen((o) => !o)}
-          inspectorOpen={inspectorOpen}
-          onToggleInspector={() => setInspectorOpen((o) => !o)}
+          workspaceSection={workspaceSection}
           activeLab={activeLab}
           activeModule={activeLearnModule}
-          workspaceSection={workspaceSection}
+          sandboxMode={sandboxMode}
+          briefActive={inspectorOpen && inspectorTab === 'brief'}
+          simMode={simMode}
+          session={authSession}
+          trialStatus={trialStatus}
+          theme={theme}
+          onGoHome={() => {
+            setSandboxMode(false);
+            setInspectorOpen(false);
+            setWorkspaceSection('home');
+          }}
+          onToggleCurriculum={() => setCurriculumOpen((o) => !o)}
+          onSelectCenterTab={(mode) => {
+            if (mode === 'brief') {
+              if (workspaceSection === 'learn') return;
+              setInspectorTab('brief');
+              setInspectorOpen(true);
+            } else {
+              setSandboxMode(false);
+              setWorkspaceSection('lab');
+              setInspectorOpen(false);
+            }
+          }}
           onSectionChange={(sec) => {
             if (sec === 'sandbox') {
               setSandboxMode(true);
               setWorkspaceSection('sandbox');
-              setInspectorTab('brief');
-              setInspectorOpen(true);
+              setInspectorOpen(false);
               return;
             }
             setSandboxMode(false);
             setWorkspaceSection(sec);
+            setInspectorOpen(false);
             if (sec === 'learn') {
               setActiveLearnModule(activeLab.module);
             }
           }}
-          simMode={simMode}
           onToggleSimMode={() => {
             const next = simMode === 'realtime' ? 'simulation' : 'realtime';
             setSimMode(next);
@@ -1275,12 +1286,13 @@ export function App() {
               setLiveLoop(false);
             }
           }}
-          sandboxMode={sandboxMode}
-          unlockAllReviewMode={settings.unlockAllReviewMode}
-          activeFault={activeFault}
-          session={authSession}
-          trialStatus={trialStatus}
-          theme={theme}
+          onCheckLab={handleCheckLab}
+          onAskAi={() => {
+            setInspectorTab('mentor');
+            setInspectorOpen(true);
+          }}
+          onResetLab={handleResetLab}
+          onInjectFault={handleInjectFault}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
           onOpenSignIn={() => openSignInPrompt()}
           onSignOut={handleSignOut}
@@ -1288,8 +1300,6 @@ export function App() {
             setSettingsFocus('desktop');
             setSettingsOpen(true);
           }}
-          onCheckLab={handleCheckLab}
-          onToggleFocusMode={() => setFocusMode(true)}
           onOpenSettings={() => {
             setSettingsFocus('all');
             setSettingsOpen(true);
@@ -1299,10 +1309,10 @@ export function App() {
         <button
           type="button"
           onClick={() => setFocusMode(false)}
-          className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--ng-surface)] hover:bg-[var(--ng-surface-elevated)] border border-[var(--ng-accent)] text-xs font-medium text-[var(--ng-text)] shadow-xl backdrop-blur-md transition-colors"
+          className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--ng-surface)] hover:bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-xs font-medium text-[var(--ng-text)] shadow-sm transition-colors"
         >
-          <Minimize2 className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-          <span>Exit Focus Mode</span>
+          <Minimize2 className="w-3.5 h-3.5 text-[var(--ng-muted)]" />
+          <span>Exit Focus</span>
         </button>
       )}
 
@@ -1335,9 +1345,43 @@ export function App() {
         }}
       />
 
-      {/* Airy 2-Zone Workspace: Primary Stage + Collapsible Inspector Drawer */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {workspaceSection === 'track' && !sandboxMode ? (
+      {/* Calm 2-Level Workspace */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {workspaceSection === 'home' && !sandboxMode ? (
+          <HomeView
+            labs={labs}
+            nextLab={nextUnlockedLab ?? activeLab}
+            completedCount={completedLabIds.length}
+            activeWeek={activeSprintWeek}
+            onStartGuidedLabs={() => {
+              const target = nextUnlockedLab ?? activeLab;
+              setSandboxMode(false);
+              setActiveLabId(target.id);
+              setWorkspaceSection('lab');
+              setInspectorOpen(false);
+            }}
+            onLaunchSandbox={() => {
+              setSandboxMode(true);
+              setWorkspaceSection('sandbox');
+              setInspectorOpen(false);
+            }}
+            onViewStudyPlan={() => {
+              setSandboxMode(false);
+              setInspectorOpen(false);
+              setWorkspaceSection('track');
+            }}
+            onOpenLearnModule={(mod) => {
+              setSandboxMode(false);
+              setActiveLearnModule(mod);
+              setWorkspaceSection('learn');
+            }}
+            onOpenDesktopDownload={() => {
+              setSettingsFocus('desktop');
+              setSettingsOpen(true);
+            }}
+            onOpenCurriculum={() => setCurriculumOpen(true)}
+          />
+        ) : workspaceSection === 'track' && !sandboxMode ? (
           <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
             <NinetyDayTrackPanel
               labs={labs}
@@ -1359,7 +1403,7 @@ export function App() {
           </main>
         ) : !sandboxMode && !activeLabUnlocked ? (
           <main className="flex-1 flex items-center justify-center p-6 bg-[var(--ng-bg)] overflow-y-auto">
-            <div className="w-full max-w-lg rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] p-6 space-y-5 shadow-2xl">
+            <div className="w-full max-w-lg rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] p-6 space-y-5 shadow-sm">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
                   <Lock className="w-5 h-5 text-[#F59E0B]" />
@@ -1465,110 +1509,8 @@ export function App() {
           </main>
         ) : (
           <>
-            {/* Primary Stage (~72% unobstructed canvas + live lab progress bar + bottom CLI sheet) */}
-            <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 sm:p-4 gap-2.5 overflow-hidden">
-              {sandboxMode && !focusMode && (
-                <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-accent)]">
-                      SANDBOX
-                    </span>
-                    <span className="text-[11px] font-medium text-[var(--ng-muted)] hidden md:inline mr-1">
-                      Starters:
-                    </span>
-                    {SANDBOX_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleSelectSandboxPreset(preset.id)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
-                          activeSandboxPreset === preset.id
-                            ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
-                            : 'bg-[var(--ng-elevated)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
-                        }`}
-                      >
-                        {preset.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSimMode('simulation');
-                        handleStartTrace();
-                        setInspectorTab('brief');
-                        setInspectorOpen(true);
-                      }}
-                      className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white"
-                    >
-                      Run Simulation
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportSandboxJson}
-                      className="px-2 py-1 rounded text-[11px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
-                    >
-                      Export JSON
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {!sandboxMode && !focusMode && (
-                <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3.5 py-2 flex items-center justify-between gap-4 shrink-0">
-                  <div className="min-w-0 flex items-center gap-2.5">
-                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-accent)] shrink-0">
-                      Lab {String(activeLab.order).padStart(3, '0')}
-                    </span>
-                    <span className="text-xs font-semibold text-[var(--ng-text)] truncate">
-                      {activeLab.title}
-                    </span>
-                    <span className="hidden xl:inline text-[11px] font-mono text-[var(--ng-text-muted)] shrink-0">
-                      · Topo {labProgress.placedDevices}/{labProgress.expectedDevices} · Cables{' '}
-                      {labProgress.connectedCables}/{labProgress.expectedCables} · Config{' '}
-                      {labProgress.verifiedTasks}/{labProgress.totalTasks}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    {cliVerifiedNotice && (
-                      <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981]">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>{cliVerifiedNotice}</span>
-                      </span>
-                    )}
-                    <div className="w-24 sm:w-32 h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          labProgress.percent === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
-                        }`}
-                        style={{ width: `${labProgress.percent}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                        labProgress.percent === 100
-                          ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
-                          : 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)]/40 text-[var(--ng-accent)]'
-                      }`}
-                    >
-                      {labProgress.percent}% Complete
-                    </span>
-                    {labProgress.percent === 100 && nextLab && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectLab(nextLab.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white transition-colors"
-                      >
-                        <span>Next Lab</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
+            {/* Spacious Primary Stage: Slim Left Palette + Canvas (~80% viewport) + Compact Bottom CLI */}
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
               <TopologyCanvas
                 state={currentNetwork}
                 lab={sandboxMode ? undefined : activeLab}
@@ -1605,21 +1547,20 @@ export function App() {
                 state={currentNetwork}
                 selectedDeviceId={currentSelectedDevice}
                 open={cliSheetOpen}
-                poppedOut={cliPoppedOut}
-                heightPreset={cliHeightPreset}
-                customHeightPx={cliCustomHeightPx}
+                heightPx={cliCustomHeightPx}
+                maximized={cliMaximized}
                 draftCommand={draftCommand}
                 focusSignal={terminalFocusSignal}
                 quickCommands={sandboxMode ? undefined : activeLab?.commandChips?.map((c) => c.command)}
                 cliVerifiedNotice={cliVerifiedNotice}
                 onToggleOpen={() => setCliSheetOpen((o) => !o)}
-                onSetPoppedOut={setCliPoppedOut}
-                onSelectPreset={(preset) => {
-                  setCliHeightPreset(preset);
-                  setCliSheetOpen(true);
+                onClose={() => {
+                  setCliSheetOpen(false);
+                  setCliMaximized(false);
                 }}
-                onChangeCustomHeight={(px) => {
-                  setCliHeightPreset(null);
+                onToggleMaximized={() => setCliMaximized((m) => !m)}
+                onChangeHeight={(px) => {
+                  setCliMaximized(false);
                   setCliCustomHeightPx(px);
                 }}
                 onConsumeDraftCommand={() => setDraftCommand(null)}
@@ -1633,7 +1574,7 @@ export function App() {
               />
             </main>
 
-            {/* Collapsible Right Docked Inspector Drawer: Lab Brief | CLI | Packets | Hints */}
+            {/* Right Slide-Over Inspector Drawer (max-w-[380px], opened only when needed) */}
             {!focusMode && (
               <InspectorDrawer
                 open={inspectorOpen}
@@ -1694,14 +1635,8 @@ export function App() {
                 onBindInterfaceAcl={handleBindInterfaceAcl}
                 onConnectPorts={handleConnectPorts}
                 onDisconnectLink={handleDisconnectLink}
-                onOpenBottomCli={() => {
-                  setCliPoppedOut(false);
-                  setCliSheetOpen(true);
-                }}
-                onPopOutCli={() => setCliPoppedOut(true)}
                 onInsertCommand={(cmd) => {
                   setDraftCommand(cmd);
-                  setCliPoppedOut(false);
                   setCliSheetOpen(true);
                 }}
                 simMode={simMode}

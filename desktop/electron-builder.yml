@@ -12,6 +12,11 @@ files:
     to: dist
     filter:
       - "**/*"
+extraResources:
+  - from: ../dist
+    to: dist
+    filter:
+      - "**/*"
 win:
   target:
     - nsis

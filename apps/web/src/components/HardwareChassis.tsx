@@ -195,7 +195,7 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
   const strokeFrame = selected ? 'var(--ng-accent)' : 'var(--ng-border)';
 
   const renderPortSocket = (layout: PortSocketLayout) => {
-    const { led, statusKind } = getPortLedColor(state, stp, device, layout.name);
+    const { led } = getPortLedColor(state, stp, device, layout.name);
     const isPortSelected = selected && selectedPort === layout.name;
     const isSnapped = snapTargetPort === layout.name;
     const isCableStart =
@@ -240,7 +240,6 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
           cy="-8.5"
           r="2"
           fill={led}
-          className={statusKind === 'up' ? 'animate-pulse' : ''}
         />
 
         <rect

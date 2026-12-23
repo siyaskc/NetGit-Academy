@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bot,
   Languages,
   Lock,
   Pause,
   Play,
   Send,
-  Sparkles,
   Square,
   Terminal,
   Unlock,
@@ -293,12 +293,12 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
       </div>
 
       {/* Bilingual AI Tutor Q&A (English & Malayalam) */}
-      <div className="rounded-xl p-3.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-3">
+      <div className="rounded-lg p-3.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+            <Bot className="w-4 h-4 text-[var(--ng-accent)]" strokeWidth={1.75} />
             <span className="text-xs font-semibold text-[var(--ng-text)]">
-              AI Networking Tutor
+              AI Tutor
             </span>
             <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)]">
               <Languages className="w-2.5 h-2.5" />

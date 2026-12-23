@@ -174,8 +174,8 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
           )}
         </div>
 
-        {/* Completed (✓) vs Remaining (○) Interactive Action Tracker */}
-        <div className="rounded-xl p-3 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2">
+        {/* Completed vs Remaining Interactive Action Tracker */}
+        <div className="rounded-lg p-3 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-semibold text-[var(--ng-text)]">
               Remaining ({progress.remainingItems.length})
@@ -183,11 +183,11 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowCompletedItems((v) => !v)}
-              className="text-[10px] font-mono text-[#10B981] hover:underline"
+              className="text-[10px] font-mono text-[#047857] hover:underline"
             >
               {showCompletedItems
                 ? `Hide Completed (${progress.completedItems.length})`
-                : `Completed ✓ (${progress.completedItems.length})`}
+                : `Completed (${progress.completedItems.length})`}
             </button>
           </div>
 

@@ -3,8 +3,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
-  EyeOff,
+  Maximize2,
   Minimize2,
   Terminal as TerminalIcon,
   X,
@@ -12,23 +11,20 @@ import {
 import { DeviceState, NetworkState, getCliPrompt, isInterfaceUp } from '@netgit/engine';
 import { TerminalPanel } from './TerminalPanel';
 
-export type CliHeightPreset = 'compact' | 'comfort' | 'split' | 'max';
-
 interface CliBottomSheetProps {
   state: NetworkState;
   selectedDeviceId: string;
   open: boolean;
-  poppedOut: boolean;
-  heightPreset: CliHeightPreset | null;
-  customHeightPx: number;
+  heightPx: number;
+  maximized: boolean;
   draftCommand: string | null;
   focusSignal?: number;
   quickCommands?: string[];
   cliVerifiedNotice?: string | null;
   onToggleOpen: () => void;
-  onSetPoppedOut: (val: boolean) => void;
-  onSelectPreset: (preset: CliHeightPreset) => void;
-  onChangeCustomHeight: (nextPx: number) => void;
+  onClose: () => void;
+  onToggleMaximized: () => void;
+  onChangeHeight: (nextPx: number) => void;
   onConsumeDraftCommand: () => void;
   onSelectDevice: (deviceId: string) => void;
   onRunCommand: (deviceId: string, command: string) => void;
@@ -44,36 +40,24 @@ interface CliBottomSheetProps {
   onAppendInfoLines: (deviceId: string, lines: string[]) => void;
 }
 
-export function getTerminalTabPrompt(device: DeviceState): string {
-  if (
-    device.type === 'firewall' ||
-    device.catalogId?.startsWith('firewall') ||
-    device.catalogId === 'waf'
-  ) {
-    return `${device.name} #`;
-  }
-  if (device.type === 'pc' || device.type === 'laptop' || device.type === 'server') {
-    return `${device.name.toLowerCase()}$`;
-  }
-  const suffix = device.cliMode === 'user' ? '>' : '#';
-  return `${device.name}${suffix}`;
+export function getTerminalTabLabel(device: DeviceState): string {
+  return device.name;
 }
 
 export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
   state,
   selectedDeviceId,
   open,
-  poppedOut,
-  heightPreset,
-  customHeightPx,
+  heightPx,
+  maximized,
   draftCommand,
   focusSignal,
   quickCommands = [],
   cliVerifiedNotice,
   onToggleOpen,
-  onSetPoppedOut,
-  onSelectPreset,
-  onChangeCustomHeight,
+  onClose,
+  onToggleMaximized,
+  onChangeHeight,
   onConsumeDraftCommand,
   onSelectDevice,
   onRunCommand,
@@ -85,14 +69,13 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
 
   const devices = Object.values(state.devices);
   const device = state.devices[selectedDeviceId] ?? devices[0];
-  const prompt = device ? getCliPrompt(device) : 'CLI>';
 
   useEffect(() => {
     if (!resizing) return;
     const handleMove = (e: MouseEvent) => {
-      const targetHeight = window.innerHeight - e.clientY - 40;
-      const maxH = Math.max(240, Math.round(window.innerHeight * 0.85));
-      onChangeCustomHeight(Math.max(170, Math.min(maxH, targetHeight)));
+      const targetHeight = window.innerHeight - e.clientY - 36;
+      const maxH = Math.max(220, Math.round(window.innerHeight * 0.78));
+      onChangeHeight(Math.max(170, Math.min(maxH, targetHeight)));
     };
     const handleUp = () => setResizing(false);
     window.addEventListener('mousemove', handleMove);
@@ -101,177 +84,60 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', handleUp);
     };
-  }, [resizing, onChangeCustomHeight]);
+  }, [resizing, onChangeHeight]);
 
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [device?.id]);
 
-  useEffect(() => {
-    if (!poppedOut) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onSetPoppedOut(false);
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [poppedOut, onSetPoppedOut]);
-
   if (!device) return null;
-
-  const terminalNode = (
-    <TerminalPanel
-      state={state}
-      selectedDeviceId={device.id}
-      draftCommand={draftCommand}
-      hideDeviceTabs
-      focusSignal={focusSignal}
-      quickCommands={quickCommands}
-      onConsumeDraftCommand={onConsumeDraftCommand}
-      onSelectDevice={onSelectDevice}
-      onRunCommand={onRunCommand}
-      onApplyPcSettings={onApplyPcSettings}
-      onAppendInfoLines={onAppendInfoLines}
-    />
-  );
-
-  // Floating Pop-Out CLI Window (Centered, Escape & Backdrop Close)
-  if (poppedOut) {
-    return (
-      <>
-        <div className="rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 py-2 flex items-center justify-between text-xs shrink-0">
-          <div className="flex items-center gap-2 text-[var(--ng-text-muted)]">
-            <TerminalIcon className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-            <span>
-              CLI popped out ({getTerminalTabPrompt(device)} ·{' '}
-              <code className="text-[var(--ng-accent)]">{prompt}</code>)
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onSetPoppedOut(false)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
-          >
-            <Minimize2 className="w-3 h-3" />
-            <span>Dock Back</span>
-          </button>
-        </div>
-
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] p-4 flex items-center justify-center"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onSetPoppedOut(false);
-          }}
-        >
-          <div className="w-full max-w-4xl h-[82vh] max-h-[85vh] rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto">
-                <TerminalIcon className="w-4 h-4 text-[var(--ng-accent)] shrink-0" />
-                {devices.map((d) => {
-                  const active = d.id === device.id;
-                  return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => onSelectDevice(d.id)}
-                      className={`px-2 py-0.5 rounded text-[11px] font-mono border shrink-0 transition-colors ${
-                        active
-                          ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)] font-semibold'
-                          : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
-                      }`}
-                    >
-                      {getTerminalTabPrompt(d)}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {cliVerifiedNotice && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981]">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{cliVerifiedNotice}</span>
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onSetPoppedOut(false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-text)]"
-                >
-                  <Minimize2 className="w-3 h-3" />
-                  <span>Dock</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSetPoppedOut(false)}
-                  className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
-                  aria-label="Close popped-out terminal"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 min-h-0 overflow-hidden">{terminalNode}</div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  const resolvedHeight = !open
-    ? undefined
-    : heightPreset === 'max'
-      ? '85%'
-      : heightPreset === 'split'
-        ? '50%'
-        : heightPreset === 'compact'
-          ? '24%'
-          : heightPreset === 'comfort'
-            ? '36%'
-            : `${customHeightPx}px`;
 
   return (
     <section
-      aria-label="Docked CLI Terminal"
-      className="rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] overflow-hidden flex flex-col shrink-0 transition-[height] duration-150"
-      style={open ? { height: resolvedHeight, minHeight: heightPreset === 'compact' ? '170px' : '195px' } : undefined}
+      aria-label="Terminal Drawer"
+      className="border-t border-[var(--ng-border)] bg-[var(--ng-surface)] overflow-hidden flex flex-col shrink-0"
+      style={
+        open
+          ? { height: maximized ? '65%' : `${heightPx}px`, minHeight: '180px' }
+          : undefined
+      }
     >
-      {/* Drag Resize Handle */}
+      {/* Single Clean Drag Handle */}
       {open && (
         <div
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Resize CLI terminal height"
+          aria-label="Resize Terminal"
           onMouseDown={(e) => {
             e.preventDefault();
             setResizing(true);
           }}
-          className="h-1.5 w-full cursor-ns-resize bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] transition-colors flex items-center justify-center shrink-0"
-          title="Drag to resize CLI terminal height"
+          className="h-1.5 w-full cursor-ns-resize hover:bg-[var(--ng-accent-soft)] transition-colors flex items-center justify-center shrink-0 border-b border-[var(--ng-border)]/50"
+          title="Drag to resize terminal"
         >
-          <span className="w-12 h-0.5 rounded-full bg-[var(--ng-border)]" />
+          <span className="w-8 h-0.5 rounded-full bg-[var(--ng-border)]" />
         </div>
       )}
 
-      {/* Multi-Device Terminal Header Bar: Prompt Tabs, Sync Badge, Compact / Split (50%) / Maximize (85%) / Hide */}
-      <div className="px-3 py-1.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0">
+      {/* Calm Single-Row Terminal Header */}
+      <div className="h-9 px-3 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
             onClick={onToggleOpen}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)] hover:text-[var(--ng-accent)] transition-colors shrink-0"
-            title={open ? 'Collapse CLI Terminal' : 'Open CLI Terminal'}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ng-text)] hover:text-[var(--ng-accent)] shrink-0"
           >
-            <TerminalIcon className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-            <span>CLI</span>
+            <TerminalIcon className="w-3.5 h-3.5 text-[var(--ng-muted)]" strokeWidth={1.75} />
+            <span>Terminal</span>
             {open ? (
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--ng-muted)]" />
             ) : (
-              <ChevronUp className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
+              <ChevronUp className="w-3.5 h-3.5 text-[var(--ng-muted)]" />
             )}
           </button>
 
-          <span className="text-[var(--ng-border)] shrink-0">|</span>
+          <span className="text-[var(--ng-border)] select-none shrink-0">|</span>
 
-          {/* Dedicated Multi-Device Tabs (All Nodes) */}
           <div className="flex items-center gap-1 min-w-0 overflow-x-auto">
             {devices.map((d) => {
               const active = d.id === device.id;
@@ -287,92 +153,85 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
                     onSelectDevice(d.id);
                     if (!open) onToggleOpen();
                   }}
-                  title={`Focus ${d.name} (${getCliPrompt(d)})`}
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono border transition-colors shrink-0 whitespace-nowrap ${
-                    active
-                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)] font-semibold'
-                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
+                  title={`${d.name} (${getCliPrompt(d)})`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono transition-colors shrink-0 ${
+                    active && open
+                      ? 'bg-[var(--ng-elevated)] text-[var(--ng-text)] font-medium border border-[var(--ng-border)]'
+                      : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] border border-transparent'
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${up ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`}
+                    className={`w-1.5 h-1.5 rounded-full ${up ? 'bg-[#059669]' : 'bg-[#DC2626]'}`}
                   />
-                  <span>{getTerminalTabPrompt(d)}</span>
+                  <span>{getTerminalTabLabel(d)}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Verified Indicator + Height Presets: Compact / Split (50%) / Maximize (85%) / Pop out / Hide */}
-        <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+        <div className="flex items-center gap-1.5 shrink-0">
           {cliVerifiedNotice && (
-            <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] mr-1">
-              <CheckCircle2 className="w-3 h-3 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-[#047857] bg-[#047857]/10 border border-[#047857]/25">
+              <CheckCircle2 className="w-3 h-3" />
               <span>{cliVerifiedNotice}</span>
             </span>
           )}
 
-          <div className="inline-flex items-center rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5">
-            {(
-              [
-                { id: 'compact', label: 'Compact', short: 'Compact' },
-                { id: 'split', label: 'Split (50%)', short: 'Split 50%' },
-                { id: 'max', label: 'Maximize (85%)', short: 'Max 85%' },
-              ] as const
-            ).map((preset) => {
-              const active = open && heightPreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => onSelectPreset(preset.id)}
-                  title={preset.label}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                    active
-                      ? 'bg-[var(--ng-accent)] text-white'
-                      : 'text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
-                  }`}
-                >
-                  <span className="hidden xl:inline">{preset.label}</span>
-                  <span className="xl:hidden">{preset.short}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onSetPoppedOut(true)}
-            title="Pop out CLI window"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
-          >
-            <ExternalLink className="w-3 h-3 text-[var(--ng-accent)]" />
-            <span className="hidden md:inline">Pop out</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleOpen}
-            title={open ? 'Hide CLI Terminal' : 'Show CLI Terminal'}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
-          >
-            {open ? (
-              <>
-                <EyeOff className="w-3 h-3" />
-                <span>Hide</span>
-              </>
-            ) : (
-              <>
-                <ChevronUp className="w-3 h-3 text-[var(--ng-accent)]" />
-                <span>Show</span>
-              </>
-            )}
-          </button>
+          {open ? (
+            <>
+              <button
+                type="button"
+                onClick={onToggleMaximized}
+                title={maximized ? 'Restore height' : 'Expand terminal'}
+                aria-label={maximized ? 'Restore height' : 'Expand terminal'}
+                className="p-1 rounded text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
+              >
+                {maximized ? (
+                  <Minimize2 className="w-3.5 h-3.5" />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                title="Hide Terminal"
+                aria-label="Hide Terminal"
+                className="p-1 rounded text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleOpen}
+              className="px-2 py-0.5 rounded text-[11px] font-medium text-[var(--ng-muted)] hover:text-[var(--ng-text)] border border-[var(--ng-border)] bg-[var(--ng-soft-bg)]"
+            >
+              Open
+            </button>
+          )}
         </div>
       </div>
 
-      {open && <div className="flex-1 min-h-0 overflow-hidden">{terminalNode}</div>}
+      {open && (
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <TerminalPanel
+            state={state}
+            selectedDeviceId={device.id}
+            draftCommand={draftCommand}
+            hideDeviceTabs
+            focusSignal={focusSignal}
+            quickCommands={quickCommands}
+            onConsumeDraftCommand={onConsumeDraftCommand}
+            onSelectDevice={onSelectDevice}
+            onRunCommand={onRunCommand}
+            onApplyPcSettings={onApplyPcSettings}
+            onAppendInfoLines={onAppendInfoLines}
+          />
+        </div>
+      )}
     </section>
   );
 };

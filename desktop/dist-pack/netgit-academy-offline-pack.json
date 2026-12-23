@@ -1,7 +1,7 @@
 {
   "format": "netgit-academy-offline-pack",
   "version": 2,
-  "generatedAt": "2026-12-23T07:28:06.262Z",
+  "generatedAt": "2026-12-23T07:53:30.752Z",
   "moduleCount": 18,
   "labCount": 150,
   "modules": [
@@ -39853,5 +39853,5 @@
       }
     }
   ],
-  "sha256": "8b9a36068c7412ee2901ae46e3140e3a95eb3370f59118b764b6c9041f5331c4"
+  "sha256": "0400e920b5b7c490df212618738b32405ea338bf09f46385bf04faf642632994"
 }

@@ -1,18 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   Activity,
-  BookOpen,
-  Cable,
-  Cpu,
-  ExternalLink,
+  Bot,
   FileText,
   Lightbulb,
-  PanelRightClose,
-  Route as RouteIcon,
-  Shield,
+  LucideIcon,
   Sliders,
-  Terminal as TerminalIcon,
-  Volume2,
+  X,
 } from 'lucide-react';
 import {
   AclRule,
@@ -123,8 +117,6 @@ interface InspectorDrawerProps {
     cableType?: CableType
   ) => void;
   onDisconnectLink: (linkId: string) => void;
-  onOpenBottomCli: () => void;
-  onPopOutCli: () => void;
   onInsertCommand: (cmd: string) => void;
   simMode: 'realtime' | 'simulation';
   onSimModeChange: (mode: 'realtime' | 'simulation') => void;
@@ -146,12 +138,12 @@ interface InspectorDrawerProps {
   onSelectHop: (idx: number) => void;
 }
 
-const VISUAL_SUB_TABS: Array<{ id: VisualTabMode; label: string; icon: React.FC<{ className?: string }> }> = [
-  { id: 'ports', label: 'Ports', icon: Cpu },
-  { id: 'ip_vlans', label: 'IP & VLANs', icon: Sliders },
-  { id: 'firewall', label: 'Firewall', icon: Shield },
-  { id: 'routing', label: 'Routing', icon: RouteIcon },
-  { id: 'cables', label: 'Cables', icon: Cable },
+const VISUAL_SUB_TABS: Array<{ id: VisualTabMode; label: string }> = [
+  { id: 'ports', label: 'Ports' },
+  { id: 'ip_vlans', label: 'IP & VLANs' },
+  { id: 'firewall', label: 'Firewall' },
+  { id: 'routing', label: 'Routing' },
+  { id: 'cables', label: 'Cables' },
 ];
 
 export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
@@ -205,8 +197,6 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   onBindInterfaceAcl,
   onConnectPorts,
   onDisconnectLink,
-  onOpenBottomCli,
-  onPopOutCli,
   onInsertCommand,
   simMode,
   onSimModeChange,
@@ -227,30 +217,33 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   onToggleLiveLoop,
   onSelectHop,
 }) => {
-  const [cliSubNoteDismissed, setCliSubNoteDismissed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
-  const tabs: Array<{ id: InspectorTab; label: string; icon: React.FC<{ className?: string }> }> = [
-    { id: 'brief', label: sandboxMode ? 'Build' : 'Brief', icon: FileText },
-    { id: 'cli', label: 'CLI', icon: TerminalIcon },
+  const tabs: Array<{ id: InspectorTab; label: string; icon: LucideIcon }> = [
+    { id: 'brief', label: sandboxMode ? 'Sandbox' : 'Brief', icon: FileText },
+    { id: 'cli', label: 'Config', icon: Sliders },
     { id: 'packets', label: 'Packets', icon: Activity },
-    { id: 'mentor', label: 'Mentor', icon: Volume2 },
-    { id: 'hints', label: 'Hints', icon: Lightbulb },
+    { id: 'mentor', label: 'AI Tutor', icon: Bot },
+    ...(!sandboxMode ? [{ id: 'hints' as const, label: 'Hints', icon: Lightbulb }] : []),
   ];
 
   return (
     <aside
-      aria-label="Docked Inspector Drawer"
-      className="fixed inset-y-0 right-0 z-30 w-full max-w-[395px] lg:static lg:w-[355px] xl:w-[410px] 2xl:w-[430px] shrink-0 border-l border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-col min-h-0 shadow-2xl lg:shadow-none"
+      aria-label="Slide-over Inspector"
+      className="fixed top-12 bottom-0 right-0 z-30 w-full max-w-[380px] border-l border-[var(--ng-border)] bg-[var(--ng-surface)] shadow-lg flex flex-col min-h-0"
     >
-      {/* Slim Inspector Tab Header */}
-      <div className="px-2 py-2 border-b border-[var(--ng-border)] flex items-center justify-between gap-1 shrink-0">
-        <div
-          role="tablist"
-          aria-label="Inspector Tabs"
-          className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto"
-        >
+      {/* Clean Slide-Over Tab Bar */}
+      <div className="px-2.5 py-2 border-b border-[var(--ng-border)] flex items-center justify-between gap-1 shrink-0">
+        <div role="tablist" aria-label="Drawer Tabs" className="flex items-center gap-1 min-w-0 overflow-x-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -261,23 +254,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onChangeTab(tab.id)}
-                className={`inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-md text-[11px] font-medium border transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[var(--ng-accent)]/15 border-[var(--ng-accent)] text-[var(--ng-text)]'
-                    : 'bg-transparent border-transparent text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
+                    ? 'bg-[var(--ng-accent-soft)] text-[var(--ng-accent)]'
+                    : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
                 }`}
               >
-                <Icon
-                  className={`w-3 h-3 shrink-0 ${
-                    active
-                      ? tab.id === 'packets'
-                        ? 'text-[#10B981]'
-                        : tab.id === 'hints'
-                          ? 'text-[#F59E0B]'
-                          : 'text-[var(--ng-accent)]'
-                      : 'text-current'
-                  }`}
-                />
+                <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -287,15 +270,15 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         <button
           type="button"
           onClick={onClose}
-          title="Collapse Inspector Drawer"
-          aria-label="Collapse Inspector Drawer"
-          className="p-1.5 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] shrink-0"
+          title="Close Panel"
+          aria-label="Close Slide-Over Drawer"
+          className="p-1 rounded text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] shrink-0"
         >
-          <PanelRightClose className="w-4 h-4" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Active Inspector Body */}
+      {/* Body */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--ng-bg)]">
         {activeTab === 'brief' && sandboxMode ? (
           <SandboxPanel
@@ -354,64 +337,21 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
         {activeTab === 'cli' && (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            <div className="p-2.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] space-y-2 shrink-0">
-              <div className="flex items-center justify-between gap-2">
+            <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center gap-1 overflow-x-auto shrink-0">
+              {VISUAL_SUB_TABS.map((vt) => (
                 <button
+                  key={vt.id}
                   type="button"
-                  onClick={onOpenBottomCli}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white flex-1 justify-center transition-colors"
+                  onClick={() => onChangeVisualTab(vt.id)}
+                  className={`px-2 py-1 rounded text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    visualTab === vt.id
+                      ? 'bg-[var(--ng-accent-soft)] text-[var(--ng-accent)]'
+                      : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
+                  }`}
                 >
-                  <TerminalIcon className="w-3.5 h-3.5" />
-                  <span>Open Bottom CLI Sheet</span>
+                  {vt.label}
                 </button>
-                <button
-                  type="button"
-                  onClick={onPopOutCli}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-medium border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
-                  title="Pop out full CLI window"
-                >
-                  <ExternalLink className="w-3 h-3 text-[var(--ng-accent)]" />
-                  <span>Pop out</span>
-                </button>
-              </div>
-
-              {!cliSubNoteDismissed && (
-                <div className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[var(--ng-soft-bg)] text-[10px] text-[var(--ng-muted)]">
-                  <span className="inline-flex items-center gap-1">
-                    <BookOpen className="w-3 h-3 text-[var(--ng-accent)]" />
-                    <span>Hardware changes sync live to CLI.</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCliSubNoteDismissed(true)}
-                    className="hover:text-[var(--ng-text)]"
-                  >
-                    Hide
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                {VISUAL_SUB_TABS.map((vt) => {
-                  const Icon = vt.icon;
-                  const active = visualTab === vt.id;
-                  return (
-                    <button
-                      key={vt.id}
-                      type="button"
-                      onClick={() => onChangeVisualTab(vt.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border shrink-0 transition-colors ${
-                        active
-                          ? 'bg-[var(--ng-accent)]/15 border-[var(--ng-accent)] text-[var(--ng-text)]'
-                          : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-                      }`}
-                    >
-                      <Icon className="w-3 h-3" />
-                      <span>{vt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              ))}
             </div>
 
             <div className="flex-1 min-h-0 overflow-hidden">

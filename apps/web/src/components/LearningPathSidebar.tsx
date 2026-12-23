@@ -125,14 +125,14 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
     <div className="fixed inset-0 z-40 flex">
       {/* Click-outside backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-black/45"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <aside
         aria-label="Curriculum Browser"
-        className="relative z-10 w-80 max-w-[88vw] h-full border-r border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-col min-h-0 shadow-2xl"
+        className="relative z-10 w-80 max-w-[88vw] h-full border-r border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-col min-h-0 shadow-lg"
       >
         {/* Drawer Header + Overall Progress */}
         <div className="p-4 border-b border-[var(--ng-border)] space-y-2.5">

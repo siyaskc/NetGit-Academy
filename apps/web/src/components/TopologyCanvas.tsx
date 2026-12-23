@@ -2,19 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Cable,
-  Edit3,
-  Eraser,
   Eye,
   EyeOff,
-  GitCompare,
-  Plus,
-  RotateCcw,
+  LucideIcon,
+  Monitor,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Router,
   Scissors,
   Search,
   Send,
+  Server,
+  Shield,
   SlidersHorizontal,
   Trash2,
-  Zap,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -61,13 +64,13 @@ interface TopologyCanvasProps {
   pduStepIdx: number;
   onStartTrace: () => void;
   onOpenPacketsTab: () => void;
-  onInspectPath: () => void;
-  onSimulateLinkFlap: () => void;
-  onResetFault: () => void;
+  onInspectPath?: () => void;
+  onSimulateLinkFlap?: () => void;
+  onResetFault?: () => void;
   onBlankCanvas?: () => void;
   onSelectDevice: (deviceId: string, portName?: string) => void;
   onMoveDevice: (deviceId: string, x: number, y: number) => void;
-  onSetHostname: (deviceId: string, hostname: string) => void;
+  onSetHostname?: (deviceId: string, hostname: string) => void;
   onConnectPorts: (
     fromDevice: string,
     fromInterface: string,
@@ -83,21 +86,33 @@ interface TopologyCanvasProps {
     y?: number
   ) => void;
   onDeleteDevice: (deviceId: string) => void;
-  onClearSandbox: () => void;
+  onClearSandbox?: () => void;
 }
 
-const ADVANCED_CABLE_ITEMS: Array<{ id: CableType; label: string; hint: string }> = [
-  { id: 'trunk', label: 'Trunk / 802.1Q', hint: 'Tagged inter-switch uplink' },
-  { id: 'fiber', label: 'Fiber SFP', hint: 'Optical high-speed uplink' },
-  { id: 'crossover', label: 'Crossover', hint: 'Legacy switch-switch / host-host' },
-  { id: 'console', label: 'Console (RS-232)', hint: 'Out-of-band terminal serial' },
-  { id: 'serial', label: 'WAN / Serial', hint: 'ISP WAN serial DCE/DTE link' },
-  { id: 'wireless', label: 'Wireless 802.11', hint: 'Laptop / AP radio bridge' },
+const CATEGORY_META: Array<{
+  id: DeviceCategory;
+  shortLabel: string;
+  icon: LucideIcon;
+}> = [
+  { id: 'Endpoints', shortLabel: 'Hosts', icon: Monitor },
+  { id: 'Switches & Wi-Fi', shortLabel: 'Switches', icon: Network },
+  { id: 'Routers & WAN', shortLabel: 'Routers', icon: Router },
+  { id: 'Firewalls & SOC', shortLabel: 'Security', icon: Shield },
+  { id: 'Servers', shortLabel: 'Servers', icon: Server },
+];
+
+const ADVANCED_CABLE_ITEMS: Array<{ id: CableType; label: string }> = [
+  { id: 'ethernet', label: 'Ethernet (RJ-45)' },
+  { id: 'trunk', label: 'Trunk (802.1Q)' },
+  { id: 'fiber', label: 'Fiber SFP' },
+  { id: 'crossover', label: 'Crossover' },
+  { id: 'console', label: 'Console (RS-232)' },
+  { id: 'serial', label: 'WAN / Serial' },
+  { id: 'wireless', label: 'Wireless' },
 ];
 
 export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   lab,
-  progress,
   state,
   selectedDeviceId,
   selectedPortName,
@@ -110,27 +125,20 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   pduStepIdx,
   onStartTrace,
   onOpenPacketsTab,
-  onInspectPath,
-  onSimulateLinkFlap,
-  onResetFault,
-  onBlankCanvas,
   onSelectDevice,
   onMoveDevice,
-  onSetHostname,
   onConnectPorts,
   onDisconnectLink,
   onAddDevice,
   onDeleteDevice,
-  onClearSandbox,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [draggingDeviceId, setDraggingDeviceId] = useState<string | null>(null);
   const [dragMoved, setDragMoved] = useState(false);
 
-  // Default cabling is Ethernet (RJ-45); Advanced Cables holds Trunk/Fiber/Console/WAN
   const [toolMode, setToolMode] = useState<'select' | 'cable' | 'unplug'>('select');
   const [cableChoice, setCableChoice] = useState<CableType>('ethernet');
-  const [showAdvancedCables, setShowAdvancedCables] = useState<boolean>(false);
+  const [showAdvancedCables, setShowAdvancedCables] = useState(false);
   const [cableStart, setCableStart] = useState<{ deviceId: string; port: string } | null>(null);
   const [dragCable, setDragCable] = useState<{
     fromDevice: string;
@@ -157,13 +165,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
   const [hoveredPort, setHoveredPort] = useState<{ deviceId: string; port: string } | null>(null);
   const [showCableLabels, setShowCableLabels] = useState(true);
-  const [showPickerTray, setShowPickerTray] = useState(false);
+  const [railExpanded, setRailExpanded] = useState<boolean>(sandboxMode);
   const [paletteCategory, setPaletteCategory] = useState<'All' | DeviceCategory>('All');
   const [paletteSearch, setPaletteSearch] = useState('');
-  const [showLegacyHub, setShowLegacyHub] = useState(false);
-  const [nextHostnameInput, setNextHostnameInput] = useState('');
-  const [editingHostname, setEditingHostname] = useState('');
-  const [compareExpected, setCompareExpected] = useState(false);
   const [pduProgress, setPduProgress] = useState<number>(0);
 
   const stp = useMemo(() => computeStpSummary(state), [state]);
@@ -171,8 +175,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const selectedDevice = selectedDeviceId ? state.devices[selectedDeviceId] : undefined;
 
   useEffect(() => {
-    setEditingHostname(selectedDevice?.name ?? '');
-  }, [selectedDevice?.id, selectedDevice?.name]);
+    setRailExpanded(sandboxMode || devices.length === 0);
+  }, [sandboxMode]);
 
   useEffect(() => {
     if (cableStart && !state.devices[cableStart.deviceId]) setCableStart(null);
@@ -209,12 +213,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setCompareExpected(false);
     setCableChoice('ethernet');
     setShowAdvancedCables(labNeedsConsoleOrAdvanced);
-    if (devices.length === 0) {
-      setShowPickerTray(true);
-    }
   }, [lab?.id, labNeedsConsoleOrAdvanced]);
 
   useEffect(() => {
@@ -235,64 +235,17 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const filteredCatalog = useMemo(
     () =>
       listCatalogDevices({
-        includeLegacy: showLegacyHub || labUsesHub,
+        includeLegacy: labUsesHub || paletteSearch.toLowerCase().includes('hub'),
         category: paletteCategory === 'All' ? 'all' : paletteCategory,
         query: paletteSearch,
       }),
-    [showLegacyHub, labUsesHub, paletteCategory, paletteSearch]
+    [labUsesHub, paletteCategory, paletteSearch]
   );
 
-  // Guided placeholder slots for missing expected lab devices (no auto-complete shortcuts)
   const missingExpectedDevices = useMemo(() => {
     if (!lab || sandboxMode) return [];
     return lab.topology.devices.filter((tpl) => !state.devices[tpl.id]);
   }, [lab, sandboxMode, state.devices]);
-
-  const missingExpectedLinks = useMemo(() => {
-    if (!compareExpected || !lab || sandboxMode) return [];
-    const expected: Array<{
-      fromDevice: string;
-      fromInterface?: string;
-      toDevice: string;
-      toInterface?: string;
-    }> = [];
-    for (const l of lab.topology.links) {
-      expected.push({
-        fromDevice: l.from[0],
-        fromInterface: l.from[1],
-        toDevice: l.to[0],
-        toInterface: l.to[1],
-      });
-    }
-    for (const chk of lab.checks) {
-      if (chk.type === 'link_exists') {
-        expected.push({
-          fromDevice: chk.fromDevice,
-          fromInterface: chk.fromInterface,
-          toDevice: chk.toDevice,
-          toInterface: chk.toInterface,
-        });
-      }
-    }
-    return expected.filter(
-      (exp) =>
-        !state.links.some(
-          (l) =>
-            (l.fromDevice === exp.fromDevice && l.toDevice === exp.toDevice) ||
-            (l.fromDevice === exp.toDevice && l.toDevice === exp.fromDevice)
-        )
-    );
-  }, [compareExpected, lab, sandboxMode, state.links]);
-
-  const compareMismatchDevices = useMemo(() => {
-    const set = new Set<string>();
-    if (!compareExpected) return set;
-    for (const m of missingExpectedLinks) {
-      set.add(m.fromDevice);
-      set.add(m.toDevice);
-    }
-    return set;
-  }, [compareExpected, missingExpectedLinks]);
 
   const showConsoleSockets =
     cableChoice === 'console' || showAdvancedCables || labNeedsConsoleOrAdvanced;
@@ -514,432 +467,266 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       })()
     : null;
 
-  const trayOpen = sandboxMode || showPickerTray || devices.length === 0;
   const activeCableLabel =
-    cableChoice === 'ethernet'
-      ? 'Ethernet (RJ-45)'
-      : ADVANCED_CABLE_ITEMS.find((c) => c.id === cableChoice)?.label ?? cableChoice;
-
-  const applyCustomHostnameEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedDevice || !editingHostname.trim()) return;
-    onSetHostname(selectedDevice.id, editingHostname.trim());
-  };
+    ADVANCED_CABLE_ITEMS.find((c) => c.id === cableChoice)?.label ?? 'Ethernet (RJ-45)';
 
   return (
-    <section className="flex-1 min-h-0 glass-surface rounded-xl overflow-hidden flex flex-col">
-      {/* Slim Builder Toolbar: Device Palette, Ethernet (RJ-45) Default, Advanced Cables, Option Chips */}
-      <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowPickerTray((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
-              trayOpen
-                ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
-                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-            }`}
-            title="Toggle Hardware Device Palette"
-          >
-            <Plus className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-            <span>Device Palette</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setToolMode((m) => (m === 'cable' ? 'select' : 'cable'));
-              setCableStart(null);
-            }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
-              toolMode === 'cable'
-                ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
-                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
-            }`}
-            title="Click two device ports to wire them"
-          >
-            <Cable className="w-3.5 h-3.5" />
-            <span>
-              {toolMode === 'cable'
-                ? cableStart
-                  ? `${cableStart.deviceId}:${cableStart.port} -> Target`
-                  : activeCableLabel
-                : 'Ethernet (RJ-45)'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowAdvancedCables((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
-              showAdvancedCables || cableChoice !== 'ethernet'
-                ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-accent)]'
-                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-            }`}
-            title="Expose Trunk/Fiber, Console (RS-232), WAN/Serial, and Wireless cables"
-          >
-            <SlidersHorizontal className="w-3 h-3" />
-            <span className="hidden sm:inline">Advanced Cables</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setToolMode((m) => (m === 'unplug' ? 'select' : 'unplug'));
-              setCableStart(null);
-            }}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
-              toolMode === 'unplug'
-                ? 'bg-[#EF4444]/15 border-[#EF4444] text-[#EF4444]'
-                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-            }`}
-            title="Click any cable or socket to unplug"
-          >
-            <Scissors className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Unplug</span>
-          </button>
-
-          {progress && !sandboxMode && (
-            <span
-              className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-mono border ${
-                progress.connectedCables >= progress.expectedCables &&
-                progress.placedDevices >= progress.expectedDevices
-                  ? 'bg-[#10B981]/10 border-[#10B981]/35 text-[#10B981]'
-                  : 'bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B]'
-              }`}
-              title="Placed devices & connected cables compared against expected lab topology"
-            >
-              <span>
-                Dev {progress.placedDevices}/{progress.expectedDevices} · Links{' '}
-                {progress.connectedCables}/{progress.expectedCables}
-              </span>
-            </span>
-          )}
-
-          {selectedDevice && (sandboxMode || trayOpen || !lab?.faults?.length) && (
-            <button
-              type="button"
-              onClick={() => onDeleteDevice(selectedDevice.id)}
-              className="p-1 rounded-md border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] text-[#EF4444] hover:bg-[#EF4444]/15"
-              title={`Remove ${selectedDevice.name}`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
-          {sandboxMode && (
-            <button
-              type="button"
-              onClick={onClearSandbox}
-              className="px-2 py-1 rounded-md text-[11px] text-[var(--ng-muted)] hover:text-[var(--ng-text)] border border-[var(--ng-border)]"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        {/* Option Chips + Zoom Controls */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {!sandboxMode && (
-            <div className="hidden sm:flex items-center gap-1 flex-wrap">
+    <section className="flex-1 min-h-0 flex bg-[var(--ng-bg)] overflow-hidden">
+      {/* Slim Collapsible Left Device Rail (56px collapsed -> 180px expanded) */}
+      <aside
+        aria-label="Device Palette Rail"
+        className={`shrink-0 border-r border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-col min-h-0 transition-[width] duration-150 ${
+          railExpanded ? 'w-[180px]' : 'w-14'
+        }`}
+      >
+        {!railExpanded ? (
+          <div className="flex-1 flex flex-col items-center justify-between py-2.5 gap-2">
+            <div className="flex flex-col items-center gap-1.5 w-full px-1.5">
               <button
                 type="button"
-                onClick={onInspectPath}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
-                title="Highlight active packet path & trace headers"
+                onClick={() => setRailExpanded(true)}
+                title="Expand Device Palette"
+                aria-label="Expand Device Palette"
+                className="w-9 h-8 rounded-md flex items-center justify-center text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] transition-colors"
               >
-                <Activity className="w-3 h-3 text-[#10B981]" />
-                <span>Inspect Path</span>
+                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
               </button>
 
-              <button
-                type="button"
-                onClick={onSimulateLinkFlap}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[#F59E0B] transition-colors"
-                title="Flap an active port to test failover & link LED alerts"
-              >
-                <Zap className="w-3 h-3 text-[#F59E0B]" />
-                <span>Simulate Link Flap</span>
-              </button>
+              <div className="w-6 h-px bg-[var(--ng-border)] my-0.5" />
+
+              {CATEGORY_META.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setPaletteCategory(cat.id);
+                      setRailExpanded(true);
+                    }}
+                    title={`${cat.shortLabel} (${cat.id})`}
+                    aria-label={cat.id}
+                    className="w-9 h-8 rounded-md flex items-center justify-center text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] transition-colors"
+                  >
+                    <Icon className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
+                );
+              })}
+
+              <div className="w-6 h-px bg-[var(--ng-border)] my-0.5" />
 
               <button
                 type="button"
-                onClick={() => setCompareExpected((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border transition-colors ${
-                  compareExpected
-                    ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-[#F59E0B]'
-                    : 'border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
+                onClick={() => {
+                  setToolMode((m) => (m === 'cable' ? 'select' : 'cable'));
+                  setCableStart(null);
+                }}
+                title={`${activeCableLabel} (Click two ports to wire)`}
+                aria-label="Toggle Ethernet Cabling Tool"
+                className={`w-9 h-8 rounded-md flex items-center justify-center border transition-colors ${
+                  toolMode === 'cable'
+                    ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                    : 'border-transparent text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
                 }`}
-                title="Overlay missing expected links gently without giving away CLI commands"
               >
-                <GitCompare className="w-3 h-3" />
-                <span>Compare Expected</span>
+                <Cable className="w-4 h-4" strokeWidth={1.75} />
               </button>
 
-              {onBlankCanvas && (
+              <button
+                type="button"
+                onClick={() => {
+                  setToolMode((m) => (m === 'unplug' ? 'select' : 'unplug'));
+                  setCableStart(null);
+                }}
+                title="Disconnect Link (Click cable or port)"
+                aria-label="Unplug Tool"
+                className={`w-9 h-8 rounded-md flex items-center justify-center border transition-colors ${
+                  toolMode === 'unplug'
+                    ? 'bg-[#EF4444]/10 border-[#EF4444]/50 text-[#EF4444]'
+                    : 'border-transparent text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
+                }`}
+              >
+                <Scissors className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {selectedDevice && (sandboxMode || !lab?.faults?.length) && (
+              <button
+                type="button"
+                onClick={() => onDeleteDevice(selectedDevice.id)}
+                title={`Remove ${selectedDevice.name}`}
+                aria-label={`Remove ${selectedDevice.name}`}
+                className="w-9 h-8 rounded-md flex items-center justify-center text-[var(--ng-muted)] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Rail Header */}
+            <div className="px-3 py-2 border-b border-[var(--ng-border)] flex items-center justify-between shrink-0">
+              <span className="text-xs font-semibold text-[var(--ng-text)]">Devices</span>
+              <button
+                type="button"
+                onClick={() => setRailExpanded(false)}
+                title="Collapse Rail"
+                aria-label="Collapse Device Palette"
+                className="p-1 rounded text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
+              >
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {/* Cabling Controls (Ethernet RJ-45 Default) */}
+            <div className="p-2.5 border-b border-[var(--ng-border)] space-y-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setToolMode((m) => (m === 'cable' ? 'select' : 'cable'));
+                  setCableStart(null);
+                }}
+                className={`w-full inline-flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-medium border transition-colors ${
+                  toolMode === 'cable'
+                    ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                    : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Cable className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{activeCableLabel}</span>
+                </span>
+              </button>
+
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => {
-                    setShowPickerTray(true);
-                    onBlankCanvas();
+                    setToolMode((m) => (m === 'unplug' ? 'select' : 'unplug'));
+                    setCableStart(null);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
-                  title="Clear canvas to guided 0% builder mode (place nodes, rename, and wire from scratch)"
-                >
-                  <Eraser className="w-3 h-3" />
-                  <span>Blank Canvas</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onResetFault}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
-                title="Reset lab or re-roll fault scenario"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset Fault</span>
-              </button>
-            </div>
-          )}
-
-          <div className="inline-flex items-center rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] overflow-hidden">
-            <button
-              type="button"
-              onClick={() => {
-                const next = Math.max(0.75, Number((zoom - 0.15).toFixed(2)));
-                setZoom(next);
-                setPan((p) => clampPan(p.x, p.y, next));
-              }}
-              title="Zoom Out"
-              className="px-1.5 py-1 text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
-              aria-label="Zoom out"
-            >
-              <ZoomOut className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
-              }}
-              title="Reset zoom & pan (100%)"
-              className="px-1.5 py-1 text-[10px] font-mono text-[var(--ng-muted)] hover:text-[var(--ng-text)] border-x border-[var(--ng-border)]"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = Math.min(2.0, Number((zoom + 0.15).toFixed(2)));
-                setZoom(next);
-                setPan((p) => clampPan(p.x, p.y, next));
-              }}
-              title="Zoom In"
-              className="px-1.5 py-1 text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
-              aria-label="Zoom in"
-            >
-              <ZoomIn className="w-3 h-3" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowCableLabels((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)]"
-            title={showCableLabels ? 'Hide cable badges' : 'Show cable badges'}
-          >
-            {showCableLabels ? (
-              <Eye className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-            ) : (
-              <EyeOff className="w-3.5 h-3.5" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Expandable Advanced Cables Bar (Trunk/Fiber/Crossover/Console RS-232/WAN Serial/Wireless) */}
-      {(showAdvancedCables || cableChoice !== 'ethernet') && (
-        <div className="px-3 py-1.5 border-b border-[var(--ng-border)] bg-[var(--ng-elevated)] flex flex-wrap items-center gap-1.5 text-[10px] shrink-0">
-          <span className="font-mono uppercase tracking-wider text-[var(--ng-muted)] mr-1">
-            Media:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setCableChoice('ethernet');
-              setToolMode('cable');
-            }}
-            className={`px-2 py-0.5 rounded font-mono border transition-colors ${
-              cableChoice === 'ethernet'
-                ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
-                : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-            }`}
-          >
-            Ethernet (RJ-45)
-          </button>
-          {ADVANCED_CABLE_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              title={item.hint}
-              onClick={() => {
-                setCableChoice(item.id);
-                setToolMode('cable');
-              }}
-              className={`px-2 py-0.5 rounded font-mono border transition-colors ${
-                cableChoice === item.id
-                  ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
-                  : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Categorized & Searchable Packet Tracer / EVE-NG Hardware Palette */}
-      {trayOpen && (
-        <div className="px-3 py-2.5 border-b border-[var(--ng-border)] bg-[var(--ng-elevated)] space-y-2 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Category Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setPaletteCategory('All')}
-                className={`px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
-                  paletteCategory === 'All'
-                    ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
-                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-                }`}
-              >
-                All
-              </button>
-              {DEVICE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setPaletteCategory(cat)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
-                    paletteCategory === cat
-                      ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                  className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[11px] border transition-colors ${
+                    toolMode === 'unplug'
+                      ? 'bg-[#EF4444]/10 border-[#EF4444]/50 text-[#EF4444]'
                       : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
                   }`}
                 >
-                  {cat}
+                  <Scissors className="w-3 h-3" />
+                  <span>Unplug</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedCables((v) => !v)}
+                  title="Select Trunk, Console, Fiber, or Serial cables"
+                  className={`px-2 py-1 rounded text-[11px] border transition-colors ${
+                    showAdvancedCables || cableChoice !== 'ethernet'
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-accent)]'
+                      : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                </button>
+              </div>
+
+              {(showAdvancedCables || cableChoice !== 'ethernet') && (
+                <select
+                  value={cableChoice}
+                  onChange={(e) => {
+                    setCableChoice(e.target.value as CableType);
+                    setToolMode('cable');
+                  }}
+                  aria-label="Cable Media Type"
+                  className="w-full px-2 py-1 rounded text-[11px] bg-[var(--ng-input-bg)] border border-[var(--ng-border)] text-[var(--ng-text)]"
+                >
+                  {ADVANCED_CABLE_ITEMS.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
-            {/* Search, Next Custom Hostname & Legacy Hub Toggle */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Category Filter & Search */}
+            <div className="p-2.5 border-b border-[var(--ng-border)] space-y-2 shrink-0">
               <div className="relative">
                 <Search className="w-3 h-3 text-[var(--ng-muted)] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={paletteSearch}
                   onChange={(e) => setPaletteSearch(e.target.value)}
-                  placeholder="Filter vendor / role..."
-                  className="pl-6 pr-2 py-1 w-40 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-[11px] text-[var(--ng-text)]"
+                  placeholder="Filter hardware..."
+                  className="w-full pl-6 pr-2 py-1 rounded bg-[var(--ng-input-bg)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-[11px] text-[var(--ng-text)]"
                 />
               </div>
-              <input
-                type="text"
-                value={nextHostnameInput}
-                onChange={(e) => setNextHostnameInput(e.target.value)}
-                placeholder="Hostname (e.g. FW-EDGE)"
-                className="px-2 py-1 w-36 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-[11px] font-mono text-[var(--ng-text)]"
-                title="Custom hostname for the next device added to canvas"
-              />
-              <label className="inline-flex items-center gap-1 text-[10px] text-[var(--ng-muted)] cursor-pointer select-none px-1">
-                <input
-                  type="checkbox"
-                  checked={showLegacyHub}
-                  onChange={(e) => setShowLegacyHub(e.target.checked)}
-                  className="accent-[var(--ng-accent)]"
-                />
-                <span>Legacy Hub</span>
-              </label>
+
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPaletteCategory('All')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                    paletteCategory === 'All'
+                      ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                      : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+                  }`}
+                >
+                  All
+                </button>
+                {DEVICE_CATEGORIES.map((cat) => {
+                  const short = CATEGORY_META.find((m) => m.id === cat)?.shortLabel ?? cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setPaletteCategory(cat)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                        paletteCategory === cat
+                          ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                          : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+                      }`}
+                    >
+                      {short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Hardware List */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1">
+              {filteredCatalog.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('application/netgit-catalog-device', item.id);
+                  }}
+                  onClick={() => onAddDevice(item.id)}
+                  title={`${item.name} (${item.vendorVariant})`}
+                  className="w-full px-2 py-1.5 rounded-md border border-transparent hover:border-[var(--ng-border)] hover:bg-[var(--ng-soft-hover)] flex items-center gap-2 text-left cursor-grab active:cursor-grabbing transition-colors"
+                >
+                  <DeviceArtwork catalogId={item.id} alt={item.name} className="w-7 h-5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-medium text-[var(--ng-text)] truncate">
+                      {item.name}
+                    </div>
+                  </div>
+                </button>
+              ))}
+              {filteredCatalog.length === 0 && (
+                <p className="text-[11px] text-[var(--ng-muted)] px-1 py-2">
+                  No matching devices.
+                </p>
+              )}
             </div>
           </div>
+        )}
+      </aside>
 
-          {/* Horizontal Scrollable Hardware Cards */}
-          <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
-            {filteredCatalog.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('application/netgit-catalog-device', item.id);
-                }}
-                onClick={() => {
-                  onAddDevice(item.id, nextHostnameInput.trim() || undefined);
-                  if (nextHostnameInput.trim()) setNextHostnameInput('');
-                }}
-                title={`${item.name} (${item.vendorVariant}) — ${item.roleSummary}`}
-                className="w-[116px] shrink-0 rounded-lg p-2 bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] flex flex-col items-center gap-1 text-center cursor-grab active:cursor-grabbing transition-colors group"
-              >
-                <DeviceArtwork catalogId={item.id} alt={item.name} className="w-11 h-8" />
-                <div className="text-[10px] font-semibold text-[var(--ng-text)] truncate w-full group-hover:text-[var(--ng-accent)]">
-                  {item.name}
-                </div>
-                <div className="text-[9px] font-mono text-[var(--ng-muted)] truncate w-full">
-                  {item.vendorVariant}
-                </div>
-              </button>
-            ))}
-            {filteredCatalog.length === 0 && (
-              <div className="text-[11px] text-[var(--ng-muted)] py-2 px-1">
-                No catalog hardware matches "{paletteSearch}".
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Quick Inline Selected Node Hostname & Role Bar */}
-      {selectedDevice && (
-        <form
-          onSubmit={applyCustomHostnameEdit}
-          className="px-3 py-1.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Edit3 className="w-3.5 h-3.5 text-[var(--ng-accent)] shrink-0" />
-            <span className="font-mono text-[var(--ng-muted)] shrink-0">Selected Node:</span>
-            <span className="font-semibold text-[var(--ng-text)] truncate">
-              {selectedDevice.name}
-            </span>
-            {selectedDevice.vendorVariant && (
-              <span className="hidden sm:inline px-1.5 py-0.5 rounded text-[9px] font-mono bg-[var(--ng-accent-soft)] text-[var(--ng-accent)]">
-                {selectedDevice.vendorVariant}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[var(--ng-muted)]">
-              <span>Hostname</span>
-              <input
-                type="text"
-                value={editingHostname}
-                onChange={(e) => setEditingHostname(e.target.value)}
-                placeholder="FW-EDGE"
-                className="w-28 sm:w-32 px-2 py-0.5 rounded bg-[var(--ng-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-[11px] font-mono text-[var(--ng-text)]"
-              />
-            </label>
-            <button
-              type="submit"
-              className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--ng-accent-soft)] hover:bg-[var(--ng-accent)] hover:text-white border border-[var(--ng-accent)] text-[var(--ng-accent)] transition-colors"
-            >
-              Rename
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Unobstructed Airy Hardware SVG Stage (scales cleanly alongside split/max CLI sheet) */}
+      {/* Spacious Hardware SVG Stage (~80% Viewport Width) */}
       <div
-        className="relative flex-1 min-h-[88px] w-full bg-[var(--ng-bg)] select-none overflow-hidden"
+        className="relative flex-1 min-w-0 min-h-[120px] bg-[var(--ng-bg)] select-none overflow-hidden"
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) {
             e.preventDefault();
@@ -955,8 +742,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           const cid = e.dataTransfer.getData('application/netgit-catalog-device') as CatalogDeviceId;
           if (cid) {
             const pt = toSvgCoords(e.clientX, e.clientY, true);
-            onAddDevice(cid, nextHostnameInput.trim() || undefined, pt.x, pt.y);
-            if (nextHostnameInput.trim()) setNextHostnameInput('');
+            onAddDevice(cid, undefined, pt.x, pt.y);
           }
         }}
       >
@@ -981,7 +767,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         >
           <defs>
             <pattern id="ng-rack-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="0.95" fill="var(--ng-grid-dot)" />
+              <circle cx="1.5" cy="1.5" r="0.9" fill="var(--ng-grid-dot)" />
             </pattern>
           </defs>
 
@@ -994,7 +780,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             fill="url(#ng-rack-grid)"
           />
 
-          {/* Guided Drop Silhouettes for missing expected devices in Blank / Builder Canvas */}
+          {/* Missing Expected Drop Slots */}
           {missingExpectedDevices.map((tpl) => {
             const cid = inferCatalogIdFromDevice({
               id: tpl.id,
@@ -1008,7 +794,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 transform={`translate(${tpl.x}, ${tpl.y})`}
                 className="cursor-pointer"
                 onClick={() => {
-                  setShowPickerTray(true);
+                  setRailExpanded(true);
                   setPaletteSearch(cid);
                 }}
               >
@@ -1019,81 +805,33 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   height="64"
                   rx="7"
                   fill="var(--ng-soft-bg)"
-                  stroke="#F59E0B"
+                  stroke="#D97706"
                   strokeWidth="1.2"
                   strokeDasharray="4 3"
-                  strokeOpacity="0.65"
+                  strokeOpacity="0.6"
                 />
                 <text
-                  y="-6"
+                  y="-4"
                   textAnchor="middle"
-                  fill="#F59E0B"
+                  fill="#D97706"
                   fontSize="8.5"
                   fontWeight="600"
                   fontFamily="JetBrains Mono, monospace"
                 >
-                  + Place {tpl.name}
+                  + {tpl.name}
                 </text>
                 <text
-                  y="9"
+                  y="10"
                   textAnchor="middle"
                   fill="var(--ng-muted)"
                   fontSize="7"
                   fontFamily="Inter, sans-serif"
                 >
-                  Role: {cid}
+                  {cid}
                 </text>
               </g>
             );
           })}
-
-          {/* Compare Expected Ghost Dashed Links */}
-          {compareExpected &&
-            missingExpectedLinks.map((exp, idx) => {
-              const d1 = state.devices[exp.fromDevice];
-              const d2 = state.devices[exp.toDevice];
-              if (!d1 || !d2) return null;
-              const p1 = exp.fromInterface
-                ? getPortAbsolutePos(d1, exp.fromInterface, showConsoleSockets)
-                : { x: d1.x, y: d1.y };
-              const p2 = exp.toInterface
-                ? getPortAbsolutePos(d2, exp.toInterface, showConsoleSockets)
-                : { x: d2.x, y: d2.y };
-              return (
-                <g key={`ghost-${idx}`} className="pointer-events-none">
-                  <line
-                    x1={p1.x}
-                    y1={p1.y}
-                    x2={p2.x}
-                    y2={p2.y}
-                    stroke="#F59E0B"
-                    strokeWidth="2"
-                    strokeDasharray="5 4"
-                    strokeOpacity="0.65"
-                  />
-                  <rect
-                    x={(p1.x + p2.x) / 2 - 42}
-                    y={(p1.y + p2.y) / 2 - 9}
-                    width="84"
-                    height="15"
-                    rx="4"
-                    fill="var(--ng-surface)"
-                    stroke="#F59E0B"
-                    strokeWidth="0.8"
-                  />
-                  <text
-                    x={(p1.x + p2.x) / 2}
-                    y={(p1.y + p2.y) / 2 + 1.5}
-                    textAnchor="middle"
-                    fill="#F59E0B"
-                    fontSize="7"
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    Missing Link
-                  </text>
-                </g>
-              );
-            })}
 
           {/* Physical Cables */}
           {state.links.map((link) => {
@@ -1121,16 +859,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             const isActivePduLink = activeHop?.linkId === link.id;
 
             const strokeColor = isConsole
-              ? '#38BDF8'
+              ? '#0284C7'
               : !up
-                ? '#EF4444'
+                ? '#DC2626'
                 : stpBlocked
-                  ? '#F59E0B'
+                  ? '#D97706'
                   : isWireless || ctype === 'trunk'
                     ? 'var(--ng-accent)'
                     : ctype === 'fiber' || ctype === 'serial'
-                      ? '#38BDF8'
-                      : '#10B981';
+                      ? '#0284C7'
+                      : '#059669';
 
             const dash = isConsole
               ? '4 3'
@@ -1186,7 +924,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   <path
                     d={pathD}
                     stroke="var(--ng-cable-halo)"
-                    strokeWidth="7.5"
+                    strokeWidth="6.5"
                     fill="none"
                     strokeLinecap="round"
                   />
@@ -1194,7 +932,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 <path
                   d={pathD}
                   stroke={isActivePduLink ? 'var(--ng-accent)' : strokeColor}
-                  strokeWidth={isActivePduLink ? 3.2 : hovered ? 3 : 2.1}
+                  strokeWidth={isActivePduLink ? 3 : hovered ? 2.8 : 2}
                   strokeOpacity={up || isConsole ? 0.92 : 0.78}
                   strokeDasharray={dash}
                   fill="none"
@@ -1210,7 +948,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       height="14"
                       rx="3"
                       fill="var(--ng-surface)"
-                      fillOpacity="0.95"
                       stroke={hovered ? strokeColor : 'var(--ng-border)'}
                       strokeWidth="0.8"
                     />
@@ -1229,7 +966,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             );
           })}
 
-          {/* Drag-to-Plug Preview Cable */}
+          {/* Drag-to-Plug Preview */}
           {dragCable &&
             state.devices[dragCable.fromDevice] &&
             (() => {
@@ -1244,7 +981,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   d={`M ${startPos.x} ${startPos.y} Q ${(startPos.x + dragCable.x) / 2} ${
                     Math.min(startPos.y, dragCable.y) - 45
                   } ${dragCable.x} ${dragCable.y}`}
-                  stroke={isCon ? '#38BDF8' : 'var(--ng-accent)'}
+                  stroke={isCon ? '#0284C7' : 'var(--ng-accent)'}
                   strokeWidth="2.2"
                   strokeDasharray="4 3"
                   fill="none"
@@ -1253,7 +990,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               );
             })()}
 
-          {/* Bundled/GitHub-Hosted Hardware Artwork Nodes */}
+          {/* Hardware Nodes */}
           {devices.map((dev: DeviceState) => (
             <HardwareChassis
               key={dev.id}
@@ -1266,7 +1003,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               cableSource={cableStart}
               cableMode={toolMode === 'cable'}
               showConsolePorts={showConsoleSockets}
-              compareMismatch={compareMismatchDevices.has(dev.id)}
               onDevicePointerDown={(e) => {
                 e.stopPropagation();
                 setDragMoved(false);
@@ -1291,7 +1027,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             />
           ))}
 
-          {/* Animated Simulation PDU Envelope */}
+          {/* Simulation PDU Packet */}
           {simMode === 'simulation' && activeHop && pduDotPos && (
             <g transform={`translate(${pduDotPos.x}, ${pduDotPos.y})`} className="pointer-events-none">
               <rect
@@ -1302,10 +1038,10 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 rx="3"
                 fill={
                   activeHop.status === 'drop'
-                    ? '#EF4444'
+                    ? '#DC2626'
                     : activeHop.direction === 'forward'
-                      ? '#7C3AED'
-                      : '#10B981'
+                      ? '#6D28D9'
+                      : '#059669'
                 }
                 stroke="#FFFFFF"
                 strokeWidth="1.2"
@@ -1323,47 +1059,79 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               fontSize="12"
               fontFamily="Inter, sans-serif"
             >
-              Pick or drag hardware nodes from the Device Palette above to start building.
+              Select devices from the left panel to place on canvas.
             </text>
           )}
         </svg>
 
-        {/* Port Hover Inspector */}
+        {/* Active Tool Prompt (only when wiring or unplugging) */}
+        {toolMode !== 'select' && (
+          <div className="absolute top-3 left-3 px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-sm flex items-center gap-2 text-xs">
+            <span className="font-medium text-[var(--ng-text)]">
+              {toolMode === 'cable'
+                ? cableStart
+                  ? `Connect ${cableStart.deviceId}:${cableStart.port} to target port`
+                  : `Wiring ${activeCableLabel}: click two ports`
+                : 'Unplug mode: click any link or port'}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setToolMode('select');
+                setCableStart(null);
+              }}
+              className="text-[var(--ng-muted)] hover:text-[var(--ng-text)]"
+              aria-label="Exit tool mode"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Simulation Quick Pill (only when Simulation active) */}
+        {simMode === 'simulation' && (
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-sm text-xs">
+            <Activity className="w-3.5 h-3.5 text-[#059669]" />
+            <span className="font-mono text-[11px] text-[var(--ng-text)]">
+              {state.devices[pduFrom]?.name ?? pduFrom} &rarr; {state.devices[pduTo]?.name ?? pduTo} ({pduProto.toUpperCase()})
+            </span>
+            <button
+              type="button"
+              onClick={onStartTrace}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-[11px] font-medium"
+            >
+              <Send className="w-3 h-3" />
+              <span>Send</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenPacketsTab}
+              className="px-2 py-0.5 rounded border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] text-[11px] text-[var(--ng-muted)] hover:text-[var(--ng-text)]"
+            >
+              {activeHop
+                ? activeHop.status === 'ok'
+                  ? `Hop ${pduStepIdx + 1}/${pduTrace?.hops.length}`
+                  : activeHop.dropCategory ?? 'Drop'
+                : 'Inspect'}
+            </button>
+          </div>
+        )}
+
+        {/* Port / Link Hover Inspector */}
         {inspectedPortData && (
-          <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-2 rounded-lg bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono space-y-0.5 shadow-lg max-w-sm">
+          <div className="pointer-events-none absolute bottom-3 left-3 px-3 py-2 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono space-y-0.5 shadow-sm max-w-sm">
             <div className="flex items-center gap-2">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: inspectedPortData.led.led }}
               />
               <span className="text-[var(--ng-text)] font-semibold">
-                {inspectedPortData.d.name} · {inspectedPortData.iface.name}
-              </span>
-              <span className="text-[var(--ng-muted)]">
-                ({inspectedPortData.iface.speed ?? '1000Mbps'})
+                {inspectedPortData.d.name} &middot; {inspectedPortData.iface.name}
               </span>
             </div>
             <div className="text-[var(--ng-muted)]">
-              State:{' '}
-              <span className="text-[var(--ng-text)]">
-                {inspectedPortData.st.statusText}/{inspectedPortData.st.protocolText}
-              </span>
-              {inspectedPortData.stpPort
-                ? ` · STP ${inspectedPortData.stpPort.role}/${inspectedPortData.stpPort.state}`
-                : ''}
-            </div>
-            {inspectedPortData.iface.ipAddress && (
-              <div className="text-[#10B981]">
-                IP: {inspectedPortData.iface.ipAddress} ({inspectedPortData.iface.subnetMask})
-              </div>
-            )}
-            <div className="text-[var(--ng-muted)]">
-              Peer:{' '}
-              <span className="text-[var(--ng-text)]">
-                {inspectedPortData.peer
-                  ? `${state.devices[inspectedPortData.peer.deviceId]?.name}:${inspectedPortData.peer.interfaceName}`
-                  : 'Unplugged'}
-              </span>
+              {inspectedPortData.st.statusText}/{inspectedPortData.st.protocolText}
+              {inspectedPortData.iface.ipAddress ? ` · ${inspectedPortData.iface.ipAddress}` : ''}
             </div>
           </div>
         )}
@@ -1372,55 +1140,72 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           hoveredLink &&
           state.devices[hoveredLink.fromDevice] &&
           state.devices[hoveredLink.toDevice] && (
-            <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-1.5 rounded-lg bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono flex items-center gap-2 shadow-lg">
+            <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono flex items-center gap-2 shadow-sm">
               <span
                 className={`w-2 h-2 rounded-full ${
                   hoveredLink.cableType === 'console'
-                    ? 'bg-[#38BDF8]'
+                    ? 'bg-[#0284C7]'
                     : isLinkUp(state, hoveredLink)
-                      ? 'bg-[#10B981]'
-                      : 'bg-[#EF4444]'
+                      ? 'bg-[#059669]'
+                      : 'bg-[#DC2626]'
                 }`}
               />
               <span className="text-[var(--ng-text)]">
-                {state.devices[hoveredLink.fromDevice].name}:{hoveredLink.fromInterface} ↔{' '}
+                {state.devices[hoveredLink.fromDevice].name}:{hoveredLink.fromInterface} &harr;{' '}
                 {state.devices[hoveredLink.toDevice].name}:{hoveredLink.toInterface}
-              </span>
-              <span className="text-[var(--ng-muted)]">
-                [{hoveredLink.cableType ?? 'ethernet'}]
               </span>
             </div>
           )}
 
-        {/* Top-Right Live Sim Quick Capsule (non-clipping on compact viewports) */}
-        {simMode === 'simulation' && (
-          <div className="absolute top-2.5 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--ng-surface)] border border-[#10B981]/45 text-[11px] shadow-lg">
-            <Activity className="w-3.5 h-3.5 text-[#10B981]" />
-            <span className="font-mono text-[var(--ng-text)]">
-              {state.devices[pduFrom]?.name ?? pduFrom} → {state.devices[pduTo]?.name ?? pduTo} (
-              {pduProto.toUpperCase()})
-            </span>
+        {/* Quiet Bottom-Right Zoom & Labels Control */}
+        <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowCableLabels((v) => !v)}
+            className="h-7 w-7 rounded-md flex items-center justify-center bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] shadow-sm"
+            title={showCableLabels ? 'Hide port labels' : 'Show port labels'}
+          >
+            {showCableLabels ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          </button>
+
+          <div className="inline-flex items-center h-7 rounded-md border border-[var(--ng-border)] bg-[var(--ng-surface)] shadow-sm overflow-hidden">
             <button
               type="button"
-              onClick={onStartTrace}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
+              onClick={() => {
+                const next = Math.max(0.75, Number((zoom - 0.15).toFixed(2)));
+                setZoom(next);
+                setPan((p) => clampPan(p.x, p.y, next));
+              }}
+              aria-label="Zoom out"
+              className="px-2 h-full text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
             >
-              <Send className="w-3 h-3" />
-              <span>Send</span>
+              <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={onOpenPacketsTab}
-              className="px-2 py-0.5 rounded border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:border-[#10B981] text-[var(--ng-muted)] hover:text-[var(--ng-text)]"
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+              }}
+              className="px-2 h-full text-[11px] font-mono text-[var(--ng-muted)] hover:text-[var(--ng-text)] border-x border-[var(--ng-border)]"
+              title="Reset Zoom"
             >
-              {activeHop
-                ? activeHop.status === 'ok'
-                  ? `Hop ${pduStepIdx + 1}/${pduTrace?.hops.length}`
-                  : activeHop.dropCategory ?? 'Drop'
-                : 'Packets'}
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = Math.min(2.0, Number((zoom + 0.15).toFixed(2)));
+                setZoom(next);
+                setPan((p) => clampPan(p.x, p.y, next));
+              }}
+              aria-label="Zoom in"
+              className="px-2 h-full text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
             </button>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

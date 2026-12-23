@@ -54,12 +54,12 @@ export const SignInModal: React.FC<SignInModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md max-h-[85vh] rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-md max-h-[85vh] rounded-lg bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-lg overflow-hidden flex flex-col">
         <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <NetGitLogo className="w-6 h-6" />
