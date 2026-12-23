@@ -35,6 +35,7 @@ import { CURRICULUM_MODULES } from '../packages/labs/src/catalog';
 import { buildOfflineLabPack, parseOfflineLabPack } from '../packages/labs/src/pack';
 import {
   LOCAL_DEV_OTP_CODE,
+  RATE_LIMIT_ERROR_MESSAGE,
   canAccessCloudSync,
   canAccessFullVoiceMentor,
   canAccessGuidedLabs,
@@ -44,8 +45,10 @@ import {
   createGuestSession,
   getShortEmailPrefix,
   getTrialStatus,
+  isOtpRateLimitError,
   isValidEmail,
   isValidOtpToken,
+  mapSupabaseOtpRequestError,
   requestEmailOtp,
   signInWithEmail,
   signOutSession,
@@ -795,8 +798,46 @@ async function runAsyncEndpointTests() {
   assert.equal(canAccessGuidedLabs(goodOtp.session!), true);
   assert.equal(canAccessNinetyDayTrack(goodOtp.session!), true);
 
+  // Verify Supabase 429 / over_email_send_rate_limit graceful mapping without raw leaks
+  const rateLimitCases = [
+    { status: 429, code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' },
+    { status: 429, message: 'Too many requests' },
+    { code: 'over_email_send_rate_limit', message: 'For security purposes, you can only request this after 58 seconds.' },
+    { message: 'Email rate limit exceeded for project' },
+  ];
+  for (const rlCase of rateLimitCases) {
+    assert.equal(isOtpRateLimitError(rlCase), true);
+    const mapped = mapSupabaseOtpRequestError(rlCase);
+    assert.equal(mapped.rateLimited, true);
+    assert.equal(mapped.message, RATE_LIMIT_ERROR_MESSAGE);
+    assert.equal(mapped.message.includes('over_email_send_rate_limit'), false);
+    assert.equal(mapped.message.includes('123456'), false);
+
+    const reqRateLimited = await requestEmailOtp('student@netgit.dev', {
+      auth: { signInWithOtp: async () => ({ error: rlCase }) },
+    });
+    assert.equal(reqRateLimited.ok, false);
+    if (!reqRateLimited.ok) {
+      assert.equal(reqRateLimited.rateLimited, true);
+      assert.equal(reqRateLimited.error, RATE_LIMIT_ERROR_MESSAGE);
+    }
+  }
+
+  const reqThrown429 = await requestEmailOtp('student@netgit.dev', {
+    auth: {
+      signInWithOtp: async () => {
+        throw new Error('HTTP 429: Email rate limit exceeded');
+      },
+    },
+  });
+  assert.equal(reqThrown429.ok, false);
+  if (!reqThrown429.ok) {
+    assert.equal(reqThrown429.rateLimited, true);
+    assert.equal(reqThrown429.error, RATE_LIMIT_ERROR_MESSAGE);
+  }
+
   console.log(
-    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Open Sandbox / Email OTP Auth, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
+    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Open Sandbox / Email OTP Auth + 429 Rate-Limit Guard, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
   );
 }
 

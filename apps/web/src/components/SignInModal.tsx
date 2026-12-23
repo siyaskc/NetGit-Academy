@@ -20,6 +20,7 @@ interface SignInModalProps {
 }
 
 const RESEND_COOLDOWN_SECONDS = 45;
+const RATE_LIMIT_COOLDOWN_SECONDS = 60;
 
 export const SignInModal: React.FC<SignInModalProps> = ({
   open,
@@ -63,6 +64,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
 
   const handleRequestOtp = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (cooldown > 0) return;
     if (!isValidEmail(email)) {
       setError('Enter a valid email address.');
       return;
@@ -74,6 +76,9 @@ export const SignInModal: React.FC<SignInModalProps> = ({
 
     if (!res.ok) {
       setError(res.error);
+      if (res.rateLimited) {
+        setCooldown((prev) => Math.max(prev, RATE_LIMIT_COOLDOWN_SECONDS));
+      }
       return;
     }
 
@@ -194,14 +199,25 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                 </div>
               </label>
 
-              {error && <div className="text-xs text-[#DC2626]">{error}</div>}
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-md px-3 py-2 border border-[#EF4444]/35 bg-[#EF4444]/10 text-xs text-[#DC2626]"
+                >
+                  {error}
+                </div>
+              )}
 
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || cooldown > 0}
                 className="w-full px-4 py-2 rounded-md bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
-                {busy ? 'Sending 6-Digit Code...' : 'Send 6-Digit Code'}
+                {busy
+                  ? 'Sending 6-Digit Code...'
+                  : cooldown > 0
+                    ? `Please wait ${cooldown}s`
+                    : 'Send 6-Digit Code'}
               </button>
             </form>
           ) : (
@@ -245,7 +261,14 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                 </div>
               </label>
 
-              {error && <div className="text-xs text-[#DC2626]">{error}</div>}
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-md px-3 py-2 border border-[#EF4444]/35 bg-[#EF4444]/10 text-xs text-[#DC2626]"
+                >
+                  {error}
+                </div>
+              )}
 
               <div className="flex items-center gap-2">
                 <button
