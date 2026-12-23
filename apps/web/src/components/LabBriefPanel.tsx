@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   Circle,
   Clock,
   Cpu,
+  Crosshair,
   Lightbulb,
   Loader2,
   Network,
@@ -20,6 +22,7 @@ import {
   LabDefinition,
   LabFault,
   LabLiveProgress,
+  ProgressChecklistItem,
 } from '@netgit/engine';
 import { renderInlineCode } from '../utils/inlineCode';
 
@@ -30,6 +33,9 @@ interface LabBriefPanelProps {
   activeFault: LabFault | null;
   lastGrade: GradeReport | null;
   taskResults: Record<string, CheckResult>;
+  hasNextLab?: boolean;
+  onNextLab?: () => void;
+  onFocusChecklistItem: (item: ProgressChecklistItem) => void;
   onCheckTask: (checkId: string) => void;
   onCheckAll: () => void;
   onOpenLearn: () => void;
@@ -42,12 +48,16 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
   activeFault,
   lastGrade,
   taskResults,
+  hasNextLab,
+  onNextLab,
+  onFocusChecklistItem,
   onCheckTask,
   onCheckAll,
   onOpenLearn,
 }) => {
   const [revealRootCause, setRevealRootCause] = useState(false);
   const [mistakesExpanded, setMistakesExpanded] = useState(false);
+  const [showCompletedItems, setShowCompletedItems] = useState(false);
 
   useEffect(() => {
     setRevealRootCause(false);
@@ -97,8 +107,8 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
           {lab.title}
         </h3>
 
-        {/* Live Lab Completion Bar */}
-        <div className="rounded-xl p-3 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2">
+        {/* Live Lab Completion Bar + 3-Phase Breakdown */}
+        <div className="rounded-xl p-3.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[var(--ng-text)]">Lab Progress</span>
             <span
@@ -117,15 +127,116 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
               style={{ width: `${progress.percent}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[10px] font-mono text-[var(--ng-muted)]">
-            <span>
-              Checkpoints: {progress.verifiedTasks}/{progress.totalTasks} verified
-            </span>
-            <span>
-              Hardware: {progress.placedDevices}/{progress.expectedDevices} · Links{' '}
-              {progress.connectedCables}/{progress.expectedCables}
-            </span>
+
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+            {progress.phases.map((ph) => (
+              <div
+                key={ph.id}
+                className="rounded-lg p-2 bg-[var(--ng-elevated)] border border-[var(--ng-border)] space-y-1"
+              >
+                <div className="flex items-center justify-between text-[9px] font-mono text-[var(--ng-muted)]">
+                  <span className="truncate">{ph.label.split(' ')[0]}</span>
+                  <span className={ph.percent === 100 ? 'text-[#10B981] font-semibold' : ''}>
+                    {ph.completed}/{ph.total}
+                  </span>
+                </div>
+                <div className="h-1 rounded-full bg-[var(--ng-surface)] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      ph.percent === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
+                    }`}
+                    style={{ width: `${ph.percent}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
+
+          {progress.percent === 100 && (
+            <div className="rounded-lg p-2.5 bg-[#10B981]/15 border border-[#10B981]/40 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#10B981]">100% Complete</div>
+                <div className="text-[10px] text-[var(--ng-muted)]">
+                  All topology, cabling &amp; CLI checks passed.
+                </div>
+              </div>
+              {hasNextLab && onNextLab && (
+                <button
+                  type="button"
+                  onClick={onNextLab}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white shrink-0"
+                >
+                  <span>Next Lab</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Completed (✓) vs Remaining (○) Interactive Action Tracker */}
+        <div className="rounded-xl p-3 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="font-semibold text-[var(--ng-text)]">
+              Remaining ({progress.remainingItems.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowCompletedItems((v) => !v)}
+              className="text-[10px] font-mono text-[#10B981] hover:underline"
+            >
+              {showCompletedItems
+                ? `Hide Completed (${progress.completedItems.length})`
+                : `Completed ✓ (${progress.completedItems.length})`}
+            </button>
+          </div>
+
+          {progress.remainingItems.length === 0 ? (
+            <div className="text-[11px] text-[#10B981] flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Zero remaining actions — run Check Lab or advance!</span>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {progress.remainingItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg px-2.5 py-1.5 bg-[var(--ng-elevated)] border border-[var(--ng-border)] flex items-center justify-between gap-2 text-[11px]"
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Circle className="w-3 h-3 text-[#F59E0B] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-medium text-[var(--ng-text)] truncate">{item.label}</div>
+                      <div className="text-[10px] text-[var(--ng-muted)] truncate">{item.detail}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onFocusChecklistItem(item)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)]/45 text-[var(--ng-accent)] hover:bg-[var(--ng-accent)] hover:text-white shrink-0 transition-colors"
+                    title="Jump to this device/phase"
+                  >
+                    <Crosshair className="w-2.5 h-2.5" />
+                    <span>Focus</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showCompletedItems && progress.completedItems.length > 0 && (
+            <div className="pt-2 border-t border-[var(--ng-border)] space-y-1">
+              {progress.completedItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-1.5 text-[10px] text-[#10B981] font-mono"
+                >
+                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

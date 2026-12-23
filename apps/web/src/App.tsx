@@ -44,13 +44,17 @@ import {
   AclRule,
   CableType,
   CheckResult,
-  DeviceType,
   GradeReport,
   LabDefinition,
   LabFault,
   NetworkState,
   PduSimulationTrace,
+  ProgressChecklistItem,
 } from '@netgit/engine';
+import {
+  CatalogDeviceId,
+  getCatalogDevice,
+} from './devices/deviceCatalog';
 import { HeaderBar, ThemeMode, WorkspaceSection } from './components/HeaderBar';
 import {
   LearningPathSidebar,
@@ -172,9 +176,18 @@ const SANDBOX_SLOTS: Array<[number, number]> = [
 ];
 
 function createInitialSandboxState(): NetworkState {
-  const r1 = createDeviceState('R1', 'R1', 'router', 170, 105);
-  const sw1 = createDeviceState('SW1', 'SW1', 'l2switch', 450, 105);
-  const pc1 = createDeviceState('PC1', 'PC1', 'pc', 730, 105);
+  const r1 = createDeviceState('R1', 'R1', 'router', 170, 105, {
+    catalogId: 'router',
+    vendorVariant: 'Cisco IOS ISR',
+  });
+  const sw1 = createDeviceState('SW1', 'SW1', 'l2switch', 450, 105, {
+    catalogId: 'switch-l2',
+    vendorVariant: 'Cisco IOS L2',
+  });
+  const pc1 = createDeviceState('PC1', 'PC1', 'pc', 730, 105, {
+    catalogId: 'pc',
+    vendorVariant: 'Workstation',
+  });
   return {
     devices: { R1: r1, SW1: sw1, PC1: pc1 },
     links: [
@@ -184,7 +197,7 @@ function createInitialSandboxState(): NetworkState {
         fromInterface: 'Gi0/0',
         toDevice: 'SW1',
         toInterface: 'Fa0/24',
-        cableType: 'patch',
+        cableType: 'ethernet',
       },
       {
         id: 'sb-2',
@@ -192,7 +205,7 @@ function createInitialSandboxState(): NetworkState {
         fromInterface: 'Fa0/1',
         toDevice: 'PC1',
         toInterface: 'Eth0',
-        cableType: 'patch',
+        cableType: 'ethernet',
       },
     ],
   };
@@ -412,6 +425,9 @@ export function App() {
         verifiedTasks: 0,
         totalTasks: 0,
         taskStatus: {},
+        phases: [],
+        completedItems: [],
+        remainingItems: [],
       };
     }
     return computeLabProgress(activeLab, currentNetwork, taskResults);
@@ -911,28 +927,62 @@ export function App() {
     });
   };
 
-  const handleAddDevice = (type: DeviceType, dropX?: number, dropY?: number) => {
+  const handleBlankCanvas = () => {
+    if (sandboxMode) {
+      handleClearSandbox();
+      return;
+    }
+    setLabState({ devices: {}, links: [] });
+    setSelectedDeviceId('');
+    setSelectedPortName(undefined);
+    setTaskResults({});
+    setLastGrade(null);
+    setGradeModalReport(null);
+    setPduTrace(null);
+    setPduStepIdx(0);
+    setPduPlaying(false);
+  };
+
+  const handleFocusChecklistItem = (item: ProgressChecklistItem) => {
+    if (item.targetDeviceId && currentNetwork.devices[item.targetDeviceId]) {
+      handleSelectDeviceInDrawer(item.targetDeviceId, item.targetInterface);
+      if (item.phase === 'cabling') {
+        setVisualTab('cables');
+        setInspectorTab('cli');
+        setInspectorOpen(true);
+      } else if (item.phase === 'config') {
+        setVisualTab('ip_vlans');
+        setInspectorTab('cli');
+        setInspectorOpen(true);
+        setCliSheetOpen(true);
+      }
+      return;
+    }
+    // Missing expected topology device: ensure brief/canvas stays visible
+    setInspectorTab('brief');
+  };
+
+  const handleAddDevice = (
+    catalogId: CatalogDeviceId,
+    customHostname?: string,
+    dropX?: number,
+    dropY?: number
+  ) => {
+    const spec = getCatalogDevice(catalogId);
+    if (!spec) return;
     updateCurrentNetwork((prev) => {
-      const prefixMap: Record<DeviceType, string> = {
-        router: 'R',
-        l2switch: 'SW',
-        l3switch: 'L3SW',
-        firewall: 'FW',
-        pc: 'PC',
-        laptop: 'LAP',
-        server: 'SRV',
-        ap: 'AP',
-        hub: 'HUB',
-      };
       const expectedMissing =
         !sandboxMode && activeLab
-          ? activeLab.topology.devices.find((d) => d.type === type && !prev.devices[d.id])
+          ? activeLab.topology.devices.find(
+              (d) =>
+                (d.catalogId === spec.id || d.type === spec.baseType) && !prev.devices[d.id]
+            )
           : undefined;
-      const prefix = prefixMap[type] ?? 'DEV';
+      const prefix = spec.defaultPrefix || 'DEV';
       let num = 1;
       while (prev.devices[`${prefix}${num}`]) num++;
       const id = expectedMissing?.id ?? `${prefix}${num}`;
-      const name = expectedMissing?.name ?? id;
+      const name = customHostname?.trim() || expectedMissing?.name || id;
       const existing = Object.values(prev.devices);
       const freeSlot = SANDBOX_SLOTS.find(
         ([sx, sy]) => !existing.some((d) => Math.hypot(d.x - sx, d.y - sy) < 120)
@@ -946,7 +996,11 @@ export function App() {
         typeof dropY === 'number'
           ? dropY
           : expectedMissing?.y ?? (freeSlot ? freeSlot[1] : 275);
-      const dev = createDeviceState(id, name, type, x, y);
+      const dev = createDeviceState(id, name, spec.baseType, x, y, {
+        explicitInterfaces: expectedMissing?.interfaces ?? spec.defaultPorts,
+        catalogId: spec.id,
+        vendorVariant: spec.vendorVariant,
+      });
       if (sandboxMode) {
         setSandboxSelectedId(id);
       } else {
@@ -1321,13 +1375,15 @@ export function App() {
                     <span className="text-xs font-semibold text-[var(--ng-text)] truncate">
                       {activeLab.title}
                     </span>
-                    <span className="hidden md:inline text-[11px] font-mono text-[var(--ng-text-muted)] shrink-0">
-                      · Checks {labProgress.verifiedTasks}/{labProgress.totalTasks} · Nodes {labProgress.placedDevices}/{labProgress.expectedDevices}
+                    <span className="hidden xl:inline text-[11px] font-mono text-[var(--ng-text-muted)] shrink-0">
+                      · Topo {labProgress.placedDevices}/{labProgress.expectedDevices} · Cables{' '}
+                      {labProgress.connectedCables}/{labProgress.expectedCables} · Config{' '}
+                      {labProgress.verifiedTasks}/{labProgress.totalTasks}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <div className="w-28 sm:w-36 h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
+                    <div className="w-24 sm:w-32 h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           labProgress.percent === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
@@ -1344,6 +1400,16 @@ export function App() {
                     >
                       {labProgress.percent}% Complete
                     </span>
+                    {labProgress.percent === 100 && nextLab && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLab(nextLab.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white transition-colors"
+                      >
+                        <span>Next Lab</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -1365,12 +1431,14 @@ export function App() {
                 onInspectPath={handleInspectPath}
                 onSimulateLinkFlap={handleSimulateLinkFlap}
                 onResetFault={handleResetLab}
+                onBlankCanvas={handleBlankCanvas}
                 onOpenPacketsTab={() => {
                   setInspectorTab('packets');
                   setInspectorOpen(true);
                 }}
                 onSelectDevice={handleSelectDeviceFromTopology}
                 onMoveDevice={handleMoveDevice}
+                onSetHostname={handleSetHostname}
                 onConnectPorts={handleConnectPorts}
                 onDisconnectLink={handleDisconnectLink}
                 onAddDevice={handleAddDevice}
@@ -1410,6 +1478,11 @@ export function App() {
                 taskResults={taskResults}
                 progress={labProgress}
                 session={authSession}
+                hasNextLab={Boolean(nextLab)}
+                onNextLab={() => {
+                  if (nextLab) handleSelectLab(nextLab.id);
+                }}
+                onFocusChecklistItem={handleFocusChecklistItem}
                 onRequireSignIn={(msg) => openSignInPrompt(msg)}
                 onCheckTask={handleCheckTask}
                 onCheckAll={handleCheckLab}

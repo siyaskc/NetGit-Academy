@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
+  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#EC4899" stroke-width="2" stroke-opacity="0.72"/>
+  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  
+    <rect x="12" y="18" width="72" height="27" rx="4" fill="#281626" stroke="#EC4899" stroke-width="1.5"/>
+    <path d="M22 31c7-9 21-9 28 0-7 9-21 9-28 0Z" fill="#EC4899" fill-opacity="0.2" stroke="#F472B6" stroke-width="1.6"/>
+    <circle cx="36" cy="31" r="4" fill="#EC4899"/>
+    <path d="M58 25l4 6-4 6M68 25l4 6-4 6" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+  
+  <rect x="10" y="51" width="32" height="11" rx="3" fill="#EC4899" fill-opacity="0.18" stroke="#EC4899" stroke-width="0.9" stroke-opacity="0.65"/>
+  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">IPS</text>
+  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
+</svg>

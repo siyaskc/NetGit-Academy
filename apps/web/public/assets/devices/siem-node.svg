@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
+  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#8B5CF6" stroke-width="2" stroke-opacity="0.72"/>
+  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  
+    <circle cx="34" cy="31" r="14" fill="#18152C" stroke="#8B5CF6" stroke-width="1.5"/>
+    <circle cx="34" cy="31" r="8" stroke="#38BDF8" stroke-width="1.1" stroke-dasharray="3 2"/>
+    <path d="M34 31l9-7" stroke="#10B981" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="54" y="18" width="26" height="26" rx="3" fill="#171A29" stroke="#64748B" stroke-width="1.1"/>
+    <path d="M58 24h18M58 30h14M58 36h18" stroke="#10B981" stroke-width="1.6" stroke-linecap="round"/>
+  
+  <rect x="10" y="51" width="32" height="11" rx="3" fill="#8B5CF6" fill-opacity="0.18" stroke="#8B5CF6" stroke-width="0.9" stroke-opacity="0.65"/>
+  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">SIEM</text>
+  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
+</svg>

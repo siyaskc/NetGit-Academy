@@ -132,6 +132,8 @@ export interface DeviceState {
   id: string;
   name: string;
   type: DeviceType;
+  catalogId?: string;
+  vendorVariant?: string;
   x: number;
   y: number;
   interfaces: Record<string, InterfaceConfig>;
@@ -431,6 +433,8 @@ export interface LabDeviceTemplate {
   id: string;
   name: string;
   type: DeviceType;
+  catalogId?: string;
+  vendorVariant?: string;
   x: number;
   y: number;
   interfaces?: string[];

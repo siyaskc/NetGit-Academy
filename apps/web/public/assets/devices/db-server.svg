@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
+  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#0EA5E9" stroke-width="2" stroke-opacity="0.72"/>
+  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  
+    <ellipse cx="48" cy="19" rx="22" ry="5.5" fill="#17283D" stroke="#0EA5E9" stroke-width="1.5"/>
+    <path d="M26 19v22c0 3 10 5.5 22 5.5s22-2.5 22-5.5V19" fill="#132236" stroke="#0EA5E9" stroke-width="1.5"/>
+    <path d="M26 26.5c0 3 10 5.5 22 5.5s22-2.5 22-5.5M26 34c0 3 10 5.5 22 5.5s22-2.5 22-5.5" stroke="#38BDF8" stroke-width="1.2"/>
+  
+  <rect x="10" y="51" width="32" height="11" rx="3" fill="#0EA5E9" fill-opacity="0.18" stroke="#0EA5E9" stroke-width="0.9" stroke-opacity="0.65"/>
+  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">DB</text>
+  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
+</svg>

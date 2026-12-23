@@ -355,7 +355,11 @@ function evaluateCheck(state: NetworkState, check: LabCheck): CheckResult {
           l.toDevice === check.fromDevice &&
           (!fIface || l.toInterface === fIface) &&
           (!tIface || l.fromInterface === tIface);
-        const cableOk = !check.cableType || l.cableType === check.cableType;
+        const cableOk =
+          !check.cableType ||
+          l.cableType === check.cableType ||
+          (check.cableType === 'patch' && l.cableType === 'ethernet') ||
+          (check.cableType === 'ethernet' && l.cableType === 'patch');
         return (direct || reverse) && cableOk;
       });
       return {

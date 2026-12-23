@@ -24,6 +24,7 @@ import {
   LabLiveProgress,
   NetworkState,
   PduSimulationTrace,
+  ProgressChecklistItem,
 } from '@netgit/engine';
 import { AuthSession } from '../auth/trialGate';
 import { LabBriefPanel } from './LabBriefPanel';
@@ -46,6 +47,9 @@ interface InspectorDrawerProps {
   lastGrade: GradeReport | null;
   taskResults: Record<string, CheckResult>;
   session: AuthSession;
+  hasNextLab?: boolean;
+  onNextLab?: () => void;
+  onFocusChecklistItem: (item: ProgressChecklistItem) => void;
   onRequireSignIn: (reason: string) => void;
   onCheckTask: (checkId: string) => void;
   onCheckAll: () => void;
@@ -153,6 +157,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   lastGrade,
   taskResults,
   session,
+  hasNextLab,
+  onNextLab,
+  onFocusChecklistItem,
   onRequireSignIn,
   onCheckTask,
   onCheckAll,
@@ -278,6 +285,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             activeFault={activeFault}
             lastGrade={lastGrade}
             taskResults={taskResults}
+            hasNextLab={hasNextLab}
+            onNextLab={onNextLab}
+            onFocusChecklistItem={onFocusChecklistItem}
             onCheckTask={onCheckTask}
             onCheckAll={onCheckAll}
             onOpenLearn={onOpenLearn}

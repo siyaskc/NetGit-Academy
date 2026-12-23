@@ -153,8 +153,16 @@ export function createDeviceState(
   type: DeviceType,
   x: number,
   y: number,
-  explicitInterfaces?: string[]
+  explicitOrOpts?:
+    | string[]
+    | { explicitInterfaces?: string[]; catalogId?: string; vendorVariant?: string }
 ): DeviceState {
+  const explicitInterfaces = Array.isArray(explicitOrOpts)
+    ? explicitOrOpts
+    : explicitOrOpts?.explicitInterfaces;
+  const catalogId = Array.isArray(explicitOrOpts) ? undefined : explicitOrOpts?.catalogId;
+  const vendorVariant = Array.isArray(explicitOrOpts) ? undefined : explicitOrOpts?.vendorVariant;
+
   const interfaces = createDefaultInterfaces(type);
   if (explicitInterfaces && explicitInterfaces.length > 0) {
     for (const rawName of explicitInterfaces) {
@@ -172,10 +180,12 @@ export function createDeviceState(
     }
   }
 
-    return {
+  return {
     id,
     name,
     type,
+    catalogId,
+    vendorVariant,
     x,
     y,
     interfaces,
@@ -313,7 +323,11 @@ export function buildNetworkStateFromLab(lab: LabDefinition): NetworkState {
   const devices: Record<string, DeviceState> = {};
 
   for (const d of lab.topology.devices) {
-    devices[d.id] = createDeviceState(d.id, d.name, d.type, d.x, d.y, d.interfaces);
+    devices[d.id] = createDeviceState(d.id, d.name, d.type, d.x, d.y, {
+      explicitInterfaces: d.interfaces,
+      catalogId: d.catalogId,
+      vendorVariant: d.vendorVariant,
+    });
   }
 
   const links: Link[] = lab.topology.links.map((l, idx) => {

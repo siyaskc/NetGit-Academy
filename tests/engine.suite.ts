@@ -38,6 +38,12 @@ import {
 } from '../apps/web/src/auth/trialGate';
 import { buildNinetyDayRoadmap, getActiveSprintWeek } from '../apps/web/src/tracks/ninetyDayTrack';
 import { buildMentorScript } from '../apps/web/src/voice/voiceMentor';
+import {
+  DEVICE_CATALOG,
+  inferCatalogIdFromDevice,
+  listCatalogDevices,
+} from '../apps/web/src/devices/deviceCatalog';
+import { resolveDeviceAssetUrls } from '../apps/web/src/devices/assetResolver';
 import { LabDefinition, NetworkState } from '../packages/engine/src/types';
 
 function loadLabsFromDisk(): LabDefinition[] {
@@ -224,17 +230,71 @@ for (const lab of labs) {
   assert.equal(s.links[1].cableType, 'trunk');
 }
 
-// Verify TryHackMe-style live lab progress percentage (0% -> 100%) and per-task pills
+// Verify 27-device Hardware Catalog, vendor inference, and local/GitHub asset fallback resolver
+{
+  assert.equal(DEVICE_CATALOG.length, 27, 'Expected all 27 catalog devices registered');
+  assert.equal(listCatalogDevices({ includeLegacy: false }).length, 26, 'Legacy hub hidden by default');
+  assert.equal(listCatalogDevices({ includeLegacy: true }).length, 27);
+  assert.equal(listCatalogDevices({ query: 'kali' })[0]?.id, 'kali-auditor');
+  assert.equal(listCatalogDevices({ category: 'Firewalls & SOC' }).length, 6);
+
+  assert.equal(
+    inferCatalogIdFromDevice({ id: 'SIEM1', name: 'SIEM-01', type: 'server' }),
+    'siem-node'
+  );
+  assert.equal(
+    inferCatalogIdFromDevice({ id: 'KALI1', name: 'KALI-1', type: 'pc' }),
+    'kali-auditor'
+  );
+  assert.equal(
+    inferCatalogIdFromDevice({ id: 'FW1', name: 'FW-EDGE', type: 'firewall' }),
+    'firewall-fortigate'
+  );
+
+  const localUrls = resolveDeviceAssetUrls('kali-auditor', 'local');
+  assert.equal(localUrls[0], '/assets/devices/kali-auditor.svg');
+  assert.ok(localUrls[1].includes('raw.githubusercontent.com/siyaskc/NetGit-Academy/main/apps/web/public/assets/devices/kali-auditor.svg'));
+  assert.ok(localUrls[2].includes('cdn.jsdelivr.net'));
+
+  const ghUrls = resolveDeviceAssetUrls('firewall-fortigate', 'github');
+  assert.ok(ghUrls[0].startsWith('https://raw.githubusercontent.com/'));
+  assert.equal(ghUrls[2], '/assets/devices/firewall-fortigate.svg');
+}
+
+// Verify TryHackMe-style live lab progress percentage (0% -> 100%), phase breakdown, and Ethernet/Patch compatibility
 {
   const firstLab = labs[0];
+  const blankProgress = computeLabProgress(firstLab, { devices: {}, links: [] }, {});
+  assert.equal(blankProgress.percent, 0);
+  assert.equal(blankProgress.phases.length, 3);
+  assert.ok(blankProgress.remainingItems.length >= 3, 'Blank canvas lists remaining Topology, Cabling, and Config items');
+
   const initState = buildNetworkStateFromLab(firstLab);
   const initProgress = computeLabProgress(firstLab, initState, {});
   assert.equal(initProgress.verifiedTasks, 0);
-  assert.ok(initProgress.percent >= 0 && initProgress.percent < 100);
+  assert.equal(initProgress.percent, 0, 'Every build lab starts cleanly at 0% completion');
+
+  // Verify ALL non-fault labs start cleanly at 0% on baseline
+  for (const lab of labs) {
+    if (!lab.faults || lab.faults.length === 0) {
+      const p = computeLabProgress(lab, buildNetworkStateFromLab(lab), {});
+      assert.equal(p.percent, 0, `Lab ${lab.id} should start at 0%, got ${p.percent}%`);
+    }
+  }
+
+  // Verify Ethernet (RJ-45) cable satisfies 'patch' link_exists assertion cleanly
+  const patchCheckLab = byId.get('007-console-vs-patch-cables')!;
+  let cs = buildNetworkStateFromLab(patchCheckLab);
+  cs = connectCable(cs, 'PC1', 'RS232', 'R1', 'Con0', 'console');
+  cs = connectCable(cs, 'PC1', 'Eth0', 'R1', 'Gi0/0', 'ethernet');
+  cs = setInterfaceAdmin(cs, 'R1', 'Gi0/0', true);
+  assert.equal(gradeLab(cs, patchCheckLab.checks).passed, true, 'Ethernet RJ-45 must satisfy patch link_exists');
+
   const solvedState = applySolver(initState, solvers[firstLab.id]);
   const fullProgress = computeLabProgress(firstLab, solvedState, {});
   assert.equal(fullProgress.verifiedTasks, firstLab.checks.length);
   assert.equal(fullProgress.percent, 100);
+  assert.equal(fullProgress.remainingItems.length, 0);
   for (const check of firstLab.checks) {
     assert.equal(fullProgress.taskStatus[check.id], 'verified');
   }

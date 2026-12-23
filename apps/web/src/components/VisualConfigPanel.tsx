@@ -164,7 +164,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
   const [cableFromPort, setCableFromPort] = useState('');
   const [cableToDev, setCableToDev] = useState('');
   const [cableToPort, setCableToPort] = useState('');
-  const [cableType, setCableType] = useState<CableType>('patch');
+  const [cableType, setCableType] = useState<CableType>('ethernet');
 
   useEffect(() => {
     if (!device) return;
@@ -207,14 +207,20 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
     setCableFromDev(fId);
     setCableToDev(tId);
     const fPorts = Object.keys(state.devices[fId]?.interfaces ?? {}).filter(
-      (p) => !p.startsWith('Vlan') && !p.startsWith('Loopback')
+      (p) =>
+        !p.startsWith('Vlan') &&
+        !p.startsWith('Loopback') &&
+        (cableType === 'console' || !isConsolePort(p))
     );
     const tPorts = Object.keys(state.devices[tId]?.interfaces ?? {}).filter(
-      (p) => !p.startsWith('Vlan') && !p.startsWith('Loopback')
+      (p) =>
+        !p.startsWith('Vlan') &&
+        !p.startsWith('Loopback') &&
+        (cableType === 'console' || !isConsolePort(p))
     );
     if (!fPorts.includes(cableFromPort)) setCableFromPort(fPorts[0] ?? '');
     if (!tPorts.includes(cableToPort)) setCableToPort(tPorts[0] ?? '');
-  }, [state.devices, cableFromDev, cableToDev]);
+  }, [state.devices, cableFromDev, cableToDev, cableType]);
 
   if (!device) {
     return (
@@ -1076,7 +1082,12 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {Object.keys(state.devices[cableFromDev]?.interfaces ?? {})
-                    .filter((p) => !p.startsWith('Vlan') && !p.startsWith('Loopback'))
+                    .filter(
+                      (p) =>
+                        !p.startsWith('Vlan') &&
+                        !p.startsWith('Loopback') &&
+                        (cableType === 'console' || !isConsolePort(p))
+                    )
                     .map((p) => (
                       <option key={p} value={p}>
                         {p}
@@ -1103,7 +1114,12 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {Object.keys(state.devices[cableToDev]?.interfaces ?? {})
-                    .filter((p) => !p.startsWith('Vlan') && !p.startsWith('Loopback'))
+                    .filter(
+                      (p) =>
+                        !p.startsWith('Vlan') &&
+                        !p.startsWith('Loopback') &&
+                        (cableType === 'console' || !isConsolePort(p))
+                    )
                     .map((p) => (
                       <option key={p} value={p}>
                         {p}

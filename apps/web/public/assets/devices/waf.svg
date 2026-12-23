@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
+  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#F97316" stroke-width="2" stroke-opacity="0.72"/>
+  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  
+    <rect x="12" y="17" width="72" height="28" rx="4" fill="#281A14" stroke="#F97316" stroke-width="1.5"/>
+    <path d="M30 21l11 4v7c0 5-5 8-11 10-6-2-11-5-11-10v-7l11-4Z" stroke="#FB923C" stroke-width="1.6" fill="#F97316" fill-opacity="0.2"/>
+    <text x="61" y="34" text-anchor="middle" fill="#FED7AA" font-family="ui-monospace,monospace" font-size="8.5" font-weight="700">HTTP</text>
+  
+  <rect x="10" y="51" width="32" height="11" rx="3" fill="#F97316" fill-opacity="0.18" stroke="#F97316" stroke-width="0.9" stroke-opacity="0.65"/>
+  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">WAF</text>
+  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
+</svg>
