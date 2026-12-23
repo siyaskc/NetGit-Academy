@@ -22,9 +22,9 @@ export const GradingModal: React.FC<GradingModalProps> = ({
   if (!report) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-xl rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-xl rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div className="px-5 py-4 border-b border-[var(--ng-border)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             {report.passed ? (
               <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
@@ -32,10 +32,10 @@ export const GradingModal: React.FC<GradingModalProps> = ({
               <XCircle className="w-5 h-5 text-[#EF4444]" />
             )}
             <div>
-              <h2 className="text-sm font-semibold text-[#F4F4F5]">
+              <h2 className="text-sm font-semibold text-[var(--ng-text)]">
                 {report.passed ? 'Verification Passed' : 'Verification Incomplete'} — {labTitle}
               </h2>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[var(--ng-text-muted)]">
                 {report.score} of {report.total} checks passed
               </p>
             </div>
@@ -43,7 +43,7 @@ export const GradingModal: React.FC<GradingModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="p-1 rounded-md text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
             aria-label="Close verification breakdown"
           >
             <X className="w-4 h-4" />
@@ -57,7 +57,7 @@ export const GradingModal: React.FC<GradingModalProps> = ({
                 <Zap className="w-3.5 h-3.5" />
                 <span>Root Cause: {activeFault.title}</span>
               </div>
-              <p className="text-xs text-[#F4F4F5] leading-relaxed">{activeFault.rootCause}</p>
+              <p className="text-xs text-[var(--ng-text)] leading-relaxed">{activeFault.rootCause}</p>
             </div>
           )}
 
@@ -67,8 +67,8 @@ export const GradingModal: React.FC<GradingModalProps> = ({
                 key={r.id}
                 className={`rounded-lg p-3 border text-xs flex items-start gap-2.5 ${
                   r.passed
-                    ? 'bg-[#10B981]/[0.06] border-[#10B981]/25'
-                    : 'bg-[#EF4444]/[0.06] border-[#EF4444]/25'
+                    ? 'bg-[#10B981]/[0.08] border-[#10B981]/25'
+                    : 'bg-[#EF4444]/[0.08] border-[#EF4444]/25'
                 }`}
               >
                 {r.passed ? (
@@ -77,8 +77,8 @@ export const GradingModal: React.FC<GradingModalProps> = ({
                   <XCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
                 )}
                 <div className="min-w-0">
-                  <div className="font-medium text-[#F4F4F5]">{r.label}</div>
-                  <div className="text-[#A1A1AA] mt-0.5 font-mono text-[11px] break-words">
+                  <div className="font-medium text-[var(--ng-text)]">{r.label}</div>
+                  <div className="text-[var(--ng-text-muted)] mt-0.5 font-mono text-[11px] break-words">
                     {r.detail}
                   </div>
                 </div>
@@ -87,11 +87,11 @@ export const GradingModal: React.FC<GradingModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-white/[0.08] bg-white/[0.02] flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="px-3.5 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] text-[var(--ng-text)] hover:bg-[var(--ng-surface)]"
           >
             {report.passed ? 'Close' : 'Return to Lab'}
           </button>
@@ -99,7 +99,7 @@ export const GradingModal: React.FC<GradingModalProps> = ({
             <button
               type="button"
               onClick={onNextLab}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white"
             >
               <span>Next Lab</span>
               <ArrowRight className="w-3.5 h-3.5" />

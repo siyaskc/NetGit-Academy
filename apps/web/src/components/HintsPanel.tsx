@@ -36,11 +36,11 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
 
   if (sandboxMode) {
     return (
-      <div className="p-4 sm:p-5 space-y-3 text-xs text-[#A1A1AA]">
-        <p className="rounded-xl p-4 bg-white/[0.02] border border-white/[0.08] leading-relaxed">
+      <div className="p-4 sm:p-5 space-y-3 text-xs text-[var(--ng-muted)]">
+        <p className="rounded-xl p-4 bg-[var(--ng-surface)] border border-[var(--ng-border)] leading-relaxed">
           Hints and walkthroughs apply to structured curriculum labs. In Sandbox Rack mode, press{' '}
-          <code className="text-[#8B5CF6]">?</code> or <code className="text-[#8B5CF6]">Tab</code>{' '}
-          directly inside the bottom CLI sheet to explore IOS syntax.
+          <code className="text-[var(--ng-accent)]">?</code> or{' '}
+          <code className="text-[var(--ng-accent)]">Tab</code> inside the bottom CLI sheet to explore IOS commands.
         </p>
       </div>
     );
@@ -51,13 +51,12 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
 
   return (
     <div className="p-4 sm:p-5 space-y-4 overflow-y-auto h-full">
-      <div className="text-xs text-[#A1A1AA] leading-relaxed">
+      <div className="text-xs text-[var(--ng-muted)] leading-relaxed">
         Hints and walkthrough steps remain hidden by default so you can troubleshoot first without spoilers.
       </div>
 
-      {/* TryHackMe-Style Locked Secret Hints */}
       {lab.hints.length > 0 && (
-        <div className="rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/[0.04] overflow-hidden">
+        <div className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/[0.05] overflow-hidden">
           <button
             type="button"
             onClick={() => setHintsUnlocked((v) => !v)}
@@ -78,8 +77,8 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
           </button>
 
           {hintsUnlocked && (
-            <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[#F59E0B]/15 space-y-2.5">
-              <ul className="space-y-2 text-xs text-[#F4F4F5]/90">
+            <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[#F59E0B]/20 space-y-2.5">
+              <ul className="space-y-2 text-xs text-[var(--ng-text)]">
                 {lab.hints.slice(0, revealedHintCount).map((h, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="text-[#F59E0B] font-mono text-[11px]">#{i + 1}</span>
@@ -101,28 +100,27 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
         </div>
       )}
 
-      {/* Simplest Way (Walkthrough) Collapsible Drawer (hidden by default) */}
-      <div className="rounded-xl border border-white/[0.1] bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] overflow-hidden">
         <button
           type="button"
           onClick={() => setWalkthroughOpen((v) => !v)}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-[#F4F4F5] hover:bg-white/[0.04] transition-colors"
+          className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] transition-colors"
         >
           <span className="inline-flex items-center gap-1.5 min-w-0">
-            <KeyRound className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+            <KeyRound className="w-3.5 h-3.5 text-[var(--ng-accent)] shrink-0" />
             <span className="truncate">Simplest Way (Walkthrough)</span>
           </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#A1A1AA] shrink-0">
+          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ng-muted)] shrink-0">
             <Eye className="w-3 h-3" />
             <span>{walkthroughOpen ? 'Hide' : 'Reveal'}</span>
           </span>
         </button>
 
         {walkthroughOpen && (
-          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-white/[0.08] space-y-2 bg-[#0E0E12]/60">
+          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--ng-border)] space-y-2 bg-[var(--ng-bg)]">
             {walkthroughSteps.map((line, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs text-[#F4F4F5]/90 font-mono">
-                <span className="text-[#8B5CF6] shrink-0">{i + 1}.</span>
+              <div key={i} className="flex items-start gap-2 text-xs text-[var(--ng-text)] font-mono">
+                <span className="text-[var(--ng-accent)] shrink-0">{i + 1}.</span>
                 <span className="leading-relaxed break-words">{renderInlineCode(line)}</span>
               </div>
             ))}
@@ -130,11 +128,10 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
         )}
       </div>
 
-      {/* Clickable Command Reference Chips */}
       {lab.commandChips.length > 0 && (
         <div className="space-y-2.5 pt-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
-            <HelpCircle className="w-3.5 h-3.5 text-[#8B5CF6]" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
+            <HelpCircle className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
             <span>Command Reference</span>
           </div>
 
@@ -150,8 +147,8 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
                   }
                   className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors ${
                     selected
-                      ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                      : 'bg-white/[0.03] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'bg-[var(--ng-accent)]/20 border-[var(--ng-accent)] text-[var(--ng-text)]'
+                      : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
                   }`}
                 >
                   {chip.command}
@@ -161,26 +158,26 @@ export const HintsPanel: React.FC<HintsPanelProps> = ({
           </div>
 
           {activeChip && (
-            <div className="rounded-xl p-3.5 bg-[#1A1A23] border border-[#8B5CF6]/35 space-y-2">
+            <div className="rounded-xl p-3.5 bg-[var(--ng-elevated)] border border-[var(--ng-accent)]/40 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <code className="text-xs font-mono font-semibold text-[#8B5CF6]">
+                <code className="text-xs font-mono font-semibold text-[var(--ng-accent)]">
                   {activeChip.syntax}
                 </code>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] text-[#A1A1AA]">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[var(--ng-muted)]">
                   {activeChip.mode}
                 </span>
               </div>
-              <p className="text-xs text-[#F4F4F5]/90 leading-relaxed">{activeChip.description}</p>
-              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+              <p className="text-xs text-[var(--ng-text)] leading-relaxed">{activeChip.description}</p>
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--ng-border)]">
                 <code className="text-[11px] font-mono text-[#10B981] truncate">
                   {activeChip.example}
                 </code>
                 <button
                   type="button"
                   onClick={() => onInsertCommand(activeChip.command)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-[#7C3AED]/20 hover:bg-[#7C3AED]/35 text-[#F4F4F5] shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-[var(--ng-accent)]/20 hover:bg-[var(--ng-accent)]/35 text-[var(--ng-accent)] shrink-0"
                 >
-                  <Terminal className="w-3 h-3 text-[#8B5CF6]" />
+                  <Terminal className="w-3 h-3" />
                   <span>Try in CLI</span>
                 </button>
               </div>

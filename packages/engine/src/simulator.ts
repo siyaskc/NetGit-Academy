@@ -134,6 +134,14 @@ export function createDefaultInterfaces(type: DeviceType): Record<string, Interf
       Wlan0: { name: 'Wlan0', adminUp: true, switchportMode: 'access', accessVlan: 1, speed: '300Mbps', duplex: 'full' },
     };
   }
+  if (type === 'hub') {
+    return {
+      Eth0: { name: 'Eth0', adminUp: true, switchportMode: 'access', accessVlan: 1, speed: '100Mbps', duplex: 'half' },
+      Eth1: { name: 'Eth1', adminUp: true, switchportMode: 'access', accessVlan: 1, speed: '100Mbps', duplex: 'half' },
+      Eth2: { name: 'Eth2', adminUp: true, switchportMode: 'access', accessVlan: 1, speed: '100Mbps', duplex: 'half' },
+      Eth3: { name: 'Eth3', adminUp: true, switchportMode: 'access', accessVlan: 1, speed: '100Mbps', duplex: 'half' },
+    };
+  }
   return {
     Eth0: { name: 'Eth0', adminUp: true, switchportMode: 'routed', speed: '1000Mbps', duplex: 'full' },
   };
@@ -211,6 +219,8 @@ export function deviceTypeLabel(type: DeviceType): string {
       return 'Server';
     case 'ap':
       return 'Access Point';
+    case 'hub':
+      return 'Hub';
   }
 }
 
@@ -601,7 +611,10 @@ export function findL2Peers(
   const queue: Array<{ deviceId: string; interfaceName: string; vlanId: number }> = [];
 
   const isSwitchLike = (dev: DeviceState, iface: InterfaceConfig) =>
-    (dev.type === 'l2switch' || dev.type === 'l3switch' || dev.type === 'ap') &&
+    (dev.type === 'l2switch' ||
+      dev.type === 'l3switch' ||
+      dev.type === 'ap' ||
+      dev.type === 'hub') &&
     iface.switchportMode !== 'routed' &&
     !iface.name.startsWith('Vlan') &&
     !isConsolePort(iface.name);
@@ -1863,7 +1876,10 @@ function findL2PeersWithTrail(
   }> = [];
 
   const isSwitchLike = (dev: DeviceState, iface: InterfaceConfig) =>
-    (dev.type === 'l2switch' || dev.type === 'l3switch' || dev.type === 'ap') &&
+    (dev.type === 'l2switch' ||
+      dev.type === 'l3switch' ||
+      dev.type === 'ap' ||
+      dev.type === 'hub') &&
     iface.switchportMode !== 'routed' &&
     !iface.name.startsWith('Vlan') &&
     !isConsolePort(iface.name);

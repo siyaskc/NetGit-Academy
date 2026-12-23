@@ -218,7 +218,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
   if (!device) {
     return (
-      <div className="p-4 text-xs text-[#A1A1AA]">
+      <div className="p-4 text-xs text-[var(--ng-text-muted)]">
         Select a device on the rack canvas to inspect its configuration.
       </div>
     );
@@ -232,7 +232,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Device Quick Selector */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#14141B]/70 flex items-center justify-between gap-2 shrink-0 flex-wrap">
+      <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0 flex-wrap">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {devices.map((d) => {
             const active = d.id === device.id;
@@ -246,8 +246,8 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 onClick={() => onSelectDevice(d.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors shrink-0 ${
                   active
-                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                    : 'bg-white/[0.02] border-white/[0.07] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                    : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${anyUp ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`} />
@@ -256,7 +256,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
             );
           })}
         </div>
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.08] text-[#A1A1AA]">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text-muted)]">
           {deviceTypeLabel(device.type)}
           {isSwitch ? ` · STP Pri ${device.stpPriority}` : ''}
         </span>
@@ -287,15 +287,15 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   key={iface.name}
                   className={`rounded-lg p-3 border transition-colors space-y-2 ${
                     isHighlighted
-                      ? 'bg-[#7C3AED]/10 border-[#8B5CF6]/70'
-                      : 'bg-white/[0.02] border-white/[0.08]'
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)]'
+                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: led.led }} />
-                      <span className="font-mono text-xs font-semibold text-[#F4F4F5]">{iface.name}</span>
-                      <span className="text-[11px] font-mono text-[#A1A1AA]">{iface.speed ?? '1000Mbps'}</span>
+                      <span className="font-mono text-xs font-semibold text-[var(--ng-text)]">{iface.name}</span>
+                      <span className="text-[11px] font-mono text-[var(--ng-text-muted)]">{iface.speed ?? '1000Mbps'}</span>
                       <span
                         className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
                           isCon && peer
@@ -325,7 +325,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => onDisconnectLink(peer.link.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] border border-white/[0.08] bg-white/[0.03] text-[#A1A1AA] hover:text-[#EF4444]"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] text-[var(--ng-text-muted)] hover:text-[#EF4444]"
                         >
                           <Scissors className="w-3 h-3" />
                           <span>{state.devices[peer.deviceId]?.name}:{peer.interfaceName}</span>
@@ -348,8 +348,8 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   </div>
 
                   {isSwitch && !isVirtual && !isCon && iface.switchportMode !== 'routed' && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-white/[0.06] text-[11px]">
-                      <label className="flex items-center gap-1.5 text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-[var(--ng-border)] text-[11px]">
+                      <label className="flex items-center gap-1.5 text-[var(--ng-text-muted)]">
                         <span>Mode</span>
                         <select
                           value={iface.switchportMode ?? 'access'}
@@ -360,7 +360,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                               trunkAllowedVlans: iface.trunkAllowedVlans,
                             })
                           }
-                          className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                          className="px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                         >
                           <option value="access">access</option>
                           <option value="trunk">trunk</option>
@@ -369,7 +369,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
                       {(iface.switchportMode ?? 'access') === 'access' ? (
                         <>
-                          <label className="flex items-center gap-1.5 text-[#A1A1AA]">
+                          <label className="flex items-center gap-1.5 text-[var(--ng-text-muted)]">
                             <span>VLAN</span>
                             <input
                               type="number"
@@ -382,10 +382,10 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                                   onUpdateSwitchport(device.id, iface.name, { mode: 'access', accessVlan: v });
                                 }
                               }}
-                              className="w-16 px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                              className="w-16 px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                             />
                           </label>
-                          <label className="inline-flex items-center gap-1.5 text-[#A1A1AA] cursor-pointer">
+                          <label className="inline-flex items-center gap-1.5 text-[var(--ng-text-muted)] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={Boolean(iface.portfast)}
@@ -396,14 +396,14 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                                   portfast: e.target.checked,
                                 })
                               }
-                              className="accent-[#7C3AED]"
+                              className="accent-[var(--ng-accent)]"
                             />
                             <span>PortFast</span>
                           </label>
                         </>
                       ) : (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[#A1A1AA]">Allowed VLANs</span>
+                          <span className="text-[var(--ng-text-muted)]">Allowed VLANs</span>
                           <input
                             type="text"
                             value={allowedVal}
@@ -411,7 +411,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                               setAllowedVlanDrafts((d) => ({ ...d, [iface.name]: e.target.value }))
                             }
                             placeholder="10,20 or all"
-                            className="w-28 px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                            className="w-28 px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                           />
                           <button
                             type="button"
@@ -429,7 +429,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                                 trunkAllowedVlans: list,
                               });
                             }}
-                            className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-[#7C3AED]/30 text-[#F4F4F5] border border-white/[0.1]"
+                            className="px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] text-[var(--ng-text)] border border-[var(--ng-border)]"
                           >
                             Apply
                           </button>
@@ -447,12 +447,12 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                           setDescDrafts((d) => ({ ...d, [iface.name]: e.target.value }))
                         }
                         placeholder="Interface description (e.g. Uplink to SW1)"
-                        className="flex-1 min-w-[160px] px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.08] focus:border-[#8B5CF6] focus:outline-none text-[11px] font-mono text-[#F4F4F5] placeholder:text-[#A1A1AA]/40"
+                        className="flex-1 min-w-[160px] px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-[11px] font-mono text-[var(--ng-text)] placeholder:text-[var(--ng-text-muted)]/40"
                       />
                       <button
                         type="button"
                         onClick={() => onUpdatePortDescription(device.id, iface.name, descVal)}
-                        className="px-2.5 py-1 rounded bg-white/[0.04] hover:bg-[#7C3AED]/25 border border-white/[0.08] text-[#F4F4F5] shrink-0"
+                        className="px-2.5 py-1 rounded bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] border border-[var(--ng-border)] text-[var(--ng-text)] shrink-0"
                       >
                         Set Desc
                       </button>
@@ -466,19 +466,19 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
         {mode === 'ip_vlans' && (
           <div className="space-y-3.5">
-            <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[#A1A1AA]">Hostname</span>
+                <span className="text-[11px] text-[var(--ng-text-muted)]">Hostname</span>
                 <input
                   type="text"
                   value={hostnameInput}
                   onChange={(e) => setHostnameInput(e.target.value)}
-                  className="w-36 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                  className="w-36 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                 />
                 <button
                   type="button"
                   onClick={() => hostnameInput.trim() && onSetHostname(device.id, hostnameInput.trim())}
-                  className="px-2.5 py-1 rounded text-[11px] font-medium bg-white/[0.05] hover:bg-[#7C3AED]/30 border border-white/[0.1] text-[#F4F4F5]"
+                  className="px-2.5 py-1 rounded text-[11px] font-medium bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] border border-[var(--ng-border)] text-[var(--ng-text)]"
                 >
                   Apply
                 </button>
@@ -486,12 +486,12 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
               <div className="flex items-center gap-2">
                 {device.type === 'l3switch' && (
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#F4F4F5] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--ng-text)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={device.ipRouting}
                       onChange={(e) => onToggleIpRouting(device.id, e.target.checked)}
-                      className="accent-[#7C3AED]"
+                      className="accent-[var(--ng-accent)]"
                     />
                     <span>IP Routing</span>
                   </label>
@@ -503,7 +503,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium border transition-colors ${
                       device.startupConfigSaved
                         ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]'
-                        : 'bg-white/[0.04] border-white/[0.1] text-[#F4F4F5] hover:border-[#8B5CF6]'
+                        : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
                     }`}
                   >
                     <Save className="w-3 h-3" />
@@ -513,16 +513,16 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
               </div>
             </div>
 
-            <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2.5">
+            <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#F4F4F5]">
+                <span className="text-xs font-semibold text-[var(--ng-text)]">
                   {isEndHost ? 'NIC IPv4 & Gateway Settings' : 'Interface IPv4 Configuration'}
                 </span>
                 {(!isEndHost || Object.keys(device.interfaces).filter((n) => !isConsolePort(n)).length > 1) && (
                   <select
                     value={selectedIpIface}
                     onChange={(e) => setSelectedIpIface(e.target.value)}
-                    className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                    className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                   >
                     {Object.keys(device.interfaces)
                       .filter((n) => !isConsolePort(n))
@@ -537,45 +537,45 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">IPv4 Address</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">IPv4 Address</span>
                   <input
                     type="text"
                     value={ipInput}
                     onChange={(e) => setIpInput(e.target.value)}
                     placeholder="192.168.10.10"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">Subnet Mask</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">Subnet Mask</span>
                   <input
                     type="text"
                     value={maskInput}
                     onChange={(e) => setMaskInput(e.target.value)}
                     placeholder="255.255.255.0"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                   />
                 </label>
                 {isEndHost && (
                   <>
                     <label className="space-y-1">
-                      <span className="block text-[10px] text-[#A1A1AA]">Default Gateway</span>
+                      <span className="block text-[10px] text-[var(--ng-text-muted)]">Default Gateway</span>
                       <input
                         type="text"
                         value={gwInput}
                         onChange={(e) => setGwInput(e.target.value)}
                         placeholder="192.168.10.1"
-                        className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                        className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="block text-[10px] text-[#A1A1AA]">DNS Server</span>
+                      <span className="block text-[10px] text-[var(--ng-text-muted)]">DNS Server</span>
                       <input
                         type="text"
                         value={dnsInput}
                         onChange={(e) => setDnsInput(e.target.value)}
                         placeholder="8.8.8.8"
-                        className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                        className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                       />
                     </label>
                   </>
@@ -589,7 +589,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onRequestDhcp(device.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-white/[0.1] bg-white/[0.03] text-[#A1A1AA] hover:text-[#F4F4F5]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
                   >
                     <Network className="w-3 h-3" />
                     <span>Request DHCP</span>
@@ -623,7 +623,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       onUpdateInterfaceIp(device.id, selectedIpIface, ipInput.trim(), maskInput.trim());
                     }
                   }}
-                  className="px-3 py-1 rounded text-[11px] font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white"
+                  className="px-3 py-1 rounded text-[11px] font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white"
                 >
                   Apply IP Settings
                 </button>
@@ -631,17 +631,17 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
             </div>
 
             {isSwitch && (
-              <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2.5">
-                <div className="text-xs font-semibold text-[#F4F4F5]">VLAN Database</div>
+              <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2.5">
+                <div className="text-xs font-semibold text-[var(--ng-text)]">VLAN Database</div>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.values(device.vlans)
                     .sort((a, b) => a.id - b.id)
                     .map((v) => (
                       <span
                         key={v.id}
-                        className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.1] text-[11px] font-mono text-[#F4F4F5]"
+                        className="px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[11px] font-mono text-[var(--ng-text)]"
                       >
-                        VLAN {v.id} · <span className="text-[#8B5CF6]">{v.name}</span>
+                        VLAN {v.id} · <span className="text-[var(--ng-accent)]">{v.name}</span>
                       </span>
                     ))}
                 </div>
@@ -652,14 +652,14 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     max={4094}
                     value={newVlanId}
                     onChange={(e) => setNewVlanId(e.target.value)}
-                    className="w-20 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                    className="w-20 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                   />
                   <input
                     type="text"
                     value={newVlanName}
                     onChange={(e) => setNewVlanName(e.target.value)}
                     placeholder="VLAN Name (e.g. ENG)"
-                    className="flex-1 min-w-[120px] px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-xs text-[#F4F4F5]"
+                    className="flex-1 min-w-[120px] px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-xs text-[var(--ng-text)]"
                   />
                   <button
                     type="button"
@@ -669,7 +669,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                         onUpsertVlan(device.id, vid, newVlanName);
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Add VLAN</span>
@@ -683,8 +683,8 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
         {mode === 'firewall' && (
           <div className="space-y-3.5">
             {/* Interface ACL Binding */}
-            <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
+            <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
                 <Shield className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span>Firewall / ACL Interface Binding</span>
               </div>
@@ -692,7 +692,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={aclIface}
                   onChange={(e) => setAclIface(e.target.value)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 >
                   {Object.keys(device.interfaces)
                     .filter((n) => !isConsolePort(n))
@@ -705,7 +705,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={aclDir}
                   onChange={(e) => setAclDir(e.target.value as 'in' | 'out')}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 >
                   <option value="in">inbound (in)</option>
                   <option value="out">outbound (out)</option>
@@ -715,19 +715,19 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   value={aclId}
                   onChange={(e) => setAclId(e.target.value)}
                   placeholder="ACL ID (10 / 100)"
-                  className="w-28 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="w-28 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 />
                 <button
                   type="button"
                   onClick={() => aclId.trim() && onBindInterfaceAcl(device.id, aclIface, aclDir, aclId.trim())}
-                  className="px-2.5 py-1 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
+                  className="px-2.5 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
                 >
                   Bind
                 </button>
                 <button
                   type="button"
                   onClick={() => onBindInterfaceAcl(device.id, aclIface, aclDir, undefined)}
-                  className="px-2 py-1 rounded border border-white/[0.1] text-[#A1A1AA] hover:text-[#EF4444]"
+                  className="px-2 py-1 rounded border border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[#EF4444]"
                 >
                   Unbind
                 </button>
@@ -738,7 +738,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   .map((i) => (
                     <span
                       key={i.name}
-                      className="px-2 py-0.5 rounded bg-[#0E0E12] border border-white/[0.1] text-[#F4F4F5]"
+                      className="px-2 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)]"
                     >
                       {i.name}: {i.aclIn ? `in=${i.aclIn} ` : ''}
                       {i.aclOut ? `out=${i.aclOut}` : ''}
@@ -748,20 +748,20 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
             </div>
 
             {/* Add Firewall / ACL Rule */}
-            <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2">
-              <div className="text-xs font-semibold text-[#F4F4F5]">Add Packet Filter Rule</div>
+            <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
+              <div className="text-xs font-semibold text-[var(--ng-text)]">Add Packet Filter Rule</div>
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <input
                   type="text"
                   value={aclId}
                   onChange={(e) => setAclId(e.target.value)}
                   placeholder="ACL ID"
-                  className="w-16 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="w-16 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 />
                 <select
                   value={aclType}
                   onChange={(e) => setAclType(e.target.value as 'standard' | 'extended')}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 >
                   <option value="standard">Standard</option>
                   <option value="extended">Extended</option>
@@ -769,7 +769,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={aclAction}
                   onChange={(e) => setAclAction(e.target.value as 'permit' | 'deny')}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 >
                   <option value="deny">deny</option>
                   <option value="permit">permit</option>
@@ -778,7 +778,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   <select
                     value={aclProto}
                     onChange={(e) => setAclProto(e.target.value as 'ip' | 'icmp' | 'tcp' | 'udp')}
-                    className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                    className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                   >
                     <option value="ip">ip</option>
                     <option value="icmp">icmp</option>
@@ -791,7 +791,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                   value={aclSrc}
                   onChange={(e) => setAclSrc(e.target.value)}
                   placeholder="Source IP or any"
-                  className="w-32 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                  className="w-32 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                 />
                 {aclType === 'extended' && (
                   <>
@@ -800,14 +800,14 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       value={aclDst}
                       onChange={(e) => setAclDst(e.target.value)}
                       placeholder="Dest IP or any"
-                      className="w-32 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                      className="w-32 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                     />
                     <input
                       type="text"
                       value={aclPort}
                       onChange={(e) => setAclPort(e.target.value)}
                       placeholder="Port (opt)"
-                      className="w-20 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                      className="w-20 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                     />
                   </>
                 )}
@@ -827,7 +827,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       destPort: aclType === 'extended' && portNum && Number.isInteger(portNum) ? portNum : undefined,
                     });
                   }}
-                  className="px-3 py-1 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
+                  className="px-3 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
                 >
                   Add Rule
                 </button>
@@ -837,18 +837,18 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
             {/* Active ACL Lists */}
             <div className="space-y-2">
               {Object.values(device.acls).length === 0 ? (
-                <div className="text-xs text-[#A1A1AA]">No firewall / ACL rules configured on {device.name}.</div>
+                <div className="text-xs text-[var(--ng-text-muted)]">No firewall / ACL rules configured on {device.name}.</div>
               ) : (
                 Object.values(device.acls).map((acl) => (
-                  <div key={acl.id} className="rounded-lg border border-white/[0.08] overflow-hidden">
-                    <div className="px-3 py-1.5 bg-white/[0.03] border-b border-white/[0.06] text-xs font-mono font-semibold text-[#F4F4F5]">
+                  <div key={acl.id} className="rounded-lg border border-[var(--ng-border)] overflow-hidden">
+                    <div className="px-3 py-1.5 bg-[var(--ng-surface-elevated)] border-b border-[var(--ng-border)] text-xs font-mono font-semibold text-[var(--ng-text)]">
                       ACL {acl.id} ({acl.type})
                     </div>
-                    <div className="divide-y divide-white/[0.06]">
+                    <div className="divide-y divide-[var(--ng-border)]">
                       {acl.rules.map((r, ri) => (
                         <div
                           key={ri}
-                          className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-mono bg-[#0E0E12]"
+                          className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-mono bg-[var(--ng-surface-elevated)]"
                         >
                           <span className={r.action === 'permit' ? 'text-[#10B981]' : 'text-[#EF4444]'}>
                             {(ri + 1) * 10} {r.action} {r.protocol ? `${r.protocol} ` : ''}
@@ -858,7 +858,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => onRemoveAclRule(device.id, acl.id, ri)}
-                            className="text-[#A1A1AA] hover:text-[#EF4444]"
+                            className="text-[var(--ng-text-muted)] hover:text-[#EF4444]"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -875,24 +875,24 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
         {mode === 'routing' && (
           <div className="space-y-3.5">
             {/* Live Routing Table */}
-            <div className="rounded-lg border border-white/[0.08] overflow-hidden">
-              <div className="px-3 py-2 bg-white/[0.03] border-b border-white/[0.08] flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
-                <Route className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <div className="rounded-lg border border-[var(--ng-border)] overflow-hidden">
+              <div className="px-3 py-2 bg-[var(--ng-surface-elevated)] border-b border-[var(--ng-border)] flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
+                <Route className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>Live Routing Table ({device.name})</span>
               </div>
               {routingTable.length === 0 ? (
-                <div className="p-3 text-xs text-[#A1A1AA]">No active routes in RIB.</div>
+                <div className="p-3 text-xs text-[var(--ng-text-muted)]">No active routes in RIB.</div>
               ) : (
-                <div className="divide-y divide-white/[0.06] bg-[#0E0E12]">
+                <div className="divide-y divide-[var(--ng-border)] bg-[var(--ng-surface-elevated)]">
                   {routingTable.map((r, idx) => (
                     <div key={idx} className="px-3 py-1.5 flex items-center justify-between text-[11px] font-mono">
                       <div>
-                        <span className="text-[#8B5CF6] font-semibold mr-2">{r.protocol}</span>
-                        <span className="text-[#F4F4F5]">
+                        <span className="text-[var(--ng-accent)] font-semibold mr-2">{r.protocol}</span>
+                        <span className="text-[var(--ng-text)]">
                           {r.prefix}/{r.cidr}
                         </span>
                       </div>
-                      <div className="text-[#A1A1AA]">
+                      <div className="text-[var(--ng-text-muted)]">
                         {r.nextHop ? `via ${r.nextHop}` : 'directly connected'}
                         {r.exitInterface ? ` (${r.exitInterface})` : ''} [{r.adminDistance}/{r.metric}]
                       </div>
@@ -904,20 +904,20 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
             {/* Static Routes */}
             {(device.type === 'router' || device.type === 'firewall' || device.ipRouting) && (
-              <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2">
-                <div className="text-xs font-semibold text-[#F4F4F5]">Static Routes</div>
+              <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
+                <div className="text-xs font-semibold text-[var(--ng-text)]">Static Routes</div>
                 {device.staticRoutes.map((sr, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between px-2.5 py-1 rounded bg-[#0E0E12] border border-white/[0.08] text-[11px] font-mono"
+                    className="flex items-center justify-between px-2.5 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[11px] font-mono"
                   >
-                    <span className="text-[#F4F4F5]">
+                    <span className="text-[var(--ng-text)]">
                       {sr.prefix} {sr.mask} via <span className="text-[#10B981]">{sr.nextHop ?? sr.exitInterface}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => onRemoveStaticRoute(device.id, sr.prefix, sr.mask)}
-                      className="text-[#A1A1AA] hover:text-[#EF4444]"
+                      className="text-[var(--ng-text-muted)] hover:text-[#EF4444]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -930,14 +930,14 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     value={routePrefix}
                     onChange={(e) => setRoutePrefix(e.target.value)}
                     placeholder="Prefix 192.168.2.0"
-                    className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[11px] text-[#F4F4F5]"
+                    className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[11px] text-[var(--ng-text)]"
                   />
                   <input
                     type="text"
                     value={routeMask}
                     onChange={(e) => setRouteMask(e.target.value)}
                     placeholder="255.255.255.0"
-                    className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[11px] text-[#F4F4F5]"
+                    className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[11px] text-[var(--ng-text)]"
                   />
                   <div className="flex gap-1">
                     <input
@@ -945,7 +945,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       value={routeHop}
                       onChange={(e) => setRouteHop(e.target.value)}
                       placeholder="Next-hop IP"
-                      className="flex-1 min-w-0 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[11px] text-[#F4F4F5]"
+                      className="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[11px] text-[var(--ng-text)]"
                     />
                     <button
                       type="button"
@@ -959,7 +959,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                         setRoutePrefix('');
                         setRouteHop('');
                       }}
-                      className="px-2.5 py-1 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white text-[11px] font-semibold shrink-0"
+                      className="px-2.5 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-[11px] font-semibold shrink-0"
                     >
                       Add
                     </button>
@@ -971,9 +971,9 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
             {/* OSPF Configuration */}
             {(device.type === 'router' || device.type === 'l3switch') && (
-              <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2">
+              <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F4F4F5]">
+                  <span className="font-semibold text-[var(--ng-text)]">
                     OSPF Process {device.ospf?.processId ?? 1}
                   </span>
                   <span className="font-mono text-[11px] text-[#10B981]">
@@ -983,7 +983,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 {device.ospf?.networks.map((n, ni) => (
                   <div
                     key={ni}
-                    className="flex items-center justify-between px-2.5 py-1 rounded bg-[#0E0E12] border border-white/[0.08] text-[11px] font-mono"
+                    className="flex items-center justify-between px-2.5 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[11px] font-mono"
                   >
                     <span>
                       network {n.network} {n.wildcard} area {n.area}
@@ -991,7 +991,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => onRemoveOspfNetwork(device.id, ni)}
-                      className="text-[#A1A1AA] hover:text-[#EF4444]"
+                      className="text-[var(--ng-text-muted)] hover:text-[#EF4444]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1003,28 +1003,28 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     value={ospfRid}
                     onChange={(e) => setOspfRid(e.target.value)}
                     placeholder="Router-ID (opt)"
-                    className="w-28 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                    className="w-28 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                   />
                   <input
                     type="text"
                     value={ospfNet}
                     onChange={(e) => setOspfNet(e.target.value)}
                     placeholder="Network 10.0.12.0"
-                    className="w-32 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                    className="w-32 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                   />
                   <input
                     type="text"
                     value={ospfWild}
                     onChange={(e) => setOspfWild(e.target.value)}
                     placeholder="Wildcard 0.0.0.3"
-                    className="w-28 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                    className="w-28 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                   />
                   <input
                     type="number"
                     min={0}
                     value={ospfArea}
                     onChange={(e) => setOspfArea(e.target.value)}
-                    className="w-16 px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] font-mono text-[#F4F4F5]"
+                    className="w-16 px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
                   />
                   <button
                     type="button"
@@ -1041,7 +1041,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                         setOspfNet('');
                       }
                     }}
-                    className="px-2.5 py-1 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
+                    className="px-2.5 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
                   >
                     Add Network
                   </button>
@@ -1053,16 +1053,16 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
         {mode === 'cables' && (
           <div className="space-y-3">
-            <div className="rounded-lg p-3 bg-white/[0.02] border border-white/[0.08] space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
-                <Cable className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
+                <Cable className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>Patch Panel Connector</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <select
                   value={cableFromDev}
                   onChange={(e) => setCableFromDev(e.target.value)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {devices.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -1073,7 +1073,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={cableFromPort}
                   onChange={(e) => setCableFromPort(e.target.value)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {Object.keys(state.devices[cableFromDev]?.interfaces ?? {})
                     .filter((p) => !p.startsWith('Vlan') && !p.startsWith('Loopback'))
@@ -1083,11 +1083,11 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       </option>
                     ))}
                 </select>
-                <span className="text-[#A1A1AA] font-mono px-0.5">→</span>
+                <span className="text-[var(--ng-text-muted)] font-mono px-0.5">→</span>
                 <select
                   value={cableToDev}
                   onChange={(e) => setCableToDev(e.target.value)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {devices
                     .filter((d) => d.id !== cableFromDev)
@@ -1100,7 +1100,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={cableToPort}
                   onChange={(e) => setCableToPort(e.target.value)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   {Object.keys(state.devices[cableToDev]?.interfaces ?? {})
                     .filter((p) => !p.startsWith('Vlan') && !p.startsWith('Loopback'))
@@ -1113,9 +1113,12 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                 <select
                   value={cableType}
                   onChange={(e) => setCableType(e.target.value as CableType)}
-                  className="px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.12] text-[#F4F4F5] font-mono"
+                  className="px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-text)] font-mono"
                 >
                   <option value="patch">Patch</option>
+                  <option value="ethernet">Ethernet</option>
+                  <option value="trunk">Trunk (802.1Q)</option>
+                  <option value="serial">Serial</option>
                   <option value="crossover">Crossover</option>
                   <option value="fiber">Fiber</option>
                   <option value="console">Console</option>
@@ -1128,21 +1131,21 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                       onConnectPorts(cableFromDev, cableFromPort, cableToDev, cableToPort, cableType);
                     }
                   }}
-                  className="px-3 py-1 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold shrink-0"
+                  className="px-3 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold shrink-0"
                 >
                   Plug
                 </button>
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/[0.08] overflow-hidden">
-              <div className="px-3 py-2 bg-white/[0.03] border-b border-white/[0.08] text-xs font-semibold text-[#F4F4F5]">
+            <div className="rounded-lg border border-[var(--ng-border)] overflow-hidden">
+              <div className="px-3 py-2 bg-[var(--ng-surface-elevated)] border-b border-[var(--ng-border)] text-xs font-semibold text-[var(--ng-text)]">
                 Active Physical &amp; Wireless Links ({state.links.length})
               </div>
               {state.links.length === 0 ? (
-                <div className="p-3 text-xs text-[#A1A1AA]">No cables plugged in yet.</div>
+                <div className="p-3 text-xs text-[var(--ng-text-muted)]">No cables plugged in yet.</div>
               ) : (
-                <div className="divide-y divide-white/[0.06]">
+                <div className="divide-y divide-[var(--ng-border)]">
                   {state.links.map((link) => {
                     const isCon =
                       link.cableType === 'console' ||
@@ -1155,7 +1158,7 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                     return (
                       <div
                         key={link.id}
-                        className="px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-mono bg-[#0E0E12]/60"
+                        className="px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-mono bg-[var(--ng-surface-elevated)]"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
@@ -1163,17 +1166,17 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
                               isCon ? 'bg-[#38BDF8]' : up ? 'bg-[#10B981]' : 'bg-[#EF4444]'
                             }`}
                           />
-                          <span className="text-[#F4F4F5] truncate">
+                          <span className="text-[var(--ng-text)] truncate">
                             {fromDev?.name}:{link.fromInterface} ↔ {toDev?.name}:{link.toInterface}
                           </span>
-                          <span className="text-[#A1A1AA]">
+                          <span className="text-[var(--ng-text-muted)]">
                             [{link.cableType ?? 'patch'} · {speed}]
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => onDisconnectLink(link.id)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-white/[0.08] text-[#A1A1AA] hover:text-[#EF4444] shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[#EF4444] shrink-0"
                         >
                           <Scissors className="w-3 h-3" />
                           <span>Unplug</span>

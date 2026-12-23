@@ -6,7 +6,8 @@ export type DeviceType =
   | 'pc'
   | 'laptop'
   | 'server'
-  | 'ap';
+  | 'ap'
+  | 'hub';
 
 export type CliMode =
   | 'user'
@@ -22,7 +23,15 @@ export type CliMode =
 
 export type TrackId = 'ZERO' | 'CCENT' | 'CCNA' | 'CCNP' | 'SECURITY';
 
-export type CableType = 'patch' | 'crossover' | 'console' | 'fiber' | 'wireless';
+export type CableType =
+  | 'patch'
+  | 'crossover'
+  | 'console'
+  | 'fiber'
+  | 'wireless'
+  | 'ethernet'
+  | 'trunk'
+  | 'serial';
 
 export interface TerminalLine {
   id: string;

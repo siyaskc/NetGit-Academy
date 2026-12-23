@@ -25,13 +25,13 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
     <div className="flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         {/* Module Lesson Header */}
-        <div className="rounded-xl p-5 bg-[#14141B] border border-white/[0.08] space-y-2">
+        <div className="rounded-xl p-5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#7C3AED]/15 border border-[#7C3AED]/40 text-[#8B5CF6]">
+              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-accent)]">
                 {lesson.track}
               </span>
-              <span className="text-xs font-mono text-[#A1A1AA]">
+              <span className="text-xs font-mono text-[var(--ng-text-muted)]">
                 ~{lesson.estimatedMinutes} min read · Knowledge Checks: {solvedInLesson}/
                 {lesson.questions.length}
               </span>
@@ -39,14 +39,14 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
             <button
               type="button"
               onClick={onStartModuleLabs}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors"
             >
               <span>Open Module {lesson.module} Labs</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <h1 className="text-lg font-semibold text-[#F4F4F5] tracking-tight">{lesson.title}</h1>
-          <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{lesson.overview}</p>
+          <h1 className="text-lg font-semibold text-[var(--ng-text)] tracking-tight">{lesson.title}</h1>
+          <p className="text-xs sm:text-sm text-[var(--ng-text-muted)] leading-relaxed">{lesson.overview}</p>
         </div>
 
         {/* Scannable Lesson Cards */}
@@ -54,22 +54,22 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
           {lesson.sections.map((sec, idx) => (
             <article
               key={idx}
-              className="rounded-xl p-4 sm:p-5 bg-[#14141B] border border-white/[0.08] space-y-3"
+              className="rounded-xl p-4 sm:p-5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-3"
             >
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-                <h2 className="text-sm font-semibold text-[#F4F4F5]">{sec.heading}</h2>
+                <BookOpen className="w-4 h-4 text-[var(--ng-accent)] shrink-0" />
+                <h2 className="text-sm font-semibold text-[var(--ng-text)]">{sec.heading}</h2>
               </div>
 
-              <p className="text-xs sm:text-sm text-[#F4F4F5]/90 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--ng-text)] leading-relaxed">
                 {renderInlineCode(sec.summary)}
               </p>
 
               {sec.bullets && (
-                <ul className="space-y-1.5 text-xs text-[#A1A1AA]">
+                <ul className="space-y-1.5 text-xs text-[var(--ng-text-muted)]">
                   {sec.bullets.map((b, bi) => (
                     <li key={bi} className="flex items-start gap-2 leading-relaxed">
-                      <span className="font-mono text-[#8B5CF6] mt-0.5">•</span>
+                      <span className="font-mono text-[var(--ng-accent)] mt-0.5">•</span>
                       <span>{renderInlineCode(b)}</span>
                     </li>
                   ))}
@@ -77,25 +77,27 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
               )}
 
               {sec.table && (
-                <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
+                <div className="overflow-x-auto rounded-lg border border-[var(--ng-border)]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-white/[0.04] border-b border-white/[0.08]">
+                      <tr className="bg-[var(--ng-surface-elevated)] border-b border-[var(--ng-border)]">
                         {sec.table.headers.map((h) => (
-                          <th key={h} className="px-3 py-2 font-semibold text-[#F4F4F5]">
+                          <th key={h} className="px-3 py-2 font-semibold text-[var(--ng-text)]">
                             {h}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-[var(--ng-border)]">
                       {sec.table.rows.map((row, ri) => (
-                        <tr key={ri} className="bg-[#0E0E12]/50">
+                        <tr key={ri} className="bg-[var(--ng-surface)]">
                           {row.map((cell, ci) => (
                             <td
                               key={ci}
                               className={`px-3 py-2 ${
-                                ci === 0 ? 'font-mono text-[#8B5CF6] font-medium' : 'text-[#A1A1AA]'
+                                ci === 0
+                                  ? 'font-mono text-[var(--ng-accent)] font-medium'
+                                  : 'text-[var(--ng-text-muted)]'
                               }`}
                             >
                               {renderInlineCode(cell)}
@@ -118,11 +120,11 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
         </div>
 
         {/* TryHackMe-Style Knowledge Checks */}
-        <section className="rounded-xl p-4 sm:p-5 bg-[#14141B] border border-white/[0.08] space-y-4">
+        <section className="rounded-xl p-4 sm:p-5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <HelpCircle className="w-4 h-4 text-[#8B5CF6]" />
-              <h2 className="text-sm font-semibold text-[#F4F4F5]">
+              <HelpCircle className="w-4 h-4 text-[var(--ng-accent)]" />
+              <h2 className="text-sm font-semibold text-[var(--ng-text)]">
                 Knowledge Check ({solvedInLesson}/{lesson.questions.length} verified)
               </h2>
             </div>
@@ -138,11 +140,11 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="rounded-lg p-3.5 bg-[#0E0E12] border border-white/[0.08] space-y-2.5"
+                  className="rounded-lg p-3.5 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="text-xs font-medium text-[#F4F4F5] leading-relaxed">
-                      <span className="font-mono text-[#8B5CF6] mr-1.5">Q{qi + 1}.</span>
+                    <div className="text-xs font-medium text-[var(--ng-text)] leading-relaxed">
+                      <span className="font-mono text-[var(--ng-accent)] mr-1.5">Q{qi + 1}.</span>
                       {renderInlineCode(q.prompt)}
                     </div>
                     {isAlreadySolved && (
@@ -163,11 +165,11 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
                           }}
                           className={`text-left px-3 py-2 rounded-md text-xs border transition-colors ${
                             active
-                              ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                              : 'bg-white/[0.02] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                              ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                              : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                           }`}
                         >
-                          <span className="font-mono text-[10px] mr-1.5 text-[#A1A1AA]">
+                          <span className="font-mono text-[10px] mr-1.5 text-[var(--ng-text-muted)]">
                             {String.fromCharCode(65 + oi)}.
                           </span>
                           {renderInlineCode(opt)}
@@ -186,7 +188,7 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
                           onSolveQuestion(q.id);
                         }
                       }}
-                      className="px-3 py-1 rounded-md text-xs font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] disabled:opacity-40 text-white"
+                      className="px-3 py-1 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] disabled:opacity-40 text-white"
                     >
                       Check Answer
                     </button>
@@ -221,7 +223,7 @@ export const LearnPanel: React.FC<LearnPanelProps> = ({
           <button
             type="button"
             onClick={onStartModuleLabs}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-[#0E0E12]"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white"
           >
             <span>Start Hands-On Labs in {lesson.title}</span>
             <ArrowRight className="w-4 h-4" />

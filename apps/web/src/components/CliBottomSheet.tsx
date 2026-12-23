@@ -93,50 +93,51 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
   if (poppedOut) {
     return (
       <>
-        <div className="rounded-xl border border-white/[0.08] bg-[#14141B] px-3 py-2 flex items-center justify-between text-xs shrink-0">
-          <div className="flex items-center gap-2 text-[#A1A1AA]">
-            <TerminalIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+        <div className="rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 py-2 flex items-center justify-between text-xs shrink-0">
+          <div className="flex items-center gap-2 text-[var(--ng-text-muted)]">
+            <TerminalIcon className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
             <span>
-              CLI popped out ({device.name} · <code className="text-[#8B5CF6]">{prompt}</code>)
+              CLI popped out ({device.name} ·{' '}
+              <code className="text-[var(--ng-accent)]">{prompt}</code>)
             </span>
           </div>
           <button
             type="button"
             onClick={() => onSetPoppedOut(false)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[#F4F4F5]"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
           >
             <Minimize2 className="w-3 h-3" />
             <span>Dock Back</span>
           </button>
         </div>
 
-        <div className="fixed inset-0 z-50 bg-black/75 p-4 sm:p-8 flex items-center justify-center">
-          <div className="w-full max-w-4xl h-[78vh] rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#14141B] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F5]">
-                <TerminalIcon className="w-4 h-4 text-[#8B5CF6]" />
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] p-4 sm:p-8 flex items-center justify-center">
+          <div className="w-full max-w-4xl h-[78vh] rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ng-text)]">
+                <TerminalIcon className="w-4 h-4 text-[var(--ng-accent)]" />
                 <span>CLI Console — {device.name}</span>
-                <span className="font-mono text-[11px] text-[#8B5CF6]">{prompt}</span>
+                <span className="font-mono text-[11px] text-[var(--ng-accent)]">{prompt}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => onRunCommand(device.id, 'show ip interface brief')}
-                  className="px-2 py-1 rounded text-[11px] font-mono bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#D4D4D8]"
+                  className="px-2 py-1 rounded text-[11px] font-mono bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-text)]"
                 >
                   Show
                 </button>
                 <button
                   type="button"
                   onClick={() => onRunCommand(device.id, 'clear')}
-                  className="px-2 py-1 rounded text-[11px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#D4D4D8]"
+                  className="px-2 py-1 rounded text-[11px] bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-text)]"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetPoppedOut(false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[#7C3AED]/20 border border-[#8B5CF6]/45 text-[#F4F4F5]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-text)]"
                 >
                   <Minimize2 className="w-3 h-3" />
                   <span>Dock</span>
@@ -144,7 +145,7 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetPoppedOut(false)}
-                  className="p-1 rounded text-[#A1A1AA] hover:text-[#F4F4F5]"
+                  className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
                   aria-label="Close popped-out terminal"
                 >
                   <X className="w-4 h-4" />
@@ -160,7 +161,7 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
 
   return (
     <section
-      className="rounded-xl border border-white/[0.08] bg-[#14141B] overflow-hidden flex flex-col shrink-0"
+      className="rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] overflow-hidden flex flex-col shrink-0"
       style={open ? { height: `${height}px` } : undefined}
     >
       {/* Drag Resize Handle (visible when bottom sheet expanded) */}
@@ -173,31 +174,31 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
             e.preventDefault();
             setResizing(true);
           }}
-          className="h-1.5 w-full cursor-ns-resize bg-white/[0.03] hover:bg-[#7C3AED]/50 transition-colors flex items-center justify-center shrink-0"
+          className="h-1.5 w-full cursor-ns-resize bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] transition-colors flex items-center justify-center shrink-0"
           title="Drag to resize CLI terminal height"
         >
-          <span className="w-10 h-0.5 rounded-full bg-white/20" />
+          <span className="w-10 h-0.5 rounded-full bg-[var(--ng-border)]" />
         </div>
       )}
 
       {/* Compact Sheet Bar with Quick Presets: Show / Clear / Pop out */}
-      <div className="px-3 py-1.5 border-b border-white/[0.06] bg-[#14141B] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3 py-1.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0 overflow-x-auto">
           <button
             type="button"
             onClick={onToggleOpen}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4F4F5] hover:text-[#8B5CF6] transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ng-text)] hover:text-[var(--ng-accent)] transition-colors shrink-0"
           >
-            <TerminalIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+            <TerminalIcon className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
             <span>CLI Sheet</span>
             {open ? (
-              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
             ) : (
-              <ChevronUp className="w-3.5 h-3.5 text-[#A1A1AA]" />
+              <ChevronUp className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
             )}
           </button>
 
-          <span className="text-white/15">|</span>
+          <span className="text-[var(--ng-border)]">|</span>
 
           <div className="flex items-center gap-1 overflow-x-auto">
             {devices.slice(0, 6).map((d) => {
@@ -215,8 +216,8 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
                   }}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono border transition-colors shrink-0 ${
                     active
-                      ? 'bg-[#7C3AED]/20 border-[#8B5CF6]/60 text-[#F4F4F5]'
-                      : 'bg-white/[0.02] border-white/[0.07] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                   }`}
                 >
                   <span
@@ -243,13 +244,13 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
               }
             }}
             title={open ? 'Run show ip interface brief' : 'Expand CLI sheet'}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#F4F4F5]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-text)]"
           >
             {open ? (
               <span className="font-mono text-[#10B981]">Show</span>
             ) : (
               <>
-                <Maximize2 className="w-3 h-3 text-[#8B5CF6]" />
+                <Maximize2 className="w-3 h-3 text-[var(--ng-accent)]" />
                 <span>Show</span>
               </>
             )}
@@ -259,7 +260,7 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
             type="button"
             onClick={() => onRunCommand(device.id, 'clear')}
             title="Clear active device terminal"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
           >
             <Eraser className="w-3 h-3" />
             <span>Clear</span>
@@ -269,9 +270,9 @@ export const CliBottomSheet: React.FC<CliBottomSheetProps> = ({
             type="button"
             onClick={() => onSetPoppedOut(true)}
             title="Pop out CLI terminal window"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-white/[0.04] hover:bg-[#7C3AED]/20 border border-white/[0.08] hover:border-[#8B5CF6]/50 text-[#A1A1AA] hover:text-[#F4F4F5]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-[var(--ng-surface-elevated)] hover:bg-[var(--ng-accent-soft)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
           >
-            <ExternalLink className="w-3 h-3 text-[#8B5CF6]" />
+            <ExternalLink className="w-3 h-3 text-[var(--ng-accent)]" />
             <span>Pop out</span>
           </button>
         </div>

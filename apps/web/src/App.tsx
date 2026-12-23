@@ -19,11 +19,13 @@ import {
   bindInterfaceAclVisual,
   buildNetworkStateFromLab,
   cloneNetworkState,
+  computeLabProgress,
   connectCable,
   createDeviceState,
   disconnectCable,
   findNextUnlockedLab,
   getLabLockState,
+  isConsolePort,
   makeTerminalLine,
   removeAclRuleVisual,
   removeDevice,
@@ -49,7 +51,7 @@ import {
   NetworkState,
   PduSimulationTrace,
 } from '@netgit/engine';
-import { HeaderBar, WorkspaceSection } from './components/HeaderBar';
+import { HeaderBar, ThemeMode, WorkspaceSection } from './components/HeaderBar';
 import {
   LearningPathSidebar,
   TrackFilter,
@@ -63,17 +65,17 @@ import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
 import { SettingsModal, SettingsSectionFocus } from './components/SettingsModal';
 import { SignInModal } from './components/SignInModal';
+import { SplashOverlay } from './components/SplashOverlay';
 import { TourModal } from './components/TourModal';
 import { FooterBar } from './components/FooterBar';
 import {
   AuthSession,
   FREE_TRIAL_LAB_LIMIT,
   canAccessLabWithTrial,
-  createGuestSession,
   getTrialStatus,
   loadSavedAuthSession,
-  saveAuthSession,
-  signInDemoOrLocalAccount,
+  signInWithEmail,
+  signOutSession,
   syncProgressWithProfile,
 } from './auth/trialGate';
 
@@ -81,6 +83,15 @@ const PROGRESS_STORAGE_KEY = 'netgit_academy_progress_v1';
 const LEARN_STORAGE_KEY = 'netgit_academy_learn_v1';
 const TOUR_STORAGE_KEY = 'netgit_academy_tour_seen_v1';
 const SETTINGS_STORAGE_KEY = 'netgit_academy_settings_v1';
+const THEME_STORAGE_KEY = 'netgit_theme';
+
+function loadSavedTheme(): ThemeMode {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
 
 interface AcademySettings {
   unlockAllReviewMode: boolean;
@@ -238,6 +249,7 @@ export function App() {
     loadSavedLearnProgress()
   );
   const [settings, setSettings] = useState<AcademySettings>(() => loadSavedSettings());
+  const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [authSession, setAuthSession] = useState<AuthSession>(() => loadSavedAuthSession());
   const [signInOpen, setSignInOpen] = useState<boolean>(false);
   const [signInReason, setSignInReason] = useState<string | null>(null);
@@ -330,6 +342,15 @@ export function App() {
     }
   }, [settings]);
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore theme storage write errors
+    }
+  }, [theme]);
+
   const lessonsMap = customLessons ?? MODULE_LESSONS;
 
   const trialStatus = useMemo(
@@ -379,6 +400,22 @@ export function App() {
 
   const currentNetwork = sandboxMode ? sandboxState : labState;
   const currentSelectedDevice = sandboxMode ? sandboxSelectedId : selectedDeviceId;
+
+  const labProgress = useMemo(() => {
+    if (!activeLab) {
+      return {
+        percent: 0,
+        placedDevices: 0,
+        expectedDevices: 0,
+        connectedCables: 0,
+        expectedCables: 0,
+        verifiedTasks: 0,
+        totalTasks: 0,
+        taskStatus: {},
+      };
+    }
+    return computeLabProgress(activeLab, currentNetwork, taskResults);
+  }, [activeLab, currentNetwork, taskResults]);
 
   // Exit Focus Mode on Escape
   useEffect(() => {
@@ -783,6 +820,9 @@ export function App() {
     setTaskResults({});
     setLastGrade(null);
     setGradeModalReport(null);
+    setPduTrace(null);
+    setPduStepIdx(0);
+    setPduPlaying(false);
   };
 
   const handleInjectFault = () => {
@@ -793,6 +833,71 @@ export function App() {
     setTaskResults({});
     setLastGrade(null);
     setGradeModalReport(null);
+    setPduTrace(null);
+  };
+
+  const handleInspectPath = () => {
+    setSimMode('simulation');
+    setInspectorTab('packets');
+    setInspectorOpen(true);
+    handleStartTrace();
+  };
+
+  const handleSimulateLinkFlap = () => {
+    const net = currentNetwork;
+    // Prefer a connected network infrastructure interface, falling back to any connected non-console port
+    const devOrder = [
+      net.devices[currentSelectedDevice],
+      ...Object.values(net.devices),
+    ].filter((d): d is NonNullable<typeof d> => Boolean(d));
+
+    let chosenDevId = '';
+    let chosenIface = '';
+    for (const dev of devOrder) {
+      const linkMatch = net.links.find(
+        (l) =>
+          (l.fromDevice === dev.id && !isConsolePort(l.fromInterface)) ||
+          (l.toDevice === dev.id && !isConsolePort(l.toInterface))
+      );
+      if (linkMatch) {
+        chosenDevId = dev.id;
+        chosenIface =
+          linkMatch.fromDevice === dev.id ? linkMatch.fromInterface : linkMatch.toInterface;
+        break;
+      }
+    }
+
+    if (!chosenDevId) {
+      const fallbackDev = devOrder[0];
+      const fallbackIface = fallbackDev
+        ? Object.keys(fallbackDev.interfaces).find((n) => !isConsolePort(n))
+        : undefined;
+      if (fallbackDev && fallbackIface) {
+        chosenDevId = fallbackDev.id;
+        chosenIface = fallbackIface;
+      }
+    }
+
+    if (!chosenDevId || !chosenIface) return;
+
+    const currAdmin = net.devices[chosenDevId]?.interfaces[chosenIface]?.adminUp ?? true;
+    const nextAdmin = !currAdmin;
+
+    updateCurrentNetwork((prev) => {
+      const next = setInterfaceAdmin(prev, chosenDevId, chosenIface, nextAdmin);
+      const dev = next.devices[chosenDevId];
+      if (dev) {
+        dev.terminalLines.push(
+          makeTerminalLine(
+            `[Link Flap] ${dev.name} ${chosenIface} -> ${nextAdmin ? 'UP (no shutdown)' : 'DOWN (simulated fault)'}`,
+            nextAdmin ? 'success' : 'error'
+          )
+        );
+      }
+      return next;
+    });
+
+    handleSelectDeviceInDrawer(chosenDevId, chosenIface);
   };
 
   const handleToggleSandbox = () => {
@@ -806,8 +911,8 @@ export function App() {
     });
   };
 
-  const handleAddSandboxDevice = (type: DeviceType, dropX?: number, dropY?: number) => {
-    setSandboxState((prev) => {
+  const handleAddDevice = (type: DeviceType, dropX?: number, dropY?: number) => {
+    updateCurrentNetwork((prev) => {
       const prefixMap: Record<DeviceType, string> = {
         router: 'R',
         l2switch: 'SW',
@@ -817,20 +922,36 @@ export function App() {
         laptop: 'LAP',
         server: 'SRV',
         ap: 'AP',
+        hub: 'HUB',
       };
-      const prefix = prefixMap[type];
+      const expectedMissing =
+        !sandboxMode && activeLab
+          ? activeLab.topology.devices.find((d) => d.type === type && !prev.devices[d.id])
+          : undefined;
+      const prefix = prefixMap[type] ?? 'DEV';
       let num = 1;
       while (prev.devices[`${prefix}${num}`]) num++;
-      const id = `${prefix}${num}`;
+      const id = expectedMissing?.id ?? `${prefix}${num}`;
+      const name = expectedMissing?.name ?? id;
       const existing = Object.values(prev.devices);
       const freeSlot = SANDBOX_SLOTS.find(
         ([sx, sy]) => !existing.some((d) => Math.hypot(d.x - sx, d.y - sy) < 120)
       );
       const count = existing.length;
-      const x = typeof dropX === 'number' ? dropX : freeSlot ? freeSlot[0] : 150 + ((count * 90) % 600);
-      const y = typeof dropY === 'number' ? dropY : freeSlot ? freeSlot[1] : 275;
-      const dev = createDeviceState(id, id, type, x, y);
-      setSandboxSelectedId(id);
+      const x =
+        typeof dropX === 'number'
+          ? dropX
+          : expectedMissing?.x ?? (freeSlot ? freeSlot[0] : 150 + ((count * 90) % 600));
+      const y =
+        typeof dropY === 'number'
+          ? dropY
+          : expectedMissing?.y ?? (freeSlot ? freeSlot[1] : 275);
+      const dev = createDeviceState(id, name, type, x, y);
+      if (sandboxMode) {
+        setSandboxSelectedId(id);
+      } else {
+        setSelectedDeviceId(id);
+      }
       return {
         ...prev,
         devices: { ...prev.devices, [id]: dev },
@@ -838,11 +959,15 @@ export function App() {
     });
   };
 
-  const handleDeleteSandboxDevice = (deviceId: string) => {
-    setSandboxState((prev) => {
+  const handleDeleteDevice = (deviceId: string) => {
+    updateCurrentNetwork((prev) => {
       const next = removeDevice(prev, deviceId);
       const remaining = Object.keys(next.devices);
-      setSandboxSelectedId(remaining[0] ?? '');
+      if (sandboxMode) {
+        setSandboxSelectedId(remaining[0] ?? '');
+      } else {
+        setSelectedDeviceId(remaining[0] ?? '');
+      }
       return next;
     });
   };
@@ -947,16 +1072,26 @@ export function App() {
 
   if (!activeLab) {
     return (
-      <div className="min-h-screen bg-[#0E0E12] text-[#F4F4F5] flex items-center justify-center p-6">
-        No labs found in <code className="mx-1 text-[#8B5CF6]">packages/labs/</code>.
+      <div className="min-h-screen bg-[var(--ng-bg)] text-[var(--ng-text)] flex items-center justify-center p-6">
+        No labs found in <code className="mx-1 text-[var(--ng-accent)]">packages/labs/</code>.
       </div>
     );
   }
 
   const activeLesson = lessonsMap[activeLearnModule] ?? MODULE_LESSONS[1];
 
+  const handleSignOut = () => {
+    const guest = signOutSession();
+    setAuthSession(guest);
+    if (activeLab && activeLab.order > FREE_TRIAL_LAB_LIMIT && labs[0]) {
+      setActiveLabId(labs[0].id);
+    }
+  };
+
   return (
-    <div className="h-screen flex flex-col bg-[#0E0E12] text-[#F4F4F5] overflow-hidden">
+    <div className="h-screen flex flex-col bg-[var(--ng-bg)] text-[var(--ng-text)] overflow-hidden transition-colors duration-150">
+      <SplashOverlay />
+
       {!focusMode ? (
         <HeaderBar
           curriculumOpen={curriculumOpen}
@@ -990,7 +1125,10 @@ export function App() {
           activeFault={activeFault}
           session={authSession}
           trialStatus={trialStatus}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
           onOpenSignIn={() => openSignInPrompt()}
+          onSignOut={handleSignOut}
           onOpenDesktop={() => {
             setSettingsFocus('desktop');
             setSettingsOpen(true);
@@ -1006,9 +1144,9 @@ export function App() {
         <button
           type="button"
           onClick={() => setFocusMode(false)}
-          className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#14141B]/95 hover:bg-[#1A1A23] border border-[#8B5CF6]/45 text-xs font-medium text-[#F4F4F5] shadow-xl backdrop-blur-md transition-colors"
+          className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--ng-surface)] hover:bg-[var(--ng-surface-elevated)] border border-[var(--ng-accent)] text-xs font-medium text-[var(--ng-text)] shadow-xl backdrop-blur-md transition-colors"
         >
-          <Minimize2 className="w-3.5 h-3.5 text-[#8B5CF6]" />
+          <Minimize2 className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
           <span>Exit Focus Mode</span>
         </button>
       )}
@@ -1065,45 +1203,45 @@ export function App() {
             />
           </main>
         ) : !sandboxMode && !activeLabUnlocked ? (
-          <main className="flex-1 flex items-center justify-center p-6 bg-[#0E0E12] overflow-y-auto">
-            <div className="w-full max-w-lg rounded-xl border border-white/[0.08] bg-[#14141B] p-6 space-y-5 shadow-2xl">
+          <main className="flex-1 flex items-center justify-center p-6 bg-[var(--ng-bg)] overflow-y-auto">
+            <div className="w-full max-w-lg rounded-xl border border-[var(--ng-border)] bg-[var(--ng-surface)] p-6 space-y-5 shadow-2xl">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
                   <Lock className="w-5 h-5 text-[#F59E0B]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[#A1A1AA]">
+                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[var(--ng-text-muted)]">
                     <span>Lab {String(activeLab.order).padStart(3, '0')}</span>
                     <span>&middot;</span>
                     <span>Module {activeLab.module}</span>
                     <span>&middot;</span>
                     <span>{activeLab.track}</span>
                   </div>
-                  <h2 className="mt-1 text-base font-semibold text-[#F4F4F5]">{activeLab.title}</h2>
+                  <h2 className="mt-1 text-base font-semibold text-[var(--ng-text)]">{activeLab.title}</h2>
                 </div>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#A1A1AA]">
+              <p className="text-xs leading-relaxed text-[var(--ng-text-muted)]">
                 {!activeTrialAllowed ? (
                   <>
-                    Guest Trial includes Labs 1–{FREE_TRIAL_LAB_LIMIT}. Sign in for free to unlock Lab{' '}
-                    {String(activeLab.order).padStart(3, '0')}–150, full AI Voice Mentor coaching, and profile sync.
+                    Guest Trial includes Labs 1–{FREE_TRIAL_LAB_LIMIT}. Sign in with your email to unlock Lab{' '}
+                    {String(activeLab.order).padStart(3, '0')}–150 and full AI Voice Mentor coaching.
                   </>
                 ) : (
                   <>
                     Sequential progression is active. Complete the previous lab to unlock this topology, or turn on{' '}
-                    <strong className="text-[#F4F4F5]">Unlock All (Review Mode)</strong> in Settings to inspect any lab directly.
+                    <strong className="text-[var(--ng-text)]">Unlock All (Review Mode)</strong> in Settings to inspect any lab directly.
                   </>
                 )}
               </p>
 
               {activeLockStatus?.prerequisiteLab && (
-                <div className="rounded-lg border border-white/[0.08] bg-[#0E0E12] px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] px-3.5 py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#71717A]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--ng-text-muted)]">
                       Required Prerequisite
                     </div>
-                    <div className="text-xs font-medium text-[#E4E4E7] truncate mt-0.5">
+                    <div className="text-xs font-medium text-[var(--ng-text)] truncate mt-0.5">
                       Lab {String(activeLockStatus.prerequisiteLab.order).padStart(3, '0')}:{' '}
                       {activeLockStatus.prerequisiteLab.title}
                     </div>
@@ -1111,7 +1249,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => handleSelectLab(activeLockStatus.prerequisiteLab!.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-[#F4F4F5] shrink-0 transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-xs font-medium text-[var(--ng-text)] shrink-0 transition-colors"
                   >
                     <span>Open</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1124,7 +1262,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => handleSelectLab(nextUnlockedLab.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-medium transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-medium transition-colors"
                   >
                     <span>
                       Go to Next Unlocked (Lab {String(nextUnlockedLab.order).padStart(3, '0')})
@@ -1137,7 +1275,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => openSignInPrompt(`Unlock Lab ${String(activeLab.order).padStart(3, '0')}–150`)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-medium transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-medium transition-colors"
                   >
                     <Unlock className="w-3.5 h-3.5" />
                     <span>Sign In to Unlock Labs 5–150</span>
@@ -1149,9 +1287,9 @@ export function App() {
                       setSettingsFocus('all');
                       setSettingsOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#E4E4E7] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-xs font-medium text-[var(--ng-text)] transition-colors"
                   >
-                    <Unlock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <Unlock className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                     <span>Unlock All (Review Mode)</span>
                   </button>
                 )}
@@ -1162,7 +1300,7 @@ export function App() {
                     setActiveLearnModule(activeLab.module);
                     setWorkspaceSection('learn');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-xs text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--ng-surface-elevated)] hover:border-[#10B981] border border-[var(--ng-border)] text-xs text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] transition-colors"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#10B981]" />
                   <span>Read Module {activeLab.module} Theory</span>
@@ -1172,10 +1310,48 @@ export function App() {
           </main>
         ) : (
           <>
-            {/* Primary Stage (~72% unobstructed canvas + compact resizable bottom CLI sheet) */}
-            <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 sm:p-4 gap-3 overflow-hidden">
+            {/* Primary Stage (~72% unobstructed canvas + live lab progress bar + bottom CLI sheet) */}
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 sm:p-4 gap-2.5 overflow-hidden">
+              {!sandboxMode && !focusMode && (
+                <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3.5 py-2 flex items-center justify-between gap-4 shrink-0">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-accent)] shrink-0">
+                      Lab {String(activeLab.order).padStart(3, '0')}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--ng-text)] truncate">
+                      {activeLab.title}
+                    </span>
+                    <span className="hidden md:inline text-[11px] font-mono text-[var(--ng-text-muted)] shrink-0">
+                      · Checks {labProgress.verifiedTasks}/{labProgress.totalTasks} · Nodes {labProgress.placedDevices}/{labProgress.expectedDevices}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="w-28 sm:w-36 h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          labProgress.percent === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
+                        }`}
+                        style={{ width: `${labProgress.percent}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                        labProgress.percent === 100
+                          ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+                          : 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)]/40 text-[var(--ng-accent)]'
+                      }`}
+                    >
+                      {labProgress.percent}% Complete
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <TopologyCanvas
                 state={currentNetwork}
+                lab={sandboxMode ? undefined : activeLab}
+                progress={sandboxMode ? undefined : labProgress}
                 selectedDeviceId={currentSelectedDevice}
                 selectedPortName={selectedPortName}
                 simMode={simMode}
@@ -1186,6 +1362,9 @@ export function App() {
                 pduTrace={pduTrace}
                 pduStepIdx={pduStepIdx}
                 onStartTrace={handleStartTrace}
+                onInspectPath={handleInspectPath}
+                onSimulateLinkFlap={handleSimulateLinkFlap}
+                onResetFault={handleResetLab}
                 onOpenPacketsTab={() => {
                   setInspectorTab('packets');
                   setInspectorOpen(true);
@@ -1194,8 +1373,8 @@ export function App() {
                 onMoveDevice={handleMoveDevice}
                 onConnectPorts={handleConnectPorts}
                 onDisconnectLink={handleDisconnectLink}
-                onAddDevice={handleAddSandboxDevice}
-                onDeleteDevice={handleDeleteSandboxDevice}
+                onAddDevice={handleAddDevice}
+                onDeleteDevice={handleDeleteDevice}
                 onClearSandbox={handleClearSandbox}
               />
 
@@ -1229,6 +1408,7 @@ export function App() {
                 activeFault={activeFault}
                 lastGrade={lastGrade}
                 taskResults={taskResults}
+                progress={labProgress}
                 session={authSession}
                 onRequireSignIn={(msg) => openSignInPrompt(msg)}
                 onCheckTask={handleCheckTask}
@@ -1379,20 +1559,12 @@ export function App() {
         session={authSession}
         trialStatus={trialStatus}
         onClose={() => setSignInOpen(false)}
-        onSignInDemo={(displayName, email, provider) => {
-          const next = signInDemoOrLocalAccount(displayName, email, provider);
+        onContinueWithEmail={(email) => {
+          const next = signInWithEmail(email);
           setAuthSession(next);
           setSignInReason(null);
         }}
-        onSignOut={() => {
-          const guest = createGuestSession();
-          saveAuthSession(guest);
-          setAuthSession(guest);
-          if (activeLab && activeLab.order > FREE_TRIAL_LAB_LIMIT && labs[0]) {
-            setActiveLabId(labs[0].id);
-          }
-        }}
-        onSyncNow={() => syncProgressWithProfile(authSession, completedLabIds)}
+        onSignOut={handleSignOut}
       />
 
       <TourModal open={tourOpen} onClose={handleCloseTour} />

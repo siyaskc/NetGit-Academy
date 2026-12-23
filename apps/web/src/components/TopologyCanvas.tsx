@@ -4,10 +4,13 @@ import {
   Cable,
   Eye,
   EyeOff,
+  GitCompare,
   Plus,
+  RotateCcw,
   Scissors,
   Send,
   Trash2,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -15,6 +18,8 @@ import {
   CableType,
   DeviceState,
   DeviceType,
+  LabDefinition,
+  LabLiveProgress,
   NetworkState,
   PduSimulationTrace,
   computeStpSummary,
@@ -31,6 +36,8 @@ import {
 } from './HardwareChassis';
 
 interface TopologyCanvasProps {
+  lab?: LabDefinition;
+  progress?: LabLiveProgress;
   state: NetworkState;
   selectedDeviceId: string;
   selectedPortName?: string;
@@ -43,6 +50,9 @@ interface TopologyCanvasProps {
   pduStepIdx: number;
   onStartTrace: () => void;
   onOpenPacketsTab: () => void;
+  onInspectPath: () => void;
+  onSimulateLinkFlap: () => void;
+  onResetFault: () => void;
   onSelectDevice: (deviceId: string, portName?: string) => void;
   onMoveDevice: (deviceId: string, x: number, y: number) => void;
   onConnectPorts: (
@@ -58,18 +68,29 @@ interface TopologyCanvasProps {
   onClearSandbox: () => void;
 }
 
-const PALETTE_ITEMS: Array<{ type: DeviceType; label: string; short: string }> = [
-  { type: 'router', label: 'Router', short: 'RTR' },
-  { type: 'l2switch', label: 'L2 Switch', short: 'L2-SW' },
-  { type: 'l3switch', label: 'L3 Switch', short: 'L3-SW' },
-  { type: 'firewall', label: 'Firewall', short: 'FW' },
+const DEVICE_PICKER_ITEMS: Array<{ type: DeviceType; label: string; short: string }> = [
   { type: 'pc', label: 'PC', short: 'PC' },
   { type: 'laptop', label: 'Laptop', short: 'LAP' },
+  { type: 'l2switch', label: 'Switch', short: 'SW' },
+  { type: 'router', label: 'Router', short: 'RTR' },
+  { type: 'firewall', label: 'Firewall', short: 'FW' },
+  { type: 'hub', label: 'Hub', short: 'HUB' },
+  { type: 'l3switch', label: 'L3 Switch', short: 'L3' },
   { type: 'server', label: 'Server', short: 'SRV' },
   { type: 'ap', label: 'AP', short: 'AP' },
 ];
 
+const CABLE_PICKER_ITEMS: Array<{ id: 'auto' | CableType; label: string }> = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'ethernet', label: 'Ethernet' },
+  { id: 'trunk', label: 'Trunk' },
+  { id: 'serial', label: 'Serial' },
+  { id: 'console', label: 'Console' },
+];
+
 export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
+  lab,
+  progress,
   state,
   selectedDeviceId,
   selectedPortName,
@@ -82,6 +103,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   pduStepIdx,
   onStartTrace,
   onOpenPacketsTab,
+  onInspectPath,
+  onSimulateLinkFlap,
+  onResetFault,
   onSelectDevice,
   onMoveDevice,
   onConnectPorts,
@@ -122,13 +146,13 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
   const [hoveredPort, setHoveredPort] = useState<{ deviceId: string; port: string } | null>(null);
   const [showCableLabels, setShowCableLabels] = useState(true);
-  const [showPalette, setShowPalette] = useState(false);
+  const [showPickerTray, setShowPickerTray] = useState(false);
+  const [compareExpected, setCompareExpected] = useState(false);
   const [pduProgress, setPduProgress] = useState<number>(0);
 
   const stp = useMemo(() => computeStpSummary(state), [state]);
   const devices = Object.values(state.devices);
 
-  // Release stale cable/selection references if devices or links were deleted
   useEffect(() => {
     if (cableStart && !state.devices[cableStart.deviceId]) setCableStart(null);
     if (dragCable && !state.devices[dragCable.fromDevice]) setDragCable(null);
@@ -139,9 +163,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-  }, [Object.keys(state.devices).join(',')]);
+    setCompareExpected(false);
+  }, [lab?.id]);
 
-  // Animate PDU travel along current hop
   useEffect(() => {
     if (!pduTrace || pduTrace.hops.length === 0) return;
     setPduProgress(0);
@@ -151,13 +175,53 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       setPduProgress(t);
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      }
+      if (t < 1) rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [pduTrace, pduStepIdx]);
+
+  // Compute expected missing links for Compare Expected overlay without revealing CLI commands
+  const missingExpectedLinks = useMemo(() => {
+    if (!compareExpected || !lab || sandboxMode) return [];
+    const expected: Array<{ fromDevice: string; fromInterface?: string; toDevice: string; toInterface?: string }> = [];
+    for (const l of lab.topology.links) {
+      expected.push({
+        fromDevice: l.from[0],
+        fromInterface: l.from[1],
+        toDevice: l.to[0],
+        toInterface: l.to[1],
+      });
+    }
+    for (const chk of lab.checks) {
+      if (chk.type === 'link_exists') {
+        expected.push({
+          fromDevice: chk.fromDevice,
+          fromInterface: chk.fromInterface,
+          toDevice: chk.toDevice,
+          toInterface: chk.toInterface,
+        });
+      }
+    }
+    return expected.filter(
+      (exp) =>
+        !state.links.some(
+          (l) =>
+            (l.fromDevice === exp.fromDevice && l.toDevice === exp.toDevice) ||
+            (l.fromDevice === exp.toDevice && l.toDevice === exp.fromDevice)
+        )
+    );
+  }, [compareExpected, lab, sandboxMode, state.links]);
+
+  const compareMismatchDevices = useMemo(() => {
+    const set = new Set<string>();
+    if (!compareExpected) return set;
+    for (const m of missingExpectedLinks) {
+      set.add(m.fromDevice);
+      set.add(m.toDevice);
+    }
+    return set;
+  }, [compareExpected, missingExpectedLinks]);
 
   const vbW = 900 / zoom;
   const vbH = 390 / zoom;
@@ -249,6 +313,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     }
   };
 
+  const chosenCableType = cableChoice === 'auto' ? undefined : cableChoice;
+
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragCable) {
       const pt = toSvgCoords(e.clientX, e.clientY, false);
@@ -269,8 +335,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     setDraggingDeviceId(null);
     setPanDrag(null);
   };
-
-  const chosenCableType = cableChoice === 'auto' ? undefined : cableChoice;
 
   const handlePortPointerDown = (
     e: React.PointerEvent<SVGGElement>,
@@ -370,26 +434,26 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       })()
     : null;
 
-  const paletteVisible = sandboxMode || showPalette;
+  const trayOpen = sandboxMode || showPickerTray;
 
   return (
     <section className="flex-1 min-h-0 glass-surface rounded-xl overflow-hidden flex flex-col">
-      {/* Slim Hardware Canvas Toolbar */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#14141B] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      {/* Slim Canvas Toolbar + Live Topology Comparison + Option Chips */}
+      <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <select
-            value={cableChoice}
-            onChange={(e) => setCableChoice(e.target.value as 'auto' | CableType)}
-            className="px-2 py-1 rounded-md text-[11px] font-mono bg-[#0E0E12] border border-white/[0.1] text-[#F4F4F5]"
-            title="Cable media type"
+          <button
+            type="button"
+            onClick={() => setShowPickerTray((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+              trayOpen
+                ? 'bg-[var(--ng-accent)]/15 border-[var(--ng-accent)] text-[var(--ng-text)]'
+                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+            }`}
+            title="Toggle Packet Tracer Device & Cable Picker Tray"
           >
-            <option value="auto">Auto Cable</option>
-            <option value="patch">Cat6 Patch</option>
-            <option value="crossover">Crossover</option>
-            <option value="fiber">Fiber SFP</option>
-            <option value="console">Console</option>
-            <option value="wireless">Wireless</option>
-          </select>
+            <Plus className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+            <span>Devices &amp; Cables</span>
+          </button>
 
           <button
             type="button"
@@ -399,8 +463,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
               toolMode === 'cable'
-                ? 'bg-[#7C3AED] border-[#8B5CF6] text-white'
-                : 'bg-white/[0.03] border-white/[0.08] text-[#F4F4F5] hover:border-[#8B5CF6]/50'
+                ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
             }`}
           >
             <Cable className="w-3.5 h-3.5" />
@@ -408,8 +472,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               {toolMode === 'cable'
                 ? cableStart
                   ? `${cableStart.deviceId}:${cableStart.port} -> Target`
-                  : 'Pick Port A'
-                : 'Plug Cable'}
+                  : `Wire (${cableChoice})`
+                : 'Wire Cable'}
             </span>
           </button>
 
@@ -421,73 +485,104 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             }}
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
               toolMode === 'unplug'
-                ? 'bg-[#EF4444]/20 border-[#EF4444] text-[#EF4444]'
-                : 'bg-white/[0.03] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                ? 'bg-[#EF4444]/15 border-[#EF4444] text-[#EF4444]'
+                : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
-            title="Click any cable or connected socket to unplug"
+            title="Click any cable or socket to unplug"
           >
             <Scissors className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Unplug</span>
           </button>
 
-          {!sandboxMode && (
-            <button
-              type="button"
-              onClick={() => setShowPalette((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
-                showPalette
-                  ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                  : 'bg-white/[0.03] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+          {progress && !sandboxMode && (
+            <span
+              className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-mono border ${
+                progress.connectedCables >= progress.expectedCables &&
+                progress.placedDevices >= progress.expectedDevices
+                  ? 'bg-[#10B981]/10 border-[#10B981]/35 text-[#10B981]'
+                  : 'bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B]'
               }`}
-              title="Toggle drag-and-drop hardware palette"
+              title="Placed devices & connected cables compared against expected lab topology"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Devices</span>
-            </button>
+              <span>
+                Dev {progress.placedDevices}/{progress.expectedDevices} · Links{' '}
+                {progress.connectedCables}/{progress.expectedCables}
+              </span>
+            </span>
           )}
 
-          {sandboxMode && selectedDeviceId && state.devices[selectedDeviceId] && (
-            <>
-              <button
-                type="button"
-                onClick={() => onDeleteDevice(selectedDeviceId)}
-                className="p-1 rounded-md border border-white/[0.08] bg-white/[0.03] text-[#EF4444] hover:bg-[#EF4444]/15"
-                title="Remove selected device"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={onClearSandbox}
-                className="px-2 py-1 rounded-md text-[11px] text-[#A1A1AA] hover:text-[#F4F4F5] border border-white/[0.08]"
-              >
-                Clear
-              </button>
-            </>
+          {selectedDeviceId && state.devices[selectedDeviceId] && (sandboxMode || showPickerTray) && (
+            <button
+              type="button"
+              onClick={() => onDeleteDevice(selectedDeviceId)}
+              className="p-1 rounded-md border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] text-[#EF4444] hover:bg-[#EF4444]/15"
+              title="Remove selected device"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {sandboxMode && (
+            <button
+              type="button"
+              onClick={onClearSandbox}
+              className="px-2 py-1 rounded-md text-[11px] text-[var(--ng-muted)] hover:text-[var(--ng-text)] border border-[var(--ng-border)]"
+            >
+              Clear
+            </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="hidden xl:flex items-center gap-2 text-[10px] font-mono text-[#A1A1AA] mr-1">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-              Up
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
-              STP Blk
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
-              Down
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-              Console
-            </span>
-          </div>
+        {/* Option Chips + Zoom Controls */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {!sandboxMode && (
+            <div className="hidden sm:flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onInspectPath}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
+                title="Highlight active packet path & trace headers"
+              >
+                <Activity className="w-3 h-3 text-[#10B981]" />
+                <span>Inspect Path</span>
+              </button>
 
-          <div className="inline-flex items-center rounded-md border border-white/[0.08] bg-[#0E0E12] overflow-hidden">
+              <button
+                type="button"
+                onClick={onSimulateLinkFlap}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[#F59E0B] transition-colors"
+                title="Flap an active port to test failover & link LED alerts"
+              >
+                <Zap className="w-3 h-3 text-[#F59E0B]" />
+                <span>Simulate Link Flap</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCompareExpected((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border transition-colors ${
+                  compareExpected
+                    ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-[#F59E0B]'
+                    : 'border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
+                }`}
+                title="Overlay missing expected links gently without giving away CLI commands"
+              >
+                <GitCompare className="w-3 h-3" />
+                <span>Compare Expected</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onResetFault}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
+                title="Reset or re-roll fault scenario"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset Fault</span>
+              </button>
+            </div>
+          )}
+
+          <div className="inline-flex items-center rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -496,7 +591,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 setPan((p) => clampPan(p.x, p.y, next));
               }}
               title="Zoom Out"
-              className="px-1.5 py-1 text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+              className="px-1.5 py-1 text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
               aria-label="Zoom out"
             >
               <ZoomOut className="w-3 h-3" />
@@ -508,7 +603,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 setPan({ x: 0, y: 0 });
               }}
               title="Reset zoom & pan (100%)"
-              className="px-1.5 py-1 text-[10px] font-mono text-[#A1A1AA] hover:text-[#F4F4F5] border-x border-white/[0.08]"
+              className="px-1.5 py-1 text-[10px] font-mono text-[var(--ng-muted)] hover:text-[var(--ng-text)] border-x border-[var(--ng-border)]"
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -520,7 +615,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 setPan((p) => clampPan(p.x, p.y, next));
               }}
               title="Zoom In"
-              className="px-1.5 py-1 text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+              className="px-1.5 py-1 text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)]"
               aria-label="Zoom in"
             >
               <ZoomIn className="w-3 h-3" />
@@ -530,11 +625,11 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           <button
             type="button"
             onClick={() => setShowCableLabels((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[#A1A1AA] hover:text-[#F4F4F5] bg-white/[0.03] border border-white/[0.08]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)]"
             title={showCableLabels ? 'Hide cable badges' : 'Show cable badges'}
           >
             {showCableLabels ? (
-              <Eye className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Eye className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
             ) : (
               <EyeOff className="w-3.5 h-3.5" />
             )}
@@ -542,33 +637,58 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </div>
       </div>
 
-      {/* Packet Tracer Drag-and-Drop Hardware Palette */}
-      {paletteVisible && (
-        <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#1A1A23] flex flex-wrap items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA] mr-1">
-            Hardware Palette:
-          </span>
-          {PALETTE_ITEMS.map((item) => (
-            <button
-              key={item.type}
-              type="button"
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData('application/netgit-device', item.type);
-              }}
-              onClick={() => onAddDevice(item.type)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#0E0E12] hover:bg-[#7C3AED]/20 border border-white/[0.08] hover:border-[#8B5CF6] text-[11px] text-[#F4F4F5] cursor-grab active:cursor-grabbing shrink-0"
-            >
-              <span className="font-mono text-[10px] text-[#8B5CF6]">{item.short}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
+      {/* Collapsible Packet Tracer Device & Cable Picker Tray */}
+      {trayOpen && (
+        <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-elevated)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--ng-muted)] mr-1">
+              Devices:
+            </span>
+            {DEVICE_PICKER_ITEMS.map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('application/netgit-device', item.type);
+                }}
+                onClick={() => onAddDevice(item.type)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[11px] text-[var(--ng-text)] cursor-grab active:cursor-grabbing shrink-0 transition-colors"
+              >
+                <span className="font-mono text-[10px] text-[var(--ng-accent)]">{item.short}</span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--ng-muted)] mr-1">
+              Cable:
+            </span>
+            {CABLE_PICKER_ITEMS.map((cb) => (
+              <button
+                key={cb.id}
+                type="button"
+                onClick={() => {
+                  setCableChoice(cb.id);
+                  setToolMode('cable');
+                }}
+                className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
+                  cableChoice === cb.id
+                    ? 'bg-[var(--ng-accent)] text-white border-[var(--ng-accent)]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+                }`}
+              >
+                {cb.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {/* Unobstructed Airy Hardware SVG Stage */}
       <div
-        className="relative flex-1 min-h-[260px] w-full bg-[#0E0E12] select-none"
+        className="relative flex-1 min-h-[260px] w-full bg-[var(--ng-bg)] select-none"
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) {
             e.preventDefault();
@@ -609,13 +729,61 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         >
           <defs>
             <pattern id="ng-rack-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="0.9" fill="rgba(255,255,255,0.055)" />
+              <circle cx="1.5" cy="1.5" r="0.95" fill="var(--ng-grid-dot)" />
             </pattern>
           </defs>
 
           <rect id="ng-canvas-bg" x="-400" y="-300" width="1700" height="990" fill="url(#ng-rack-grid)" />
 
-          {/* Cables */}
+          {/* Compare Expected Ghost Dashed Links */}
+          {compareExpected &&
+            missingExpectedLinks.map((exp, idx) => {
+              const d1 = state.devices[exp.fromDevice];
+              const d2 = state.devices[exp.toDevice];
+              if (!d1 || !d2) return null;
+              const p1 = exp.fromInterface
+                ? getPortAbsolutePos(d1, exp.fromInterface)
+                : { x: d1.x, y: d1.y };
+              const p2 = exp.toInterface
+                ? getPortAbsolutePos(d2, exp.toInterface)
+                : { x: d2.x, y: d2.y };
+              return (
+                <g key={`ghost-${idx}`} className="pointer-events-none">
+                  <line
+                    x1={p1.x}
+                    y1={p1.y}
+                    x2={p2.x}
+                    y2={p2.y}
+                    stroke="#F59E0B"
+                    strokeWidth="2"
+                    strokeDasharray="5 4"
+                    strokeOpacity="0.65"
+                  />
+                  <rect
+                    x={(p1.x + p2.x) / 2 - 42}
+                    y={(p1.y + p2.y) / 2 - 9}
+                    width="84"
+                    height="15"
+                    rx="4"
+                    fill="var(--ng-surface)"
+                    stroke="#F59E0B"
+                    strokeWidth="0.8"
+                  />
+                  <text
+                    x={(p1.x + p2.x) / 2}
+                    y={(p1.y + p2.y) / 2 + 1.5}
+                    textAnchor="middle"
+                    fill="#F59E0B"
+                    fontSize="7"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    Missing Link
+                  </text>
+                </g>
+              );
+            })}
+
+          {/* Physical Cables */}
           {state.links.map((link) => {
             const fromDev = state.devices[link.fromDevice];
             const toDev = state.devices[link.toDevice];
@@ -624,8 +792,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             const p1 = getPortAbsolutePos(fromDev, link.fromInterface);
             const p2 = getPortAbsolutePos(toDev, link.toInterface);
             const ctype = link.cableType ?? 'patch';
-            const isConsole = ctype === 'console' || isConsolePort(link.fromInterface) || isConsolePort(link.toInterface);
-            const isWireless = ctype === 'wireless' || link.fromInterface.startsWith('Wlan') || link.toInterface.startsWith('Wlan');
+            const isConsole =
+              ctype === 'console' || isConsolePort(link.fromInterface) || isConsolePort(link.toInterface);
+            const isWireless =
+              ctype === 'wireless' ||
+              link.fromInterface.startsWith('Wlan') ||
+              link.toInterface.startsWith('Wlan');
 
             const up = isLinkUp(state, link);
             const fromStp = stp.portStates[`${link.fromDevice}:${link.fromInterface}`];
@@ -640,9 +812,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 ? '#EF4444'
                 : stpBlocked
                   ? '#F59E0B'
-                  : isWireless
-                    ? '#8B5CF6'
-                    : ctype === 'fiber'
+                  : isWireless || ctype === 'trunk'
+                    ? 'var(--ng-accent)'
+                    : ctype === 'fiber' || ctype === 'serial'
                       ? '#38BDF8'
                       : '#10B981';
 
@@ -652,7 +824,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 ? '2 4'
                 : !up
                   ? '5 4'
-                  : ctype === 'crossover'
+                  : ctype === 'crossover' || ctype === 'serial'
                     ? '9 3'
                     : undefined;
 
@@ -696,11 +868,20 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 }}
               >
                 <path d={pathD} stroke="transparent" strokeWidth="14" fill="none" />
+                {(hovered || isActivePduLink) && (
+                  <path
+                    d={pathD}
+                    stroke="var(--ng-cable-halo)"
+                    strokeWidth="7.5"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                )}
                 <path
                   d={pathD}
-                  stroke={isActivePduLink ? '#8B5CF6' : strokeColor}
+                  stroke={isActivePduLink ? 'var(--ng-accent)' : strokeColor}
                   strokeWidth={isActivePduLink ? 3.2 : hovered ? 3 : 2.1}
-                  strokeOpacity={up || isConsole ? 0.9 : 0.72}
+                  strokeOpacity={up || isConsole ? 0.92 : 0.78}
                   strokeDasharray={dash}
                   fill="none"
                   strokeLinecap="round"
@@ -709,20 +890,20 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 {(showCableLabels || hovered) && (
                   <g transform={`translate(${labelX}, ${labelY})`} className="pointer-events-none">
                     <rect
-                      x="-32"
+                      x="-34"
                       y="-7.5"
-                      width="64"
+                      width="68"
                       height="14"
                       rx="3"
-                      fill="#14141B"
-                      fillOpacity={hovered ? 0.96 : 0.88}
-                      stroke={hovered ? strokeColor : 'rgba(255,255,255,0.12)'}
-                      strokeWidth="0.7"
+                      fill="var(--ng-surface)"
+                      fillOpacity="0.95"
+                      stroke={hovered ? strokeColor : 'var(--ng-border)'}
+                      strokeWidth="0.8"
                     />
                     <text
                       textAnchor="middle"
                       y="2.5"
-                      fill={hovered ? '#F4F4F5' : '#A1A1AA'}
+                      fill={hovered ? 'var(--ng-text)' : 'var(--ng-muted)'}
                       fontSize="7"
                       fontFamily="JetBrains Mono, monospace"
                     >
@@ -735,7 +916,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           })}
 
           {/* Drag-to-Plug Preview Cable */}
-          {dragCable && state.devices[dragCable.fromDevice] && (
+          {dragCable &&
+            state.devices[dragCable.fromDevice] &&
             (() => {
               const startPos = getPortAbsolutePos(
                 state.devices[dragCable.fromDevice],
@@ -747,17 +929,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   d={`M ${startPos.x} ${startPos.y} Q ${(startPos.x + dragCable.x) / 2} ${
                     Math.min(startPos.y, dragCable.y) - 45
                   } ${dragCable.x} ${dragCable.y}`}
-                  stroke={isCon ? '#38BDF8' : '#8B5CF6'}
+                  stroke={isCon ? '#38BDF8' : 'var(--ng-accent)'}
                   strokeWidth="2.2"
                   strokeDasharray="4 3"
                   fill="none"
                   className="pointer-events-none"
                 />
               );
-            })()
-          )}
+            })()}
 
-          {/* Hardware Device Chassis */}
+          {/* Real Hardware Vector Nodes */}
           {devices.map((dev: DeviceState) => (
             <HardwareChassis
               key={dev.id}
@@ -769,6 +950,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               snapTargetPort={snapTarget?.deviceId === dev.id ? snapTarget.port : undefined}
               cableSource={cableStart}
               cableMode={toolMode === 'cable'}
+              compareMismatch={compareMismatchDevices.has(dev.id)}
               onDevicePointerDown={(e) => {
                 e.stopPropagation();
                 setDragMoved(false);
@@ -802,43 +984,66 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 width="22"
                 height="16"
                 rx="3"
-                fill={activeHop.status === 'drop' ? '#EF4444' : activeHop.direction === 'forward' ? '#7C3AED' : '#10B981'}
-                stroke="#F4F4F5"
+                fill={
+                  activeHop.status === 'drop'
+                    ? '#EF4444'
+                    : activeHop.direction === 'forward'
+                      ? '#7C3AED'
+                      : '#10B981'
+                }
+                stroke="#FFFFFF"
                 strokeWidth="1.2"
               />
-              <path d="M-9 -6L0 1L9 -6" stroke="#F4F4F5" strokeWidth="1.1" fill="none" />
+              <path d="M-9 -6L0 1L9 -6" stroke="#FFFFFF" strokeWidth="1.1" fill="none" />
             </g>
           )}
 
           {devices.length === 0 && (
-            <text x="450" y="195" textAnchor="middle" fill="#A1A1AA" fontSize="12" fontFamily="Inter, sans-serif">
-              Drop hardware from the palette above to build your topology.
+            <text
+              x="450"
+              y="195"
+              textAnchor="middle"
+              fill="var(--ng-muted)"
+              fontSize="12"
+              fontFamily="Inter, sans-serif"
+            >
+              Open Devices &amp; Cables above to drop hardware onto the canvas.
             </text>
           )}
         </svg>
 
         {/* Port Hover Inspector */}
         {inspectedPortData && (
-          <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-2 rounded-lg bg-[#14141B]/95 border border-white/[0.12] text-[11px] font-mono space-y-0.5 shadow-lg max-w-sm">
+          <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-2 rounded-lg bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono space-y-0.5 shadow-lg max-w-sm">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: inspectedPortData.led.led }} />
-              <span className="text-[#F4F4F5] font-semibold">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: inspectedPortData.led.led }}
+              />
+              <span className="text-[var(--ng-text)] font-semibold">
                 {inspectedPortData.d.name} · {inspectedPortData.iface.name}
               </span>
-              <span className="text-[#A1A1AA]">({inspectedPortData.iface.speed ?? '1000Mbps'})</span>
+              <span className="text-[var(--ng-muted)]">
+                ({inspectedPortData.iface.speed ?? '1000Mbps'})
+              </span>
             </div>
-            <div className="text-[#A1A1AA]">
-              State: <span className="text-[#F4F4F5]">{inspectedPortData.st.statusText}/{inspectedPortData.st.protocolText}</span>
-              {inspectedPortData.stpPort ? ` · STP ${inspectedPortData.stpPort.role}/${inspectedPortData.stpPort.state}` : ''}
+            <div className="text-[var(--ng-muted)]">
+              State:{' '}
+              <span className="text-[var(--ng-text)]">
+                {inspectedPortData.st.statusText}/{inspectedPortData.st.protocolText}
+              </span>
+              {inspectedPortData.stpPort
+                ? ` · STP ${inspectedPortData.stpPort.role}/${inspectedPortData.stpPort.state}`
+                : ''}
             </div>
             {inspectedPortData.iface.ipAddress && (
               <div className="text-[#10B981]">
                 IP: {inspectedPortData.iface.ipAddress} ({inspectedPortData.iface.subnetMask})
               </div>
             )}
-            <div className="text-[#A1A1AA]">
+            <div className="text-[var(--ng-muted)]">
               Peer:{' '}
-              <span className="text-[#F4F4F5]">
+              <span className="text-[var(--ng-text)]">
                 {inspectedPortData.peer
                   ? `${state.devices[inspectedPortData.peer.deviceId]?.name}:${inspectedPortData.peer.interfaceName}`
                   : 'Unplugged'}
@@ -847,35 +1052,40 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           </div>
         )}
 
-        {!inspectedPortData && hoveredLink && state.devices[hoveredLink.fromDevice] && state.devices[hoveredLink.toDevice] && (
-          <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-1.5 rounded-lg bg-[#14141B]/95 border border-white/[0.12] text-[11px] font-mono flex items-center gap-2">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                hoveredLink.cableType === 'console'
-                  ? 'bg-[#38BDF8]'
-                  : isLinkUp(state, hoveredLink)
-                    ? 'bg-[#10B981]'
-                    : 'bg-[#EF4444]'
-              }`}
-            />
-            <span className="text-[#F4F4F5]">
-              {state.devices[hoveredLink.fromDevice].name}:{hoveredLink.fromInterface} ↔{' '}
-              {state.devices[hoveredLink.toDevice].name}:{hoveredLink.toInterface}
-            </span>
-            <span className="text-[#A1A1AA]">[{hoveredLink.cableType ?? 'patch'}]</span>
-          </div>
-        )}
+        {!inspectedPortData &&
+          hoveredLink &&
+          state.devices[hoveredLink.fromDevice] &&
+          state.devices[hoveredLink.toDevice] && (
+            <div className="pointer-events-none absolute bottom-2.5 left-3 px-3 py-1.5 rounded-lg bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[11px] font-mono flex items-center gap-2 shadow-lg">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  hoveredLink.cableType === 'console'
+                    ? 'bg-[#38BDF8]'
+                    : isLinkUp(state, hoveredLink)
+                      ? 'bg-[#10B981]'
+                      : 'bg-[#EF4444]'
+                }`}
+              />
+              <span className="text-[var(--ng-text)]">
+                {state.devices[hoveredLink.fromDevice].name}:{hoveredLink.fromInterface} ↔{' '}
+                {state.devices[hoveredLink.toDevice].name}:{hoveredLink.toInterface}
+              </span>
+              <span className="text-[var(--ng-muted)]">[{hoveredLink.cableType ?? 'patch'}]</span>
+            </div>
+          )}
+
         {/* Subtle Live Sim Quick Capsule on Canvas */}
         {simMode === 'simulation' && (
-          <div className="absolute bottom-2.5 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#14141B]/95 border border-[#10B981]/35 text-[11px] shadow-lg">
+          <div className="absolute bottom-2.5 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--ng-surface)] border border-[#10B981]/45 text-[11px] shadow-lg">
             <Activity className="w-3.5 h-3.5 text-[#10B981]" />
-            <span className="font-mono text-[#E4E4E7]">
-              {state.devices[pduFrom]?.name ?? pduFrom} → {state.devices[pduTo]?.name ?? pduTo} ({pduProto.toUpperCase()})
+            <span className="font-mono text-[var(--ng-text)]">
+              {state.devices[pduFrom]?.name ?? pduFrom} → {state.devices[pduTo]?.name ?? pduTo} (
+              {pduProto.toUpperCase()})
             </span>
             <button
               type="button"
               onClick={onStartTrace}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-semibold"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
             >
               <Send className="w-3 h-3" />
               <span>Send</span>
@@ -883,7 +1093,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             <button
               type="button"
               onClick={onOpenPacketsTab}
-              className="px-2 py-0.5 rounded border border-white/[0.1] bg-white/[0.04] hover:border-[#10B981] text-[#A1A1AA] hover:text-[#F4F4F5]"
+              className="px-2 py-0.5 rounded border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:border-[#10B981] text-[var(--ng-muted)] hover:text-[var(--ng-text)]"
             >
               {activeHop
                 ? activeHop.status === 'ok'

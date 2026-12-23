@@ -127,18 +127,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-2xl rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-2xl rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#8B5CF6]" />
+            <Settings className="w-4 h-4 text-[var(--ng-accent)]" />
             <div>
-              <h2 className="text-sm font-semibold text-[#F4F4F5]">
+              <h2 className="text-sm font-semibold text-[var(--ng-text)]">
                 {initialFocus === 'desktop'
                   ? 'Desktop App & Offline Lab Pack'
                   : 'Settings, Diagnostics & Desktop Downloads'}
               </h2>
-              <p className="text-[11px] text-[#A1A1AA]">
+              <p className="text-[11px] text-[var(--ng-text-muted)]">
                 Lab reset, engine diagnostics, progression, JSON export/import, and offline desktop builds ({completedCount}/{totalLabs} solved)
               </p>
             </div>
@@ -146,7 +146,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="p-1 rounded-md text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
             aria-label="Close settings"
           >
             <X className="w-4 h-4" />
@@ -156,21 +156,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-4">
           {/* Desktop / Offline Pack prioritized first when opened from Top Bar Desktop button */}
           <div
-            className={`rounded-lg p-4 bg-[#0E0E12] border space-y-3 ${
-              initialFocus === 'desktop' ? 'border-[#8B5CF6]/55' : 'border-white/[0.08]'
+            className={`rounded-lg p-4 bg-[var(--ng-surface-elevated)] border space-y-3 ${
+              initialFocus === 'desktop' ? 'border-[var(--ng-accent)]' : 'border-[var(--ng-border)]'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
                   <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
                   <span>Downloadable Desktop App &amp; Offline Lab Pack</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
                     {isDesktop ? 'Desktop Native' : `${totalLabs} Bundled`}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                  Installers attached to GitHub Releases run this exact `#0E0E12` interface offline for Windows (`.exe`) and Linux (`.AppImage`).
+                <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
+                  Installers attached to GitHub Releases run this exact NetGit Academy interface offline for Windows (`.exe`) and Linux (`.AppImage`).
                 </p>
               </div>
               <button
@@ -180,8 +180,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => onToggleOfflinePackMode(!offlinePackMode)}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors shrink-0 ${
                   offlinePackMode
-                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                    : 'bg-white/[0.04] border-white/[0.12] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                 }`}
               >
                 {offlinePackMode ? 'Offline Active' : 'Standard'}
@@ -193,7 +193,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 href="https://github.com/siyaskc/NetGit-Academy/releases"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#7C3AED] hover:bg-[#8B5CF6] text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors"
               >
                 <Monitor className="w-3.5 h-3.5" />
                 <span>Windows Release (.exe)</span>
@@ -203,7 +203,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 href="https://github.com/siyaskc/NetGit-Academy/releases"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.12] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)] transition-colors"
               >
                 <Terminal className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>Linux Release (.AppImage)</span>
@@ -215,15 +215,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={handleExportPackClick}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
               >
-                <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Download className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>Export Offline Pack (.json)</span>
               </button>
               <button
                 type="button"
                 onClick={() => packFileRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5]"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)]"
               >
                 <Upload className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>Load Offline Pack (.json)</span>
@@ -238,14 +238,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             {packSha && (
-              <div className="px-2.5 py-1.5 rounded bg-white/[0.03] border border-white/[0.08] font-mono text-[10px] text-[#10B981] break-all">
+              <div className="px-2.5 py-1.5 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[10px] text-[#10B981] break-all">
                 <ShieldCheck className="w-3 h-3 inline mr-1" />
                 SHA-256: {packSha}
               </div>
             )}
 
-            <div className="rounded p-2.5 bg-white/[0.02] border border-white/[0.06] font-mono text-[10px] text-[#A1A1AA] space-y-1">
-              <div className="flex items-center gap-1 text-[#F4F4F5] font-sans text-[11px] font-medium">
+            <div className="rounded p-2.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[10px] text-[var(--ng-text-muted)] space-y-1">
+              <div className="flex items-center gap-1 text-[var(--ng-text)] font-sans text-[11px] font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>SHA-256 Verification Commands</span>
               </div>
@@ -255,9 +255,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* 2. Diagnostics & Lab Reset Controls */}
-          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-3">
+          <div className="rounded-lg p-4 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
                 <Activity className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>Lab Controls &amp; Engine Diagnostics</span>
               </span>
@@ -265,23 +265,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
-              <div className="p-2 rounded bg-white/[0.02] border border-white/[0.06]">
-                <div className="text-[#71717A]">CATALOG</div>
-                <div className="text-[#F4F4F5] mt-0.5">{totalLabs} Labs Ready</div>
+              <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
+                <div className="text-[var(--ng-text-muted)]">CATALOG</div>
+                <div className="text-[var(--ng-text)] mt-0.5">{totalLabs} Labs Ready</div>
               </div>
-              <div className="p-2 rounded bg-white/[0.02] border border-white/[0.06]">
-                <div className="text-[#71717A]">AUTH GATE</div>
-                <div className="text-[#F4F4F5] mt-0.5">
-                  {session.signedIn ? session.provider.toUpperCase() : `TRIAL (1-${FREE_TRIAL_LAB_LIMIT})`}
+              <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
+                <div className="text-[var(--ng-text-muted)]">AUTH GATE</div>
+                <div className="text-[var(--ng-text)] mt-0.5">
+                  {session.signedIn ? 'EMAIL AUTH' : `TRIAL (1-${FREE_TRIAL_LAB_LIMIT})`}
                 </div>
               </div>
-              <div className="p-2 rounded bg-white/[0.02] border border-white/[0.06]">
-                <div className="text-[#71717A]">SIMULATOR</div>
-                <div className="text-[#F4F4F5] mt-0.5">{simMode.toUpperCase()}</div>
+              <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
+                <div className="text-[var(--ng-text-muted)]">SIMULATOR</div>
+                <div className="text-[var(--ng-text)] mt-0.5">{simMode.toUpperCase()}</div>
               </div>
-              <div className="p-2 rounded bg-white/[0.02] border border-white/[0.06]">
-                <div className="text-[#71717A]">RUNTIME</div>
-                <div className="text-[#F4F4F5] mt-0.5">{isDesktop ? 'ELECTRON' : 'BROWSER SPA'}</div>
+              <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
+                <div className="text-[var(--ng-text-muted)]">RUNTIME</div>
+                <div className="text-[var(--ng-text)] mt-0.5">{isDesktop ? 'ELECTRON' : 'BROWSER SPA'}</div>
               </div>
             </div>
 
@@ -292,9 +292,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onResetLab();
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-white/25 text-[#F4F4F5]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                <RotateCcw className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
                 <span>Reset Active Lab</span>
               </button>
 
@@ -320,11 +320,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
                   sandboxMode
-                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                    : 'bg-white/[0.03] border-white/[0.1] hover:border-[#8B5CF6] text-[#F4F4F5]'
+                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]'
                 }`}
               >
-                <Boxes className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Boxes className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>{sandboxMode ? 'Exit Sandbox Rack' : 'Sandbox Rack'}</span>
               </button>
 
@@ -334,27 +334,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose();
                   onOpenTour();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
               >
-                <Compass className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Compass className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>Quick Tour</span>
               </button>
             </div>
           </div>
 
           {/* 3. Progressive Locking / Review Mode */}
-          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-3">
+          <div className="rounded-lg p-4 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F4F5]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
                   {unlockAllReviewMode ? (
                     <Unlock className="w-3.5 h-3.5 text-[#10B981]" />
                   ) : (
-                    <Lock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <Lock className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                   )}
                   <span>Unlock All (Review Mode)</span>
                 </div>
-                <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
                   Sequential locking requires passing Lab N-1 before Lab N. Sign in ({trialStatus.label}) to unlock Labs 5–{totalLabs}, then enable Review Mode to inspect any lab directly.
                 </p>
               </div>
@@ -366,7 +366,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors shrink-0 ${
                   unlockAllReviewMode
                     ? 'bg-[#10B981]/20 border-[#10B981] text-[#10B981]'
-                    : 'bg-white/[0.04] border-white/[0.12] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                 }`}
               >
                 {unlockAllReviewMode ? 'Review Unlocked' : 'Sequential Lock'}
@@ -374,10 +374,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             {!unlockAllReviewMode && nextUnlockedLab && (
-              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#A1A1AA] truncate">
+              <div className="pt-2 border-t border-[var(--ng-border)] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[var(--ng-text-muted)] truncate">
                   Active frontier:{' '}
-                  <span className="text-[#F4F4F5] font-mono">
+                  <span className="text-[var(--ng-text)] font-mono">
                     Lab {String(nextUnlockedLab.order).padStart(3, '0')}
                   </span>{' '}
                   · {nextUnlockedLab.title}
@@ -388,7 +388,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onJumpToNextUnlocked();
                     onClose();
                   }}
-                  className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#7C3AED] hover:bg-[#8B5CF6] text-white shrink-0"
+                  className="px-2.5 py-1 rounded text-[11px] font-medium bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white shrink-0"
                 >
                   Open Frontier
                 </button>
@@ -397,9 +397,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* 4. Local Progress Backup (JSON) & Account Sync */}
-          <div className="rounded-lg p-4 bg-[#0E0E12] border border-white/[0.08] space-y-2.5">
+          <div className="rounded-lg p-4 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#F4F4F5]">
+              <span className="text-xs font-semibold text-[var(--ng-text)]">
                 Progress Export / Import (JSON) &amp; Sync
               </span>
               <button
@@ -413,25 +413,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   const res = await onSyncNow();
                   setNotice({ ok: res.ok, text: res.message });
                 }}
-                className="inline-flex items-center gap-1 text-[11px] text-[#8B5CF6] hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--ng-accent)] hover:underline"
               >
                 <Cloud className="w-3 h-3" />
-                <span>{session.signedIn ? 'Sync Profile' : 'Sign In for Cloud Sync'}</span>
+                <span>{session.signedIn ? 'Sync Profile' : 'Sign In for Sync'}</span>
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onExportProgress}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6] text-[#F4F4F5]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
               >
-                <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Download className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
                 <span>Export Progress JSON</span>
               </button>
               <button
                 type="button"
                 onClick={() => progressFileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#10B981] text-[#F4F4F5]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)]"
               >
                 <Upload className="w-3.5 h-3.5 text-[#10B981]" />
                 <span>Import Progress JSON</span>

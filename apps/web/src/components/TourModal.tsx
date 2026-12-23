@@ -11,7 +11,7 @@ const TOUR_STEPS = [
   {
     title: '1. Airy 2-Zone Workspace & 150 Briefed Labs',
     icon: Compass,
-    color: 'text-[#8B5CF6]',
+    color: 'text-[var(--ng-accent)]',
     body: 'Browse 18 modules & 150 labs from the top Module/Lab selector. Read the Scenario, Objectives, Addressing Table, and Step Tasks inside the collapsible Lab Brief drawer before cabling.',
   },
   {
@@ -23,7 +23,7 @@ const TOUR_STEPS = [
   {
     title: '3. Resizable Bottom CLI Sheet & Focus Mode',
     icon: Terminal,
-    color: 'text-[#8B5CF6]',
+    color: 'text-[var(--ng-accent)]',
     body: 'Expand or pop out the bottom CLI sheet anytime with Show, Clear, and Pop out presets, configure hardware visually inside Inspector CLI, or enter Focus Mode for maximum canvas room.',
   },
   {
@@ -42,20 +42,22 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
   const Icon = step.icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-[#14141B] border border-white/[0.12] shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
+      <div className="w-full max-w-lg rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--ng-border)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <NetGitLogo className="w-6 h-6" />
             <div>
-              <h2 className="text-sm font-semibold text-[#F4F4F5]">Workspace Overview</h2>
-              <p className="text-xs text-[#A1A1AA]">NetGit Academy · Hardware &amp; Protocol Lab</p>
+              <h2 className="text-sm font-semibold text-[var(--ng-text)]">Workspace Overview</h2>
+              <p className="text-xs text-[var(--ng-text-muted)]">
+                NetGit Academy · Hardware &amp; Protocol Lab
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="p-1 rounded-md text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
             aria-label="Close tour"
           >
             <X className="w-4 h-4" />
@@ -70,29 +72,35 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
                 type="button"
                 onClick={() => setStepIdx(idx)}
                 className={`h-1 flex-1 rounded-full transition-colors ${
-                  idx === stepIdx ? 'bg-[#8B5CF6]' : idx < stepIdx ? 'bg-[#10B981]' : 'bg-white/10'
+                  idx === stepIdx
+                    ? 'bg-[var(--ng-accent)]'
+                    : idx < stepIdx
+                      ? 'bg-[#10B981]'
+                      : 'bg-[var(--ng-border)]'
                 }`}
                 aria-label={`Tour step ${idx + 1}`}
               />
             ))}
           </div>
 
-          <div className="rounded-lg p-4 bg-[#1A1A23] border border-white/[0.08] space-y-2">
+          <div className="rounded-lg p-4 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-md bg-white/[0.04] border border-white/[0.08]">
+              <div className="p-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)]">
                 <Icon className={`w-4 h-4 ${step.color}`} />
               </div>
-              <h3 className="text-sm font-semibold text-[#F4F4F5]">{step.title}</h3>
+              <h3 className="text-sm font-semibold text-[var(--ng-text)]">{step.title}</h3>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#A1A1AA]">{step.body}</p>
+            <p className="text-xs sm:text-sm leading-relaxed text-[var(--ng-text-muted)]">
+              {step.body}
+            </p>
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-t border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="text-xs text-[#A1A1AA] hover:text-[#F4F4F5]"
+            className="text-xs text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
           >
             Skip
           </button>
@@ -101,7 +109,7 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
               <button
                 type="button"
                 onClick={() => setStepIdx((i) => i - 1)}
-                className="px-3 py-1.5 rounded-md text-xs font-medium border border-white/[0.1] text-[#F4F4F5] hover:bg-white/[0.05]"
+                className="px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] text-[var(--ng-text)] hover:bg-[var(--ng-surface)]"
               >
                 Back
               </button>
@@ -110,7 +118,7 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
               <button
                 type="button"
                 onClick={() => setStepIdx((i) => i + 1)}
-                className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white"
+                className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white"
               >
                 Next
               </button>
@@ -118,7 +126,7 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-[#0E0E12]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Begin Lab

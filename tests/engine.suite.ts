@@ -7,6 +7,7 @@ import {
   applyPcSettingsViaCli,
   bindInterfaceAclVisual,
   buildNetworkStateFromLab,
+  computeLabProgress,
   connectCable,
   createDeviceState,
   disconnectCable,
@@ -29,9 +30,11 @@ import {
   canAccessFullVoiceMentor,
   canAccessLabWithTrial,
   createGuestSession,
-  getCloudAuthConfig,
+  getShortEmailPrefix,
   getTrialStatus,
-  signInDemoOrLocalAccount,
+  isValidEmail,
+  signInWithEmail,
+  signOutSession,
 } from '../apps/web/src/auth/trialGate';
 import { buildNinetyDayRoadmap, getActiveSprintWeek } from '../apps/web/src/tracks/ninetyDayTrack';
 import { buildMentorScript } from '../apps/web/src/voice/voiceMentor';
@@ -210,6 +213,31 @@ for (const lab of labs) {
   assert.equal(s.devices['PC1'], undefined);
   assert.equal(s.links.length, 0, 'removeDevice must unlink all attached cables');
   assert.equal(getInterfaceStatus(s, 'SW1', 'Fa0/1').statusText, 'notconnect');
+
+  // Verify Hub hardware + Ethernet / Trunk / Serial cable types & live progress checkpoints
+  s.devices['HUB1'] = createDeviceState('HUB1', 'HUB1', 'hub', 150, 220);
+  s.devices['R1'] = createDeviceState('R1', 'R1', 'router', 350, 220);
+  s = connectCable(s, 'HUB1', 'Eth0', 'SW1', 'Fa0/2', 'ethernet');
+  s = connectCable(s, 'R1', 'Gi0/0', 'SW1', 'Fa0/24', 'trunk');
+  assert.equal(s.links.length, 2);
+  assert.equal(s.links[0].cableType, 'ethernet');
+  assert.equal(s.links[1].cableType, 'trunk');
+}
+
+// Verify TryHackMe-style live lab progress percentage (0% -> 100%) and per-task pills
+{
+  const firstLab = labs[0];
+  const initState = buildNetworkStateFromLab(firstLab);
+  const initProgress = computeLabProgress(firstLab, initState, {});
+  assert.equal(initProgress.verifiedTasks, 0);
+  assert.ok(initProgress.percent >= 0 && initProgress.percent < 100);
+  const solvedState = applySolver(initState, solvers[firstLab.id]);
+  const fullProgress = computeLabProgress(firstLab, solvedState, {});
+  assert.equal(fullProgress.verifiedTasks, firstLab.checks.length);
+  assert.equal(fullProgress.percent, 100);
+  for (const check of firstLab.checks) {
+    assert.equal(fullProgress.taskStatus[check.id], 'verified');
+  }
 }
 
 // Verify Live Simulation trace: MAC, IP, TTL, VLAN & exact Drop Categories
@@ -309,23 +337,29 @@ for (const lab of labs) {
 
   const trialBefore = getTrialStatus(labs, [], guest);
   assert.equal(trialBefore.remainingFreeLabs, 4);
-  assert.equal(trialBefore.label, '4/4 Free Labs left');
+  assert.equal(trialBefore.label, 'Trial: 4/4 Free Labs');
 
   const trialAfterOne = getTrialStatus(labs, [labs[0].id], guest);
   assert.equal(trialAfterOne.remainingFreeLabs, 3);
-  assert.equal(trialAfterOne.label, '3/4 Free Labs left');
+  assert.equal(trialAfterOne.label, 'Trial: 3/4 Free Labs');
 
-  // Cloud env hook defaults cleanly when env vars are unset
-  assert.equal(getCloudAuthConfig({}).supabaseConfigured, false);
-  assert.equal(getCloudAuthConfig({ VITE_SUPABASE_URL: 'https://demo.supabase.co', VITE_SUPABASE_ANON_KEY: 'key' }).supabaseConfigured, true);
+  // Email validation + Email-only sign-in unlocks Labs 5-150 & full Voice Mentor
+  assert.equal(isValidEmail('invalid-email'), false);
+  assert.equal(isValidEmail('learner@netgit.dev'), true);
+  assert.equal(getShortEmailPrefix('learner@netgit.dev'), 'learner');
 
-  // Signing in unlocks Lab 5-150, full AI Voice Mentor, and Cloud Sync
-  const signedIn = signInDemoOrLocalAccount('Test Engineer', 'eng@netgit.dev', 'demo', {});
+  const signedIn = signInWithEmail('Learner@NetGit.dev');
   assert.equal(signedIn.signedIn, true);
+  assert.equal(signedIn.email, 'learner@netgit.dev');
+  assert.equal(signedIn.displayName, 'learner');
   assert.equal(canAccessLabWithTrial(labs[4], signedIn).allowed, true);
   assert.equal(canAccessLabWithTrial(labs[149], signedIn).allowed, true);
   assert.equal(canAccessFullVoiceMentor(signedIn), true);
   assert.equal(canAccessCloudSync(signedIn), true);
+
+  const signedOut = signOutSession();
+  assert.equal(signedOut.signedIn, false);
+  assert.equal(canAccessLabWithTrial(labs[4], signedOut).allowed, false);
 
   // Verify 90-Day Track maps all 150 labs uniquely across 12 weekly sprints
   const roadmap = buildNinetyDayRoadmap(labs);

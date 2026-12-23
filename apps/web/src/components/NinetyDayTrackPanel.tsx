@@ -51,26 +51,29 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
     <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
       <div className="max-w-5xl mx-auto space-y-5">
         {/* Track Summary Card */}
-        <section className="rounded-xl p-5 bg-[#14141B] border border-white/[0.08] space-y-4">
+        <section className="rounded-xl p-5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#8B5CF6]">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[var(--ng-accent)]">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>2–3 Month Guided Study Track · 12 Weekly Sprints</span>
               </div>
-              <h1 className="text-lg font-semibold text-[#F4F4F5] tracking-tight">
+              <h1 className="text-lg font-semibold text-[var(--ng-text)] tracking-tight">
                 90-Day Network Engineering Mastery Plan
               </h1>
-              <p className="text-xs text-[#A1A1AA] max-w-2xl leading-relaxed">
+              <p className="text-xs text-[var(--ng-text-muted)] max-w-2xl leading-relaxed">
                 Structured pace of ~12 labs per week progressing from physical cables and subnetting
                 to OSPF routing, NAT, firewalls, and 4-layer red/blue fault recovery.
               </p>
             </div>
 
-            <div className="rounded-lg px-3.5 py-2.5 bg-[#0E0E12] border border-white/[0.08] shrink-0 text-right space-y-0.5">
-              <div className="text-[10px] font-mono uppercase text-[#A1A1AA]">Current Pace</div>
-              <div className="text-sm font-semibold text-[#F4F4F5]">
-                Week {activeWeek} <span className="text-[#A1A1AA] font-normal">/ 12</span>
+            <div className="rounded-lg px-3.5 py-2.5 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] shrink-0 text-right space-y-0.5">
+              <div className="text-[10px] font-mono uppercase text-[var(--ng-text-muted)]">
+                Current Pace
+              </div>
+              <div className="text-sm font-semibold text-[var(--ng-text)]">
+                Week {activeWeek}{' '}
+                <span className="text-[var(--ng-text-muted)] font-normal">/ 12</span>
               </div>
               <div className="text-[11px] font-mono text-[#10B981]">
                 {totalCompleted}/{labs.length} Labs ({totalPct}%)
@@ -78,9 +81,9 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
             </div>
           </div>
 
-          <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-2 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+              className="h-full rounded-full bg-[var(--ng-accent)] transition-all duration-300"
               style={{ width: `${totalPct}%` }}
             />
           </div>
@@ -92,11 +95,11 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
               onClick={() => setSelectedPhase(0)}
               className={`px-3 py-2 rounded-lg border text-left transition-colors ${
                 selectedPhase === 0
-                  ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                  : 'bg-[#0E0E12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                  ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                  : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
               }`}
             >
-              <div className="text-[10px] font-mono text-[#8B5CF6]">All 90 Days</div>
+              <div className="text-[10px] font-mono text-[var(--ng-accent)]">All 90 Days</div>
               <div className="text-xs font-medium mt-0.5">Weeks 1–12 ({labs.length})</div>
             </button>
 
@@ -109,11 +112,13 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                   onClick={() => setSelectedPhase(phase.phaseNumber)}
                   className={`px-3 py-2 rounded-lg border text-left transition-colors ${
                     active
-                      ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                      : 'bg-[#0E0E12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                   }`}
                 >
-                  <div className="text-[10px] font-mono text-[#8B5CF6]">{phase.weeksLabel}</div>
+                  <div className="text-[10px] font-mono text-[var(--ng-accent)]">
+                    {phase.weeksLabel}
+                  </div>
                   <div className="text-xs font-medium truncate mt-0.5">{phase.title}</div>
                 </button>
               );
@@ -135,17 +140,17 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                 key={sprint.week}
                 className={`rounded-xl border transition-colors overflow-hidden ${
                   isCurrent
-                    ? 'bg-[#14141B] border-[#8B5CF6]/55'
-                    : 'bg-[#14141B]/80 border-white/[0.08]'
+                    ? 'bg-[var(--ng-surface)] border-[var(--ng-accent)]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setExpandedWeek(open ? -1 : sprint.week)}
-                  className="w-full p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors"
+                  className="w-full p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-[var(--ng-surface-elevated)] transition-colors"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <span className="mt-0.5 text-[#A1A1AA]">
+                    <span className="mt-0.5 text-[var(--ng-text-muted)]">
                       {open ? (
                         <ChevronDown className="w-4 h-4" />
                       ) : (
@@ -154,31 +159,31 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                        <span className="px-2 py-0.5 rounded bg-[#7C3AED]/15 text-[#8B5CF6] border border-[#8B5CF6]/35">
+                        <span className="px-2 py-0.5 rounded bg-[var(--ng-accent-soft)] text-[var(--ng-accent)] border border-[var(--ng-accent)]">
                           Week {sprint.week} · {sprint.dayRange}
                         </span>
-                        <span className="text-[#A1A1AA]">{sprint.phaseTitle}</span>
+                        <span className="text-[var(--ng-text-muted)]">{sprint.phaseTitle}</span>
                         {isCurrent && (
                           <span className="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981]">
                             Current Sprint
                           </span>
                         )}
                       </div>
-                      <div className="text-sm font-semibold text-[#F4F4F5]">{sprint.title}</div>
-                      <p className="text-xs text-[#A1A1AA]">{sprint.focusSummary}</p>
+                      <div className="text-sm font-semibold text-[var(--ng-text)]">{sprint.title}</div>
+                      <p className="text-xs text-[var(--ng-text-muted)]">{sprint.focusSummary}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0 pl-7 sm:pl-0">
                     <div className="w-28 space-y-1 text-right">
-                      <div className="text-[11px] font-mono text-[#A1A1AA]">
-                        <span className="text-[#F4F4F5] font-semibold">{doneCount}</span> /{' '}
+                      <div className="text-[11px] font-mono text-[var(--ng-text-muted)]">
+                        <span className="text-[var(--ng-text)] font-semibold">{doneCount}</span> /{' '}
                         {sprint.labs.length} labs
                       </div>
-                      <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            sprintPct === 100 ? 'bg-[#10B981]' : 'bg-[#7C3AED]'
+                            sprintPct === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
                           }`}
                           style={{ width: `${sprintPct}%` }}
                         />
@@ -188,7 +193,7 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                 </button>
 
                 {open && (
-                  <div className="border-t border-white/[0.08] p-3.5 bg-[#0E0E12]/60 grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="border-t border-[var(--ng-border)] p-3.5 bg-[var(--ng-surface-elevated)] grid grid-cols-1 md:grid-cols-2 gap-2">
                     {sprint.labs.map((lab) => {
                       const done = completedSet.has(lab.id);
                       const trialAccess = canAccessLabWithTrial(lab, session);
@@ -209,7 +214,7 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                             }
                             onSelectLab(lab.id);
                           }}
-                          className="rounded-lg p-3 border border-white/[0.08] bg-[#14141B] hover:border-[#8B5CF6]/60 text-left flex items-center justify-between gap-2.5 transition-colors group"
+                          className="rounded-lg p-3 border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-left flex items-center justify-between gap-2.5 transition-colors group"
                         >
                           <div className="flex items-start gap-2.5 min-w-0">
                             <span className="mt-0.5 shrink-0">
@@ -220,11 +225,11 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                               ) : isFault ? (
                                 <Zap className="w-4 h-4 text-[#F59E0B]" />
                               ) : (
-                                <Circle className="w-4 h-4 text-[#A1A1AA]/45" />
+                                <Circle className="w-4 h-4 text-[var(--ng-text-muted)] opacity-50" />
                               )}
                             </span>
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#A1A1AA]">
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--ng-text-muted)]">
                                 <span>Lab {String(lab.order).padStart(3, '0')}</span>
                                 <span>·</span>
                                 <span>M{lab.module}</span>
@@ -235,17 +240,17 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                                   </span>
                                 )}
                                 {!trialAccess.allowed && (
-                                  <span className="px-1.5 py-0.2 rounded bg-[#7C3AED]/15 text-[#8B5CF6]">
+                                  <span className="px-1.5 py-0.2 rounded bg-[var(--ng-accent-soft)] text-[var(--ng-accent)]">
                                     Sign In
                                   </span>
                                 )}
                               </div>
-                              <div className="text-xs font-medium text-[#F4F4F5] truncate mt-0.5 group-hover:text-white">
+                              <div className="text-xs font-medium text-[var(--ng-text)] truncate mt-0.5">
                                 {lab.title}
                               </div>
                             </div>
                           </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#71717A] group-hover:text-[#8B5CF6] shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 text-[var(--ng-text-muted)] group-hover:text-[var(--ng-accent)] shrink-0" />
                         </button>
                       );
                     })}

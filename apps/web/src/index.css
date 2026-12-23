@@ -2,13 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ng-bg: #0e0e12;
+  --ng-surface: #16161d;
+  --ng-elevated: #1d1d27;
+  --ng-border: #262634;
+  --ng-accent: #7c3aed;
+  --ng-accent-hover: #8b5cf6;
+  --ng-text: #f4f4f8;
+  --ng-muted: #a1a1b5;
+  --ng-soft-bg: rgba(255, 255, 255, 0.03);
+  --ng-soft-hover: rgba(255, 255, 255, 0.06);
+  --ng-input-bg: #0b0b10;
+  --ng-terminal-bg: #0b0b10;
+  --ng-terminal-text: #e4e4f0;
+  --ng-node-fill: #181822;
+  --ng-node-inner: #101118;
+  --ng-grid-dot: rgba(255, 255, 255, 0.065);
+  --ng-cable-halo: rgba(124, 58, 237, 0.35);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --ng-bg: #f7f7fb;
+  --ng-surface: #ffffff;
+  --ng-elevated: #f1effb;
+  --ng-border: #e4e4f0;
+  --ng-accent: #6d28d9;
+  --ng-accent-hover: #7c3aed;
+  --ng-text: #14141f;
+  --ng-muted: #5b5b73;
+  --ng-soft-bg: rgba(109, 40, 217, 0.045);
+  --ng-soft-hover: rgba(109, 40, 217, 0.09);
+  --ng-input-bg: #f4f2fc;
+  --ng-terminal-bg: #f3f1fa;
+  --ng-terminal-text: #14141f;
+  --ng-node-fill: #ffffff;
+  --ng-node-inner: #f4f2fc;
+  --ng-grid-dot: rgba(109, 40, 217, 0.14);
+  --ng-cable-halo: rgba(109, 40, 217, 0.25);
+}
+
 @layer base {
   html,
   body,
   #root {
     height: 100%;
-    background-color: #0e0e12;
-    color: #f4f4f5;
+    background-color: var(--ng-bg);
+    color: var(--ng-text);
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
@@ -22,19 +65,57 @@
 
 @layer components {
   .glass-panel {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--ng-soft-bg);
+    border: 1px solid var(--ng-border);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
 
   .glass-surface {
-    background: #14141b;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--ng-surface);
+    border: 1px solid var(--ng-border);
   }
 }
 
-/* Custom sleek engineering scrollbars */
+@keyframes ng-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes ng-splash-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ng-splash-enter {
+  animation: ng-splash-fade 220ms ease-out forwards;
+}
+
+.ng-splash-logo {
+  animation: ng-dot-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-splash-enter,
+  .ng-splash-logo,
+  .animate-pulse {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Scrollbars adapt cleanly to active theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -45,10 +126,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--ng-border);
   border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 92, 246, 0.45);
 }

@@ -123,22 +123,22 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
 
       <aside
         aria-label="Curriculum Browser"
-        className="relative z-10 w-80 max-w-[88vw] h-full border-r border-white/[0.08] bg-[#14141B] flex flex-col min-h-0 shadow-2xl"
+        className="relative z-10 w-80 max-w-[88vw] h-full border-r border-[var(--ng-border)] bg-[var(--ng-surface)] flex flex-col min-h-0 shadow-2xl"
       >
         {/* Drawer Header + Overall Progress */}
-        <div className="p-4 border-b border-white/[0.08] space-y-2.5">
+        <div className="p-4 border-b border-[var(--ng-border)] space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F4F4F5] tracking-tight">
+            <span className="text-xs font-semibold text-[var(--ng-text)] tracking-tight">
               Curriculum (18 Modules)
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-[#A1A1AA]">
+              <span className="font-mono text-[11px] text-[var(--ng-text-muted)]">
                 <span className="text-[#10B981] font-semibold">{completedCount}</span> / {labs.length}
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+                className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
                 aria-label="Close curriculum browser"
               >
                 <X className="w-4 h-4" />
@@ -146,17 +146,17 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
             </div>
           </div>
 
-          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                pct === 100 ? 'bg-[#10B981]' : 'bg-[#7C3AED]'
+                pct === 100 ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
               }`}
               style={{ width: `${pct}%` }}
             />
           </div>
 
           <div className="flex items-center justify-between text-[10px]">
-            <span className="inline-flex items-center gap-1 text-[#A1A1AA]">
+            <span className="inline-flex items-center gap-1 text-[var(--ng-text-muted)]">
               {unlockAllReviewMode ? (
                 <>
                   <Unlock className="w-3 h-3 text-[#10B981]" />
@@ -164,7 +164,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                 </>
               ) : (
                 <>
-                  <Lock className="w-3 h-3 text-[#8B5CF6]" />
+                  <Lock className="w-3 h-3 text-[var(--ng-accent)]" />
                   <span>Sequential Lock Active</span>
                 </>
               )}
@@ -175,7 +175,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                 onClose();
                 onOpenSettings();
               }}
-              className="inline-flex items-center gap-1 text-[#8B5CF6] hover:underline"
+              className="inline-flex items-center gap-1 text-[var(--ng-accent)] hover:underline"
             >
               <Settings className="w-2.5 h-2.5" />
               <span>Options</span>
@@ -184,8 +184,8 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
         </div>
 
         {/* Tier / Track Filter */}
-        <div className="px-3.5 py-2.5 border-b border-white/[0.08]">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+        <div className="px-3.5 py-2.5 border-b border-[var(--ng-border)]">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[var(--ng-text-muted)] mb-1.5">
             <Filter className="w-3 h-3" />
             <span>Tier / Track</span>
           </div>
@@ -206,8 +206,8 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                   onClick={() => onFilterChange(t.id)}
                   className={`px-1.5 py-1 rounded text-[11px] font-medium transition-colors border truncate ${
                     active
-                      ? 'bg-[#7C3AED]/20 border-[#8B5CF6]/60 text-[#F4F4F5]'
-                      : 'bg-white/[0.02] border-white/[0.06] text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]'
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                   }`}
                 >
                   {t.label} ({count})
@@ -231,7 +231,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
             return (
               <div
                 key={group.module}
-                className="rounded-lg border border-white/[0.08] bg-[#0E0E12]/70 overflow-hidden"
+                className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] overflow-hidden"
               >
                 <div className="p-2.5 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
@@ -245,7 +245,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                       }
                       className="flex items-start gap-1.5 text-left min-w-0 flex-1 group"
                     >
-                      <span className="mt-0.5 text-[#A1A1AA] group-hover:text-[#F4F4F5]">
+                      <span className="mt-0.5 text-[var(--ng-text-muted)] group-hover:text-[var(--ng-text)]">
                         {isOpen ? (
                           <ChevronDown className="w-3.5 h-3.5" />
                         ) : (
@@ -253,7 +253,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#F4F4F5] leading-snug">
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ng-text)] leading-snug">
                           {!modUnlocked && (
                             <Lock className="w-3 h-3 text-[#F59E0B] shrink-0" />
                           )}
@@ -271,8 +271,8 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                       title="Open module theory lesson & quiz"
                       className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border shrink-0 transition-colors ${
                         isActiveLearn
-                          ? 'bg-[#7C3AED] border-[#8B5CF6] text-white'
-                          : 'bg-white/[0.04] border-white/[0.08] text-[#A1A1AA] hover:text-[#F4F4F5] hover:border-[#8B5CF6]/50'
+                          ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                          : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
                       }`}
                     >
                       <BookOpen className="w-2.5 h-2.5" />
@@ -293,22 +293,22 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                     }
                     className="w-full pl-5 flex items-center gap-2 text-left"
                   >
-                    <div className="flex-1 h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                    <div className="flex-1 h-1 rounded-full bg-[var(--ng-surface)] overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          doneInModule === totalInModule ? 'bg-[#10B981]' : 'bg-[#7C3AED]'
+                          doneInModule === totalInModule ? 'bg-[#10B981]' : 'bg-[var(--ng-accent)]'
                         }`}
                         style={{ width: `${modPct}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-mono text-[#A1A1AA] shrink-0">
+                    <span className="text-[10px] font-mono text-[var(--ng-text-muted)] shrink-0">
                       {doneInModule}/{totalInModule} done
                     </span>
                   </button>
                 </div>
 
                 {isOpen && (
-                  <div className="border-t border-white/[0.06] p-1.5 space-y-1 bg-[#0E0E12]/50">
+                  <div className="border-t border-[var(--ng-border)] p-1.5 space-y-1 bg-[var(--ng-surface)]">
                     {group.labs.map((lab) => {
                       const isActive =
                         !sandboxMode && workspaceSection === 'lab' && lab.id === activeLabId;
@@ -335,24 +335,24 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                           }
                           className={`w-full text-left rounded-md px-2 py-1.5 border transition-colors flex items-center gap-2 ${
                             isActive
-                              ? 'bg-[#7C3AED]/15 border-[#8B5CF6]/60 text-[#F4F4F5]'
+                              ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
                               : !unlocked
-                                ? 'bg-transparent border-transparent text-[#A1A1AA]/55 hover:bg-white/[0.02]'
-                                : 'bg-transparent border-transparent hover:bg-white/[0.04] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                                ? 'bg-transparent border-transparent text-[var(--ng-text-muted)] opacity-65 hover:bg-[var(--ng-surface-elevated)]'
+                                : 'bg-transparent border-transparent hover:bg-[var(--ng-surface-elevated)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                           }`}
                         >
                           <span className="shrink-0">
                             {isDone ? (
                               <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
                             ) : !unlocked ? (
-                              <Lock className="w-3.5 h-3.5 text-[#A1A1AA]/55" />
+                              <Lock className="w-3.5 h-3.5 text-[var(--ng-text-muted)] opacity-70" />
                             ) : isFault ? (
                               <Zap className="w-3.5 h-3.5 text-[#F59E0B]" />
                             ) : (
-                              <Circle className="w-3.5 h-3.5 text-[#A1A1AA]/45" />
+                              <Circle className="w-3.5 h-3.5 text-[var(--ng-text-muted)] opacity-50" />
                             )}
                           </span>
-                          <span className="font-mono text-[10px] text-[#A1A1AA] shrink-0">
+                          <span className="font-mono text-[10px] text-[var(--ng-text-muted)] shrink-0">
                             {String(lab.order).padStart(3, '0')}
                           </span>
                           <span className="text-[11px] font-medium truncate flex-1">
@@ -369,7 +369,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
         </div>
 
         {/* Clean Footer Actions (90-Day Track, Sandbox & Settings) */}
-        <div className="p-3 border-t border-white/[0.08] bg-[#14141B] space-y-2">
+        <div className="p-3 border-t border-[var(--ng-border)] bg-[var(--ng-surface)] space-y-2">
           <button
             type="button"
             onClick={() => {
@@ -378,8 +378,8 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
             }}
             className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
               workspaceSection === 'track'
-                ? 'bg-[#7C3AED] border-[#8B5CF6] text-white'
-                : 'bg-white/[0.03] border-white/[0.08] text-[#E4E4E7] hover:border-[#8B5CF6]/50'
+                ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
             }`}
           >
             <span>90-Day Guided Track (12 Weeks)</span>
@@ -394,11 +394,11 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
               }}
               className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border transition-colors ${
                 sandboxMode
-                  ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                  : 'bg-white/[0.03] border-white/[0.08] text-[#E4E4E7] hover:border-[#8B5CF6]/50'
+                  ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                  : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
               }`}
             >
-              <Boxes className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Boxes className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
               <span>{sandboxMode ? 'Exit Sandbox' : 'Sandbox'}</span>
             </button>
 
@@ -408,9 +408,9 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                 onClose();
                 onOpenSettings();
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7] hover:border-[#8B5CF6]/50 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
             >
-              <Settings className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Settings className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
               <span>Settings</span>
             </button>
           </div>

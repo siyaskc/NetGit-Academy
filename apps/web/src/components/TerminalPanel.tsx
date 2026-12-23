@@ -127,7 +127,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
 
   if (!device) {
     return (
-      <div className="p-4 text-xs text-[#A1A1AA]">
+      <div className="p-4 text-xs text-[var(--ng-text-muted)]">
         No devices available. Add a device in Sandbox Mode to open a terminal.
       </div>
     );
@@ -245,7 +245,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Device Selector Strip */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#14141B]/70 flex items-center justify-between gap-2 flex-wrap">
+      <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {devices.map((d) => {
             const active = d.id === device.id;
@@ -259,8 +259,8 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
                 onClick={() => onSelectDevice(d.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors shrink-0 ${
                   active
-                    ? 'bg-[#7C3AED]/20 border-[#8B5CF6] text-[#F4F4F5]'
-                    : 'bg-white/[0.02] border-white/[0.07] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                    : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                 }`}
               >
                 <span
@@ -275,14 +275,14 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.08] text-[#8B5CF6]">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-accent)]">
             {getModeBadge(device.cliMode)}
           </span>
           <button
             type="button"
             onClick={handleCopyTerminal}
             title="Copy terminal log"
-            className="p-1 rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
           >
             <Copy className="w-3.5 h-3.5" />
           </button>
@@ -290,7 +290,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
             type="button"
             onClick={() => onRunCommand(device.id, 'clear')}
             title="Clear terminal screen"
-            className="p-1 rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-white/[0.05]"
+            className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
           >
             <Eraser className="w-3.5 h-3.5" />
           </button>
@@ -300,23 +300,23 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
 
       {/* Beginner-Friendly PC / Server Network Settings Form */}
       {isEndHost && (
-        <div className="border-b border-white/[0.08] bg-[#14141B]/50">
+        <div className="border-b border-[var(--ng-border)] bg-[var(--ng-surface)]">
           <button
             type="button"
             onClick={() => setShowPcForm((v) => !v)}
-            className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] font-medium text-[#F4F4F5] hover:bg-white/[0.03]"
+            className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] font-medium text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Sliders className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
               <span>
                 {deviceTypeLabel(device.type)} Network Settings Form ({device.name} · Translates to
                 CLI)
               </span>
             </span>
             {showPcForm ? (
-              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
             ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-[#A1A1AA]" />
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--ng-text-muted)]" />
             )}
           </button>
 
@@ -324,43 +324,43 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
             <form onSubmit={handlePcSubmit} className="px-3 pb-3 pt-1 space-y-2">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">IPv4 Address</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">IPv4 Address</span>
                   <input
                     type="text"
                     value={pcIp}
                     onChange={(e) => setPcIp(e.target.value)}
                     placeholder="192.168.10.10"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.1] focus:border-[#8B5CF6] focus:outline-none text-xs font-mono text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs font-mono text-[var(--ng-text)]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">Subnet Mask</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">Subnet Mask</span>
                   <input
                     type="text"
                     value={pcMask}
                     onChange={(e) => setPcMask(e.target.value)}
                     placeholder="255.255.255.0"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.1] focus:border-[#8B5CF6] focus:outline-none text-xs font-mono text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs font-mono text-[var(--ng-text)]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">Default Gateway</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">Default Gateway</span>
                   <input
                     type="text"
                     value={pcGw}
                     onChange={(e) => setPcGw(e.target.value)}
                     placeholder="192.168.10.1"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.1] focus:border-[#8B5CF6] focus:outline-none text-xs font-mono text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs font-mono text-[var(--ng-text)]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] text-[#A1A1AA]">DNS Server</span>
+                  <span className="block text-[10px] text-[var(--ng-text-muted)]">DNS Server</span>
                   <input
                     type="text"
                     value={pcDns}
                     onChange={(e) => setPcDns(e.target.value)}
                     placeholder="8.8.8.8"
-                    className="w-full px-2 py-1 rounded bg-[#0E0E12] border border-white/[0.1] focus:border-[#8B5CF6] focus:outline-none text-xs font-mono text-[#F4F4F5]"
+                    className="w-full px-2 py-1 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs font-mono text-[var(--ng-text)]"
                   />
                 </label>
               </div>
@@ -371,14 +371,14 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onRunCommand(device.id, 'ip dhcp')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-white/[0.1] bg-white/[0.03] hover:border-[#8B5CF6]/50 text-[#A1A1AA] hover:text-[#F4F4F5]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-[var(--ng-border)] bg-[var(--ng-surface-elevated)] hover:border-[var(--ng-accent)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]"
                 >
                   <Network className="w-3 h-3" />
                   <span>Request DHCP</span>
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-semibold bg-[#7C3AED] hover:bg-[#8B5CF6] text-white"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white"
                 >
                   <Play className="w-3 h-3" />
                   <span>Apply via CLI</span>
@@ -393,7 +393,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
       <div
         ref={scrollRef}
         onClick={() => inputRef.current?.focus()}
-        className="flex-1 overflow-y-auto bg-[#0B0B0F] p-3 font-mono text-xs leading-relaxed cursor-text space-y-0.5 min-h-[180px]"
+        className="flex-1 overflow-y-auto bg-[var(--ng-terminal-bg)] p-3 font-mono text-xs leading-relaxed cursor-text space-y-0.5 min-h-[180px]"
       >
         {device.terminalLines.map((line) => {
           const colorClass =
@@ -406,8 +406,8 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
                   : line.kind === 'system'
                     ? 'text-[#8B5CF6]'
                     : line.kind === 'command'
-                      ? 'text-[#F4F4F5] font-medium'
-                      : 'text-[#D4D4D8]';
+                      ? 'text-[var(--ng-terminal-text)] font-medium'
+                      : 'text-[var(--ng-terminal-muted)]';
           return (
             <div key={line.id} className={`whitespace-pre-wrap break-words ${colorClass}`}>
               {line.text || '\u00A0'}
@@ -437,13 +437,13 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
             autoComplete="off"
             autoCapitalize="off"
             placeholder="Type IOS command (Tab = complete, ? = help)..."
-            className="flex-1 bg-transparent border-none outline-none text-[#F4F4F5] placeholder:text-[#A1A1AA]/40 font-mono text-xs"
+            className="flex-1 bg-transparent border-none outline-none text-[var(--ng-terminal-text)] placeholder:text-[var(--ng-terminal-muted)]/60 font-mono text-xs"
           />
         </div>
       </div>
 
       {/* Subtle Keyboard Shortcut Bar */}
-      <div className="px-3 py-1 border-t border-white/[0.06] bg-[#14141B]/80 flex items-center justify-between text-[10px] font-mono text-[#A1A1AA]">
+      <div className="px-3 py-1 border-t border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between text-[10px] font-mono text-[var(--ng-text-muted)]">
         <span>Tab: Auto-complete · ?: Context Help · ↑/↓: History · Ctrl+Z: End</span>
         <span>{deviceTypeLabel(device.type)}</span>
       </div>
