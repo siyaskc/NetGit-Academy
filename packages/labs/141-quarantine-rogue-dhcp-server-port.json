@@ -1,0 +1,257 @@
+{
+  "module": 17,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Isolate Rogue Device Port & Enable Port-Security",
+  "summary": "An unauthorized device is connected to SW1:Fa0/3. Shut down Fa0/3, lock down Fa0/1 with port-security, and keep PC1 reaching R1.",
+  "objective": "Shut down SW1:Fa0/3 (`shutdown`), enable `switchport port-security` on Fa0/1, and keep PC1 -> R1 working.",
+  "steps": [
+    "Trace active ports on SW1 — ROGUE-SRV sits on `Fa0/3`.",
+    "Quarantine `Fa0/3` via `shutdown` (or Ports tab Admin Down) and lock `Fa0/1`."
+  ],
+  "hints": [
+    "Check `SW1` connected ports in Hardware Chassis or `Ports` tab.",
+    "PC1 must still reach R1 after ROGUE-SRV is quarantined."
+  ],
+  "walkthrough": [
+    "SW1: `int fa0/3` -> `shutdown` -> `int fa0/1` -> `switchport port-security`"
+  ],
+  "commandChips": [
+    {
+      "command": "switchport port-security",
+      "syntax": "switchport port-security [maximum <n>]",
+      "mode": "Interface Config",
+      "description": "Locks switchport access to verified MAC addresses to deter rogue jack spoofing.",
+      "example": "SW1(config-if)# switchport port-security maximum 1"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 165,
+        "y": 105
+      },
+      {
+        "id": "ROGUE",
+        "name": "ROGUE-SRV",
+        "type": "server",
+        "x": 165,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "Gateway-R1",
+        "type": "router",
+        "x": 735,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "ROGUE",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/3"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.70.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "ROGUE": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.70.0.66",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.70.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "admin_down",
+      "label": "Rogue port SW1:Fa0/3 shut down",
+      "device": "SW1",
+      "interface": "Fa0/3"
+    },
+    {
+      "id": "c2",
+      "type": "port_security",
+      "label": "PC1 port SW1:Fa0/1 secured",
+      "device": "SW1",
+      "interface": "Fa0/1"
+    },
+    {
+      "id": "c3",
+      "type": "must_not_reach",
+      "label": "ROGUE-SRV blocked from gateway",
+      "fromDevice": "ROGUE",
+      "toTarget": "R1"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "Trusted PC1 reaches Gateway-R1",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "id": "141-quarantine-rogue-dhcp-server-port",
+  "order": 141,
+  "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Switching access edges and encrypted WAN tunnels remain exposed unless unused ports are quarantined, port-security bounds MACs, native VLANs shift off VLAN 1, and VPN peer paths converge. In this scenario involving PC1, ROGUE-SRV, SW1, and 1 more node(s), your objective is straightforward: Shut down SW1:Fa0/3 (`shutdown`), enable `switchport port-security` on Fa0/1, and keep PC1 -> R1 working. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Shut down SW1:Fa0/3 (`shutdown`), enable `switchport port-security` on Fa0/1, and keep PC1 -> R1 working.",
+      "Confirm: Rogue port SW1:Fa0/3 shut down",
+      "Confirm: PC1 port SW1:Fa0/1 secured",
+      "Confirm: ROGUE-SRV blocked from gateway",
+      "Confirm: Trusted PC1 reaches Gateway-R1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.70.0.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "ROGUE-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.70.0.66/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> ROGUE:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Gateway-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.70.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Rogue port SW1:Fa0/3 shut down",
+        "instruction": "Quarantine SW1:Fa0/3 via Ports tab (Admin Down) or CLI shutdown to isolate unused/rogue links."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 port SW1:Fa0/1 secured",
+        "instruction": "Enable switchport port-security on SW1:Fa0/1."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "ROGUE-SRV blocked from gateway",
+        "instruction": "Test policy enforcement from ROGUE to R1 and confirm Packets inspector shows blocked/dropped traffic."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Trusted PC1 reaches Gateway-R1",
+        "instruction": "Send PDU or ping from PC1 to R1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 140: Complete L2 Access Hardening Baseline (or toggle Review Mode in Settings).",
+      "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
+    ],
+    "learnModuleLink": {
+      "module": 17,
+      "title": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+      "conceptSummary": "Port-security, unused port quarantine, native VLAN, VPN peer transit"
+    }
+  }
+}

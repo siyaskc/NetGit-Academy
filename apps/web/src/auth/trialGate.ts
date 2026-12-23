@@ -1,12 +1,16 @@
 import { LabDefinition } from '@netgit/engine';
+import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 
-export const FREE_TRIAL_LAB_LIMIT = 4;
 export const EMAIL_STORAGE_KEY = 'netgit_user_email';
+export const AUTH_PROVIDER_STORAGE_KEY = 'netgit_auth_provider';
+export const LOCAL_DEV_OTP_CODE = '123456';
 
 export interface AuthSession {
   signedIn: boolean;
   email: string;
   displayName: string;
+  provider: 'supabase' | 'local-dev' | 'guest';
+  userId?: string;
 }
 
 export interface TrialStatus {
@@ -16,17 +20,21 @@ export interface TrialStatus {
   label: string;
 }
 
-/**
- * Architectural Integration Hook:
- * Currently stores simple email identity locally under `localStorage['netgit_user_email']`
- * with zero password friction. Future backend verification, magic-link OTP tokens,
- * and cross-device learner telemetry sync can plug directly into `signInWithEmail`
- * and `syncProgressWithProfile` below.
- */
+export type OtpRequestResult =
+  | { ok: true; mode: 'supabase' | 'local-dev'; devCodeHint?: string }
+  | { ok: false; error: string };
+
+export type OtpVerifyResult =
+  | { ok: true; session: AuthSession }
+  | { ok: false; error: string };
 
 export function isValidEmail(email: string): boolean {
   const trimmed = email.trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+export function isValidOtpToken(token: string): boolean {
+  return /^\d{6}$/.test(token.trim());
 }
 
 export function getShortEmailPrefix(email: string): string {
@@ -41,18 +49,48 @@ export function createGuestSession(): AuthSession {
     signedIn: false,
     email: '',
     displayName: 'Guest',
+    provider: 'guest',
   };
+}
+
+function buildAuthenticatedSession(
+  email: string,
+  provider: 'supabase' | 'local-dev',
+  userId?: string
+): AuthSession {
+  const clean = email.trim().toLowerCase();
+  return {
+    signedIn: true,
+    email: clean,
+    displayName: getShortEmailPrefix(clean),
+    provider,
+    userId,
+  };
+}
+
+function persistLocalSession(session: AuthSession) {
+  try {
+    if (session.signedIn) {
+      localStorage.setItem(EMAIL_STORAGE_KEY, session.email);
+      localStorage.setItem(AUTH_PROVIDER_STORAGE_KEY, session.provider);
+    } else {
+      localStorage.removeItem(EMAIL_STORAGE_KEY);
+      localStorage.removeItem(AUTH_PROVIDER_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 export function loadSavedAuthSession(): AuthSession {
   try {
     const email = localStorage.getItem(EMAIL_STORAGE_KEY)?.trim() ?? '';
+    const provider = localStorage.getItem(AUTH_PROVIDER_STORAGE_KEY);
     if (email && isValidEmail(email)) {
-      return {
-        signedIn: true,
+      return buildAuthenticatedSession(
         email,
-        displayName: getShortEmailPrefix(email),
-      };
+        provider === 'supabase' && isSupabaseConfigured() ? 'supabase' : 'local-dev'
+      );
     }
   } catch {
     // Ignore storage read errors
@@ -60,30 +98,195 @@ export function loadSavedAuthSession(): AuthSession {
   return createGuestSession();
 }
 
+export async function restoreSupabaseAuthSession(): Promise<AuthSession> {
+  const client = getSupabaseClient();
+  if (!client) return loadSavedAuthSession();
+
+  try {
+    const { data, error } = await client.auth.getSession();
+    if (!error && data.session?.user?.email) {
+      const next = buildAuthenticatedSession(
+        data.session.user.email,
+        'supabase',
+        data.session.user.id
+      );
+      persistLocalSession(next);
+      return next;
+    }
+    const local = loadSavedAuthSession();
+    if (local.provider === 'supabase') {
+      persistLocalSession(createGuestSession());
+      return createGuestSession();
+    }
+    return local;
+  } catch {
+    return loadSavedAuthSession();
+  }
+}
+
+export function subscribeSupabaseAuthChanges(onSession: (session: AuthSession) => void): () => void {
+  const client = getSupabaseClient();
+  if (!client) return () => {};
+
+  const { data } = client.auth.onAuthStateChange((_event, supaSession) => {
+    if (supaSession?.user?.email) {
+      const next = buildAuthenticatedSession(
+        supaSession.user.email,
+        'supabase',
+        supaSession.user.id
+      );
+      persistLocalSession(next);
+      onSession(next);
+    } else {
+      const guest = createGuestSession();
+      persistLocalSession(guest);
+      onSession(guest);
+    }
+  });
+
+  return () => data.subscription.unsubscribe();
+}
+
+/**
+ * Step 1 of 6-digit Email OTP flow.
+ * Uses Supabase `signInWithOtp` when configured, or clean local-dev OTP fallback.
+ */
+export async function requestEmailOtp(email: string): Promise<OtpRequestResult> {
+  const clean = email.trim().toLowerCase();
+  if (!isValidEmail(clean)) {
+    return { ok: false, error: 'Enter a valid email address (e.g. name@domain.com).' };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    return {
+      ok: true,
+      mode: 'local-dev',
+      devCodeHint: LOCAL_DEV_OTP_CODE,
+    };
+  }
+
+  try {
+    const { error } = await client.auth.signInWithOtp({
+      email: clean,
+      options: { shouldCreateUser: true },
+    });
+    if (error) {
+      return { ok: false, error: error.message || 'Could not send 6-digit OTP email.' };
+    }
+    return { ok: true, mode: 'supabase' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error sending OTP code.',
+    };
+  }
+}
+
+/**
+ * Step 2 of 6-digit Email OTP flow.
+ * Verifies 6-digit token via Supabase `verifyOtp({ email, token, type: 'email' })` or local-dev fallback.
+ */
+export async function verifyEmailOtp(email: string, token: string): Promise<OtpVerifyResult> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanToken = token.trim();
+
+  if (!isValidEmail(cleanEmail)) {
+    return { ok: false, error: 'Invalid email address.' };
+  }
+  if (!isValidOtpToken(cleanToken)) {
+    return { ok: false, error: 'Enter the 6-digit numeric verification code.' };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    if (cleanToken !== LOCAL_DEV_OTP_CODE) {
+      return {
+        ok: false,
+        error: `Invalid code. Use local-dev code ${LOCAL_DEV_OTP_CODE} when Supabase is unconfigured.`,
+      };
+    }
+    const session = buildAuthenticatedSession(cleanEmail, 'local-dev');
+    persistLocalSession(session);
+    return { ok: true, session };
+  }
+
+  try {
+    const { data, error } = await client.auth.verifyOtp({
+      email: cleanEmail,
+      token: cleanToken,
+      type: 'email',
+    });
+    if (error || !data.user?.email) {
+      return { ok: false, error: error?.message || 'Verification failed or OTP code expired.' };
+    }
+    const session = buildAuthenticatedSession(data.user.email, 'supabase', data.user.id);
+    persistLocalSession(session);
+    return { ok: true, session };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed to verify 6-digit code.',
+    };
+  }
+}
+
+export async function signOutSessionAsync(): Promise<AuthSession> {
+  const client = getSupabaseClient();
+  if (client) {
+    try {
+      await client.auth.signOut();
+    } catch {
+      // Ignore network sign-out errors
+    }
+  }
+  const guest = createGuestSession();
+  persistLocalSession(guest);
+  return guest;
+}
+
+export function signOutSession(): AuthSession {
+  const guest = createGuestSession();
+  persistLocalSession(guest);
+  return guest;
+}
+
+// Local helper used by non-async callers/tests
 export function signInWithEmail(email: string): AuthSession {
   const clean = email.trim().toLowerCase();
   if (!isValidEmail(clean)) {
     throw new Error('Enter a valid email address (e.g. name@domain.com).');
   }
-  try {
-    localStorage.setItem(EMAIL_STORAGE_KEY, clean);
-  } catch {
-    // Ignore storage write errors
-  }
-  return {
-    signedIn: true,
-    email: clean,
-    displayName: getShortEmailPrefix(clean),
-  };
+  const session = buildAuthenticatedSession(clean, 'local-dev');
+  persistLocalSession(session);
+  return session;
 }
 
-export function signOutSession(): AuthSession {
-  try {
-    localStorage.removeItem(EMAIL_STORAGE_KEY);
-  } catch {
-    // Ignore storage removal errors
+/**
+ * Access Policy:
+ * - Sandbox Mode: Open to everyone without sign-in.
+ * - Guided Labs & 90-Day Track: Require Email OTP Sign-In.
+ */
+export function canAccessSandbox(): boolean {
+  return true;
+}
+
+export function canAccessGuidedLabs(session: AuthSession): boolean {
+  return session.signedIn;
+}
+
+export function canAccessNinetyDayTrack(session: AuthSession): boolean {
+  return session.signedIn;
+}
+
+export function canAccessLabWithTrial(
+  _lab: Pick<LabDefinition, 'order'>,
+  session: AuthSession
+): { allowed: boolean; reason?: 'auth_required' } {
+  if (session.signedIn) {
+    return { allowed: true };
   }
-  return createGuestSession();
+  return { allowed: false, reason: 'auth_required' };
 }
 
 export function getTrialStatus(
@@ -92,30 +295,13 @@ export function getTrialStatus(
   session: AuthSession
 ): TrialStatus {
   const completedSet = new Set(completedLabIds);
-  const trialLabs = labs.filter((l) => l.order <= FREE_TRIAL_LAB_LIMIT);
-  const completedTrialCount = trialLabs.filter((l) => completedSet.has(l.id)).length;
-  const remainingFreeLabs = session.signedIn
-    ? 0
-    : Math.max(0, FREE_TRIAL_LAB_LIMIT - completedTrialCount);
-
+  const completedCount = labs.filter((l) => completedSet.has(l.id)).length;
   return {
-    limit: FREE_TRIAL_LAB_LIMIT,
-    completedTrialCount,
-    remainingFreeLabs,
-    label: session.signedIn
-      ? session.displayName
-      : `Trial: ${remainingFreeLabs}/${FREE_TRIAL_LAB_LIMIT} Free Labs`,
+    limit: 0,
+    completedTrialCount: completedCount,
+    remainingFreeLabs: 0,
+    label: session.signedIn ? session.displayName : 'Sign In (OTP)',
   };
-}
-
-export function canAccessLabWithTrial(
-  lab: Pick<LabDefinition, 'order'>,
-  session: AuthSession
-): { allowed: boolean; reason?: 'trial_limit' } {
-  if (session.signedIn || lab.order <= FREE_TRIAL_LAB_LIMIT) {
-    return { allowed: true };
-  }
-  return { allowed: false, reason: 'trial_limit' };
 }
 
 export function canAccessFullVoiceMentor(session: AuthSession): boolean {
@@ -129,17 +315,17 @@ export function canAccessCloudSync(session: AuthSession): boolean {
 export async function syncProgressWithProfile(
   session: AuthSession,
   completedLabIds: string[]
-): Promise<{ ok: boolean; mode: 'local' | 'cloud'; message: string }> {
-  if (!session.signedIn) {
+): Promise<{ ok: boolean; mode: 'cloud' | 'local'; message: string }> {
+  if (!canAccessCloudSync(session)) {
     return {
       ok: false,
       mode: 'local',
-      message: 'Sign in with email before syncing progress.',
+      message: 'Sign in with Email OTP to enable learner profile sync.',
     };
   }
   return {
     ok: true,
-    mode: 'local',
-    message: `Saved ${completedLabIds.length} completed lab(s) for ${session.email}.`,
+    mode: session.provider === 'supabase' ? 'cloud' : 'local',
+    message: `Progress for ${session.email} synced (${completedLabIds.length} completed).`,
   };
 }

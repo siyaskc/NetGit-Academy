@@ -1,0 +1,296 @@
+{
+  "module": 10,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Dual-Branch Hub-and-Spoke Static Routing",
+  "summary": "Route Branch A (10.11.0.0/24) to Branch B (10.22.0.0/24) through Central Hub Router HUB_R1.",
+  "objective": "Add return static routes on BR_A and BR_B pointing through HUB_R1 so PC1 reaches PC2.",
+  "steps": [
+    "HUB_R1 already knows both branch LANs; configure BR_A and BR_B default or specific branch routes via HUB_R1.",
+    "Verify PC1 -> PC2 reachability."
+  ],
+  "hints": [
+    "BR_A next-hop is HUB_R1 (10.0.10.2).",
+    "BR_B next-hop is HUB_R1 (10.0.20.2)."
+  ],
+  "walkthrough": [
+    "BR_A: `ip route 0.0.0.0 0.0.0.0 10.0.10.2`",
+    "BR_B: `ip route 0.0.0.0 0.0.0.0 10.0.20.2`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "BR_A-PC",
+        "type": "pc",
+        "x": 115,
+        "y": 185
+      },
+      {
+        "id": "BR_A",
+        "name": "BR_A",
+        "type": "router",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "HUB",
+        "name": "HUB_R1",
+        "type": "router",
+        "x": 455,
+        "y": 115
+      },
+      {
+        "id": "BR_B",
+        "name": "BR_B",
+        "type": "router",
+        "x": 630,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "BR_B-PC",
+        "type": "pc",
+        "x": 785,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "BR_A",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "BR_A",
+          "Gi0/1"
+        ],
+        "to": [
+          "HUB",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "HUB",
+          "Gi0/1"
+        ],
+        "to": [
+          "BR_B",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "BR_B",
+          "Gi0/0"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.11.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.11.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "10.22.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.22.0.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "BR_A": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.11.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.10.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "HUB": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.10.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.20.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "10.11.0.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.10.1"
+        },
+        {
+          "prefix": "10.22.0.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.20.1"
+        }
+      ]
+    },
+    "BR_B": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.22.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.20.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_reach",
+      "label": "BR_A-PC reaches BR_B-PC through HUB_R1",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "id": "077-dual-branch-hub-static-routing",
+  "order": 77,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving BR_A-PC, BR_A, HUB_R1, and 2 more node(s), your objective is straightforward: Add return static routes on BR_A and BR_B pointing through HUB_R1 so PC1 reaches PC2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Add return static routes on BR_A and BR_B pointing through HUB_R1 so PC1 reaches PC2.",
+      "Confirm: BR_A-PC reaches BR_B-PC through HUB_R1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "BR_A-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.11.0.10/24",
+        "vlanOrZone": "GW 10.11.0.1",
+        "cableHint": "patch -> BR_A:Gi0/0"
+      },
+      {
+        "device": "BR_A",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.11.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "BR_A",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.10.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> HUB:Gi0/0"
+      },
+      {
+        "device": "HUB_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.10.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> BR_A:Gi0/1"
+      },
+      {
+        "device": "HUB_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.20.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> BR_B:Gi0/1"
+      },
+      {
+        "device": "BR_B",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.22.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "BR_B",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.20.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> HUB:Gi0/1"
+      },
+      {
+        "device": "BR_B-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.22.0.20/24",
+        "vlanOrZone": "GW 10.22.0.1",
+        "cableHint": "patch -> BR_B:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "BR_A-PC reaches BR_B-PC through HUB_R1",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 076: Branch Default Route Return Symmetry (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
+}

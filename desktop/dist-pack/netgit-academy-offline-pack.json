@@ -1,9 +1,9 @@
 {
   "format": "netgit-academy-offline-pack",
   "version": 2,
-  "generatedAt": "2026-12-23T07:53:30.752Z",
+  "generatedAt": "2026-12-23T10:14:53.927Z",
   "moduleCount": 18,
-  "labCount": 150,
+  "labCount": 156,
   "modules": [
     {
       "module": 1,
@@ -50,7 +50,7 @@
       "title": "Module 6: Core Services — DHCP & DNS Discovery",
       "track": "CCENT",
       "tierLabel": "Tier 1",
-      "labCount": 8,
+      "labCount": 9,
       "focus": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
     },
     {
@@ -114,7 +114,7 @@
       "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "tierLabel": "Tier 3",
-      "labCount": 9,
+      "labCount": 10,
       "focus": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
     },
     {
@@ -130,7 +130,7 @@
       "title": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "tierLabel": "Tier 4 · Hard",
-      "labCount": 10,
+      "labCount": 12,
       "focus": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
     },
     {
@@ -146,7 +146,7 @@
       "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "tierLabel": "Tier 4 · Hard",
-      "labCount": 9,
+      "labCount": 11,
       "focus": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
     }
   ],
@@ -9738,7 +9738,255 @@
       }
     },
     {
-      "id": "045-two-pcs-on-a-switch",
+      "module": 6,
+      "difficulty": "Beginner",
+      "estimatedMinutes": 7,
+      "title": "DHCP & DNS Edge Discovery Check",
+      "summary": "Configure DHCP pool + excluded reservations on R1 and verify leased clients reach the DNS server over UDP port 53.",
+      "objective": "Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV.",
+      "steps": [
+        "Exclude 10.62.0.1 through 10.62.0.10 on DHCP-RTR (`ip dhcp excluded-address 10.62.0.1 10.62.0.10`).",
+        "Create `ip dhcp pool EDGE_USERS`, set `network 10.62.0.0 255.255.255.0`, `default-router 10.62.0.1`, and `dns-server 10.92.0.53`.",
+        "Run `ip dhcp` on PC1 and verify UDP:53 reachability to DNS-SRV (`10.92.0.53`)."
+      ],
+      "hints": [
+        "Always exclude the router interface IP before creating DHCP pools to prevent IP conflicts.",
+        "Check `show ip dhcp binding` on DHCP-RTR and `ipconfig` on PC1 to verify DNS Option 6 (`10.92.0.53`)."
+      ],
+      "walkthrough": [
+        "R1: `ip dhcp excluded-address 10.62.0.1 10.62.0.10` -> `ip dhcp pool EDGE_USERS` -> `network 10.62.0.0 255.255.255.0` -> `default-router 10.62.0.1` -> `dns-server 10.92.0.53`",
+        "PC1: `ip dhcp`"
+      ],
+      "commandChips": [
+        {
+          "command": "IP & VLANs Tab",
+          "syntax": "Select Host -> IP & VLANs Tab",
+          "mode": "Visual Config",
+          "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+          "example": "192.168.10.10 / 255.255.255.0"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "PC1",
+            "name": "PC1",
+            "type": "pc",
+            "x": 150,
+            "y": 185
+          },
+          {
+            "id": "SW1",
+            "name": "SW1",
+            "type": "l2switch",
+            "x": 380,
+            "y": 185
+          },
+          {
+            "id": "R1",
+            "name": "DHCP-RTR",
+            "type": "router",
+            "x": 600,
+            "y": 185
+          },
+          {
+            "id": "SRV1",
+            "name": "DNS-SRV",
+            "type": "server",
+            "catalogId": "ad-dns-dhcp",
+            "x": 785,
+            "y": 185
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "PC1",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/1"
+            ]
+          },
+          {
+            "from": [
+              "SW1",
+              "Fa0/24"
+            ],
+            "to": [
+              "R1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "R1",
+              "Gi0/1"
+            ],
+            "to": [
+              "SRV1",
+              "Eth0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "R1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "10.62.0.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            },
+            "Gi0/1": {
+              "ipAddress": "10.92.0.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SRV1": {
+          "defaultGateway": "10.92.0.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.92.0.53",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "c1",
+          "type": "dhcp_lease",
+          "label": "PC1 leased dynamic IP in 10.62.0.0/24",
+          "device": "PC1",
+          "interface": "Eth0",
+          "network": "10.62.0.0",
+          "mask": "255.255.255.0"
+        },
+        {
+          "id": "c2",
+          "type": "ip_matches",
+          "label": "PC1 default gateway set to 10.62.0.1",
+          "device": "PC1",
+          "field": "defaultGateway",
+          "ip": "10.62.0.1"
+        },
+        {
+          "id": "c3",
+          "type": "must_reach",
+          "label": "PC1 reaches DNS-SRV (UDP:53) cleanly",
+          "fromDevice": "PC1",
+          "toTarget": "SRV1",
+          "protocol": "udp",
+          "destPort": 53
+        }
+      ],
+      "id": "045-dhcp-dns-edge-lease-verification",
+      "order": 45,
+      "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+      "track": "CCENT",
+      "briefing": {
+        "scenario": "Enterprise edge routers automate workstation IPv4 onboarding via DHCP pools while excluding static infrastructure and supplying DNS/gateway options. In this scenario involving PC1, SW1, DHCP-RTR, and 1 more node(s), your objective is straightforward: Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+        "objectives": [
+          "Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV.",
+          "Confirm: PC1 leased dynamic IP in 10.62.0.0/24",
+          "Confirm: PC1 default gateway set to 10.62.0.1",
+          "Confirm: PC1 reaches DNS-SRV (UDP:53) cleanly"
+        ],
+        "addressingGuide": [
+          {
+            "device": "PC1",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.62.0.1/24 (target)",
+            "vlanOrZone": "LAN Host",
+            "cableHint": "patch -> SW1:Fa0/1"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/1",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> PC1:Eth0"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/24",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> R1:Gi0/0"
+          },
+          {
+            "device": "DHCP-RTR",
+            "role": "Router",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "10.62.0.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SW1:Fa0/24"
+          },
+          {
+            "device": "DHCP-RTR",
+            "role": "Router",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "10.92.0.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SRV1:Eth0"
+          },
+          {
+            "device": "DNS-SRV",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.92.0.53/24",
+            "vlanOrZone": "GW 10.92.0.1",
+            "cableHint": "patch -> R1:Gi0/1"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "PC1 leased dynamic IP in 10.62.0.0/24",
+            "instruction": "Verify PC1 receives or assigns an active IPv4 lease inside 10.62.0.0/24."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "PC1 default gateway set to 10.62.0.1",
+            "instruction": "Set PC1 Default Gateway to 10.62.0.1 in the IP & VLANs tab or PC Settings form."
+          },
+          {
+            "step": 3,
+            "checkId": "c3",
+            "title": "PC1 reaches DNS-SRV (UDP:53) cleanly",
+            "instruction": "Send PDU or ping from PC1 to SRV1 (UDP:53) and verify bidirectional reply."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 044: DHCP Lease + Cross-Router Reachability (or toggle Review Mode in Settings).",
+          "Review Module 6: Core Services — DHCP & DNS Discovery theory (DHCP pools, excluded ranges, gateway/DNS options, client lease)."
+        ],
+        "learnModuleLink": {
+          "module": 6,
+          "title": "Module 6: Core Services — DHCP & DNS Discovery",
+          "conceptSummary": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
+        }
+      }
+    },
+    {
+      "id": "046-two-pcs-on-a-switch",
       "module": 7,
       "difficulty": "Beginner",
       "estimatedMinutes": 5,
@@ -9856,7 +10104,7 @@
         "PC1 -> IP 10.1.1.11 / 255.255.255.0",
         "PC2 -> IP 10.1.1.12 / 255.255.255.0"
       ],
-      "order": 45,
+      "order": 46,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -9922,7 +10170,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 044: DHCP Lease + Cross-Router Reachability (or toggle Review Mode in Settings).",
+          "Pass Lab 045: DHCP & DNS Edge Discovery Check (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -9933,7 +10181,7 @@
       }
     },
     {
-      "id": "046-creating-named-vlans",
+      "id": "047-creating-named-vlans",
       "module": 7,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -10041,7 +10289,7 @@
       "walkthrough": [
         "SW1 -> IP & VLANs tab -> Add VLAN 10 `ENG` and VLAN 20 `SALES`"
       ],
-      "order": 46,
+      "order": 47,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -10100,7 +10348,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 045: Two PCs on a Switch (or toggle Review Mode in Settings).",
+          "Pass Lab 046: Two PCs on a Switch (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -10111,7 +10359,7 @@
       }
     },
     {
-      "id": "047-assigning-access-ports",
+      "id": "048-assigning-access-ports",
       "module": 7,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -10348,7 +10596,7 @@
         "SW1: Create VLAN 10 `ENG` and VLAN 20 `SALES`",
         "SW1 -> Ports tab -> Fa0/1 & Fa0/3 = Access VLAN 10; Fa0/2 & Fa0/4 = Access VLAN 20"
       ],
-      "order": 47,
+      "order": 48,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -10481,7 +10729,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 046: Creating Named VLANs (or toggle Review Mode in Settings).",
+          "Pass Lab 047: Creating Named VLANs (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -10492,7 +10740,7 @@
       }
     },
     {
-      "id": "048-isolating-departments",
+      "id": "049-isolating-departments",
       "module": 7,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -10699,7 +10947,7 @@
       "walkthrough": [
         "SW1: Create VLAN 10 & VLAN 20; set Fa0/1 & Fa0/3 -> VLAN 10, Fa0/2 & Fa0/4 -> VLAN 20"
       ],
-      "order": 48,
+      "order": 49,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -10811,7 +11059,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 047: Assigning Access Ports (or toggle Review Mode in Settings).",
+          "Pass Lab 048: Assigning Access Ports (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -10822,7 +11070,7 @@
       }
     },
     {
-      "id": "049-vlan-port-audit-and-fix",
+      "id": "050-vlan-port-audit-and-fix",
       "module": 7,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -10972,7 +11220,7 @@
       "walkthrough": [
         "SW1 -> Ports tab -> change Fa0/1 Access VLAN from 99 to 10"
       ],
-      "order": 49,
+      "order": 50,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -11031,7 +11279,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 048: Isolating Departments (or toggle Review Mode in Settings).",
+          "Pass Lab 049: Isolating Departments (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -11219,8 +11467,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "050-dedicated-server-vlan-30",
-      "order": 50,
+      "id": "051-dedicated-server-vlan-30",
+      "order": 51,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -11309,7 +11557,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 049: VLAN Port Audit & Fix (or toggle Review Mode in Settings).",
+          "Pass Lab 050: VLAN Port Audit & Fix (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -11497,8 +11745,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "051-finance-vlan-40-isolation",
-      "order": 51,
+      "id": "052-finance-vlan-40-isolation",
+      "order": 52,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -11587,7 +11835,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 050: Dedicated Server VLAN 30 Segmentation (or toggle Review Mode in Settings).",
+          "Pass Lab 051: Dedicated Server VLAN 30 Segmentation (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -11779,8 +12027,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "052-wireless-guest-vs-staff-vlan",
-      "order": 52,
+      "id": "053-wireless-guest-vs-staff-vlan",
+      "order": 53,
       "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
       "track": "CCNA",
       "briefing": {
@@ -11869,7 +12117,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 051: Finance VLAN 40 Access Isolation (or toggle Review Mode in Settings).",
+          "Pass Lab 052: Finance VLAN 40 Access Isolation (or toggle Review Mode in Settings).",
           "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
         ],
         "learnModuleLink": {
@@ -11880,7 +12128,7 @@
       }
     },
     {
-      "id": "053-8021q-trunking-between-switches",
+      "id": "054-8021q-trunking-between-switches",
       "module": 8,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -12062,7 +12310,7 @@
         "SW1 -> Ports tab -> set Fa0/24 Mode to `trunk`",
         "SW2 -> Ports tab -> set Fa0/24 Mode to `trunk`"
       ],
-      "order": 53,
+      "order": 54,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -12144,7 +12392,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 052: Wireless AP vs Corp VLAN 50 Segment (or toggle Review Mode in Settings).",
+          "Pass Lab 053: Wireless AP vs Corp VLAN 50 Segment (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -12155,7 +12403,7 @@
       }
     },
     {
-      "id": "054-native-and-allowed-vlans",
+      "id": "055-native-and-allowed-vlans",
       "module": 8,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -12413,7 +12661,7 @@
       "walkthrough": [
         "SW1 Fa0/24 & SW2 Fa0/24 -> Mode `trunk`, Allowed VLANs `10,20` -> Apply"
       ],
-      "order": 54,
+      "order": 55,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -12541,7 +12789,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 053: 802.1Q Trunking Between Switches (or toggle Review Mode in Settings).",
+          "Pass Lab 054: 802.1Q Trunking Between Switches (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -12552,7 +12800,7 @@
       }
     },
     {
-      "id": "055-router-on-a-stick",
+      "id": "056-router-on-a-stick",
       "module": 8,
       "difficulty": "Intermediate",
       "estimatedMinutes": 10,
@@ -12751,7 +12999,7 @@
         "R1: `int g0/0.10` -> `encapsulation dot1Q 10` -> `ip add 192.168.10.1 255.255.255.0`",
         "R1: `int g0/0.20` -> `encapsulation dot1Q 20` -> `ip add 192.168.20.1 255.255.255.0`"
       ],
-      "order": 55,
+      "order": 56,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -12856,7 +13104,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 054: Native & Allowed VLANs (or toggle Review Mode in Settings).",
+          "Pass Lab 055: Native & Allowed VLANs (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -12867,7 +13115,7 @@
       }
     },
     {
-      "id": "056-l3-switch-svi-routing",
+      "id": "057-l3-switch-svi-routing",
       "module": 8,
       "difficulty": "Intermediate",
       "estimatedMinutes": 9,
@@ -13031,7 +13279,7 @@
         "L3SW1: `conf t` -> `ip routing`",
         "L3SW1: `int vlan 10` -> `ip add 10.10.10.1 255.255.255.0` -> `no sh`; `int vlan 20` -> `ip add 10.10.20.1 255.255.255.0` -> `no sh`"
       ],
-      "order": 56,
+      "order": 57,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -13113,7 +13361,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 055: Router-on-a-Stick (or toggle Review Mode in Settings).",
+          "Pass Lab 056: Router-on-a-Stick (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -13124,7 +13372,7 @@
       }
     },
     {
-      "id": "057-trunk-fault-repair",
+      "id": "058-trunk-fault-repair",
       "module": 8,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -13389,7 +13637,7 @@
       "walkthrough": [
         "SW2 -> Ports tab -> Fa0/24 Allowed VLANs -> `10,20` -> Apply"
       ],
-      "order": 57,
+      "order": 58,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -13503,7 +13751,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 056: L3 Switch SVI Routing (or toggle Review Mode in Settings).",
+          "Pass Lab 057: L3 Switch SVI Routing (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -13708,8 +13956,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "058-expand-roas-vlan-30-dmz",
-      "order": 58,
+      "id": "059-expand-roas-vlan-30-dmz",
+      "order": 59,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -13807,7 +14055,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 057: Trunk Fault Repair (or toggle Review Mode in Settings).",
+          "Pass Lab 058: Trunk Fault Repair (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -14019,8 +14267,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "059-core-l3-switch-three-vlan-svis",
-      "order": 59,
+      "id": "060-core-l3-switch-three-vlan-svis",
+      "order": 60,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -14125,7 +14373,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 058: Expand Router-on-a-Stick with VLAN 30 (or toggle Review Mode in Settings).",
+          "Pass Lab 059: Expand Router-on-a-Stick with VLAN 30 (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -14322,8 +14570,8 @@
           "toTarget": "PC2"
         }
       ],
-      "id": "060-trunk-native-vlan-alignment",
-      "order": 60,
+      "id": "061-trunk-native-vlan-alignment",
+      "order": 61,
       "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
       "track": "CCNA",
       "briefing": {
@@ -14405,7 +14653,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 059: Multilayer Switch Three-VLAN SVI Routing (or toggle Review Mode in Settings).",
+          "Pass Lab 060: Multilayer Switch Three-VLAN SVI Routing (or toggle Review Mode in Settings).",
           "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
         ],
         "learnModuleLink": {
@@ -14416,7 +14664,7 @@
       }
     },
     {
-      "id": "061-redundant-switch-links",
+      "id": "062-redundant-switch-links",
       "module": 9,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -14563,7 +14811,7 @@
       "walkthrough": [
         "Cable Tool -> connect SW1:Fa0/2 to SW2:Fa0/2 (Patch)"
       ],
-      "order": 61,
+      "order": 62,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -14654,7 +14902,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 060: Align 802.1Q Trunk Native VLAN 99 (or toggle Review Mode in Settings).",
+          "Pass Lab 061: Align 802.1Q Trunk Native VLAN 99 (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -14665,7 +14913,7 @@
       }
     },
     {
-      "id": "062-root-bridge-inspection",
+      "id": "063-root-bridge-inspection",
       "module": 9,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -14765,7 +15013,7 @@
       "walkthrough": [
         "SW2: `en` -> `conf t` -> `spanning-tree vlan 1 priority 4096`"
       ],
-      "order": 62,
+      "order": 63,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -14833,7 +15081,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 061: Redundant Switch Links (or toggle Review Mode in Settings).",
+          "Pass Lab 062: Redundant Switch Links (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -14844,7 +15092,7 @@
       }
     },
     {
-      "id": "063-loop-prevention-and-port-states",
+      "id": "064-loop-prevention-and-port-states",
       "module": 9,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -15030,7 +15278,7 @@
       "walkthrough": [
         "SW2 -> Ports tab -> toggle Fa0/2 to Admin Up"
       ],
-      "order": 63,
+      "order": 64,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -15144,7 +15392,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 062: Root Bridge Inspection & Priority (or toggle Review Mode in Settings).",
+          "Pass Lab 063: Root Bridge Inspection & Priority (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -15155,7 +15403,7 @@
       }
     },
     {
-      "id": "064-portfast-on-edge-ports",
+      "id": "065-portfast-on-edge-ports",
       "module": 9,
       "difficulty": "Intermediate",
       "estimatedMinutes": 5,
@@ -15260,7 +15508,7 @@
       "walkthrough": [
         "SW1 -> Ports tab -> check PortFast on Fa0/1 and Fa0/2 (CLI: `spanning-tree portfast`)"
       ],
-      "order": 64,
+      "order": 65,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -15319,7 +15567,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 063: Loop Prevention & Port States (or toggle Review Mode in Settings).",
+          "Pass Lab 064: Loop Prevention & Port States (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -15330,7 +15578,7 @@
       }
     },
     {
-      "id": "065-etherchannel-lacp-basics",
+      "id": "066-etherchannel-lacp-basics",
       "module": 9,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -15488,7 +15736,7 @@
         "SW1: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`",
         "SW2: `int fa0/3` -> `channel-group 1 mode active`; `int fa0/4` -> `channel-group 1 mode active`"
       ],
-      "order": 65,
+      "order": 66,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -15586,7 +15834,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 064: PortFast on Edge Ports (or toggle Review Mode in Settings).",
+          "Pass Lab 065: PortFast on Edge Ports (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -15699,8 +15947,8 @@
           "device": "L3SW1"
         }
       ],
-      "id": "066-stp-elect-l3-core-root-bridge",
-      "order": 66,
+      "id": "067-stp-elect-l3-core-root-bridge",
+      "order": 67,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -15768,7 +16016,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 065: EtherChannel (LACP) Basics (or toggle Review Mode in Settings).",
+          "Pass Lab 066: EtherChannel (LACP) Basics (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -15932,8 +16180,8 @@
           "toTarget": "PC2"
         }
       ],
-      "id": "067-stp-failover-alternate-link-verify",
-      "order": 67,
+      "id": "068-stp-failover-alternate-link-verify",
+      "order": 68,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -16024,7 +16272,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 066: Elect Core L3 Switch as STP Root Bridge (or toggle Review Mode in Settings).",
+          "Pass Lab 067: Elect Core L3 Switch as STP Root Bridge (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -16218,8 +16466,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "068-campus-stp-root-portfast-lacp-combined",
-      "order": 68,
+      "id": "069-campus-stp-root-portfast-lacp-combined",
+      "order": 69,
       "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
       "track": "CCNA",
       "briefing": {
@@ -16340,7 +16588,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 067: Restore Redundant Backup Link for STP Failover (or toggle Review Mode in Settings).",
+          "Pass Lab 068: Restore Redundant Backup Link for STP Failover (or toggle Review Mode in Settings).",
           "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
         ],
         "learnModuleLink": {
@@ -16351,7 +16599,7 @@
       }
     },
     {
-      "id": "069-single-static-route",
+      "id": "070-single-static-route",
       "module": 10,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -16532,7 +16780,7 @@
       "walkthrough": [
         "R1 -> Routing tab (or CLI): `ip route 192.168.2.0 255.255.255.0 10.0.12.2`"
       ],
-      "order": 69,
+      "order": 70,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -16607,7 +16855,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 068: Full Campus STP: Root + PortFast + LACP Bundle (or toggle Review Mode in Settings).",
+          "Pass Lab 069: Full Campus STP: Root + PortFast + LACP Bundle (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -16618,7 +16866,7 @@
       }
     },
     {
-      "id": "070-bidirectional-return-path",
+      "id": "071-bidirectional-return-path",
       "module": 10,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -16837,7 +17085,7 @@
         "R1: `ip route 192.168.2.0 255.255.255.0 10.0.12.2`",
         "R2: `ip route 192.168.1.0 255.255.255.0 10.0.12.1`"
       ],
-      "order": 70,
+      "order": 71,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -16951,7 +17199,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 069: Single Static Route (or toggle Review Mode in Settings).",
+          "Pass Lab 070: Single Static Route (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -16962,7 +17210,7 @@
       }
     },
     {
-      "id": "071-multi-hop-static-routing",
+      "id": "072-multi-hop-static-routing",
       "module": 10,
       "difficulty": "Intermediate",
       "estimatedMinutes": 10,
@@ -17196,7 +17444,7 @@
         "R2: `ip route 10.3.0.0 255.255.255.0 10.0.23.2` and `ip route 10.1.0.0 255.255.255.0 10.0.12.1`",
         "R3: `ip route 10.1.0.0 255.255.255.0 10.0.23.1`"
       ],
-      "order": 71,
+      "order": 72,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -17308,7 +17556,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 070: Bidirectional Return Path (or toggle Review Mode in Settings).",
+          "Pass Lab 071: Bidirectional Return Path (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -17319,7 +17567,7 @@
       }
     },
     {
-      "id": "072-default-route",
+      "id": "073-default-route",
       "module": 10,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -17500,7 +17748,7 @@
       "walkthrough": [
         "R1: `ip route 0.0.0.0 0.0.0.0 10.0.12.2`"
       ],
-      "order": 72,
+      "order": 73,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -17575,7 +17823,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 071: Multi-Hop Static Routing (or toggle Review Mode in Settings).",
+          "Pass Lab 072: Multi-Hop Static Routing (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -17586,7 +17834,7 @@
       }
     },
     {
-      "id": "073-missing-route-fix",
+      "id": "074-missing-route-fix",
       "module": 10,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -17768,7 +18016,7 @@
       "walkthrough": [
         "R2: `ip route 10.10.0.0 255.255.255.0 10.0.12.1`"
       ],
-      "order": 73,
+      "order": 74,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -17843,7 +18091,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 072: Default Route (0.0.0.0/0) (or toggle Review Mode in Settings).",
+          "Pass Lab 073: Default Route (0.0.0.0/0) (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -18032,8 +18280,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "074-wrong-next-hop-static-repair",
-      "order": 74,
+      "id": "075-wrong-next-hop-static-repair",
+      "order": 75,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -18108,7 +18356,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 073: Missing Route Fix (or toggle Review Mode in Settings).",
+          "Pass Lab 074: Missing Route Fix (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -18291,8 +18539,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "075-branch-default-gateway-to-hq",
-      "order": 75,
+      "id": "076-branch-default-gateway-to-hq",
+      "order": 76,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -18367,7 +18615,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 074: Fix Wrong Next-Hop Static Route (or toggle Review Mode in Settings).",
+          "Pass Lab 075: Fix Wrong Next-Hop Static Route (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -18578,8 +18826,8 @@
           "toTarget": "PC2"
         }
       ],
-      "id": "076-dual-branch-hub-static-routing",
-      "order": 76,
+      "id": "077-dual-branch-hub-static-routing",
+      "order": 77,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -18663,7 +18911,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 075: Branch Default Route Return Symmetry (or toggle Review Mode in Settings).",
+          "Pass Lab 076: Branch Default Route Return Symmetry (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -18885,8 +19133,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "077-enterprise-summary-static-route",
-      "order": 77,
+      "id": "078-enterprise-summary-static-route",
+      "order": 78,
       "moduleTitle": "Module 10: Static Routing & Default Paths",
       "track": "CCNA",
       "briefing": {
@@ -18984,7 +19232,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 076: Dual-Branch Hub-and-Spoke Static Routing (or toggle Review Mode in Settings).",
+          "Pass Lab 077: Dual-Branch Hub-and-Spoke Static Routing (or toggle Review Mode in Settings).",
           "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
         ],
         "learnModuleLink": {
@@ -18995,7 +19243,7 @@
       }
     },
     {
-      "id": "078-single-area-ospf-setup",
+      "id": "079-single-area-ospf-setup",
       "module": 11,
       "difficulty": "Intermediate",
       "estimatedMinutes": 10,
@@ -19216,7 +19464,7 @@
         "R2: `router ospf 1` -> `network 10.0.12.0 0.0.0.3 area 0` & `network 10.0.23.0 0.0.0.3 area 0`",
         "R3: `router ospf 1` -> `network 10.0.23.0 0.0.0.3 area 0` & `network 172.16.3.0 0.0.0.255 area 0`"
       ],
-      "order": 78,
+      "order": 79,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -19321,7 +19569,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 077: Static Summary Route at ISP Edge (or toggle Review Mode in Settings).",
+          "Pass Lab 078: Static Summary Route at ISP Edge (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -19332,7 +19580,7 @@
       }
     },
     {
-      "id": "079-ospf-neighbor-adjacencies",
+      "id": "080-ospf-neighbor-adjacencies",
       "module": 11,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -19509,7 +19757,7 @@
       "walkthrough": [
         "R2: `router ospf 1` -> `router-id 2.2.2.2` -> `network 10.0.12.0 0.0.0.3 area 0` & `network 10.0.23.0 0.0.0.3 area 0`"
       ],
-      "order": 79,
+      "order": 80,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -19584,7 +19832,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 078: Single-Area OSPF Setup (or toggle Review Mode in Settings).",
+          "Pass Lab 079: Single-Area OSPF Setup (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -19595,7 +19843,7 @@
       }
     },
     {
-      "id": "080-ospf-passive-interfaces",
+      "id": "081-ospf-passive-interfaces",
       "module": 11,
       "difficulty": "Intermediate",
       "estimatedMinutes": 6,
@@ -19798,7 +20046,7 @@
       "walkthrough": [
         "R1 & R2: `router ospf 1` -> `passive-interface Gi0/0`"
       ],
-      "order": 80,
+      "order": 81,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -19880,7 +20128,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 079: OSPF Neighbor Adjacencies (or toggle Review Mode in Settings).",
+          "Pass Lab 080: OSPF Neighbor Adjacencies (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -19891,7 +20139,7 @@
       }
     },
     {
-      "id": "081-ospf-route-verification",
+      "id": "082-ospf-route-verification",
       "module": 11,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -20134,7 +20382,7 @@
       "walkthrough": [
         "R3: `router ospf 1` -> `network 10.0.23.0 0.0.0.3 area 0` & `network 172.16.30.0 0.0.0.255 area 0`"
       ],
-      "order": 81,
+      "order": 82,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -20232,7 +20480,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 080: OSPF Passive Interfaces (or toggle Review Mode in Settings).",
+          "Pass Lab 081: OSPF Passive Interfaces (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -20243,7 +20491,7 @@
       }
     },
     {
-      "id": "082-mismatched-ospf-area-fix",
+      "id": "083-mismatched-ospf-area-fix",
       "module": 11,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -20447,7 +20695,7 @@
       "walkthrough": [
         "R2: `router ospf 1` -> `no network 10.0.12.0 0.0.0.3 area 1` -> `network 10.0.12.0 0.0.0.3 area 0`"
       ],
-      "order": 82,
+      "order": 83,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -20522,7 +20770,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 081: OSPF Route Verification (or toggle Review Mode in Settings).",
+          "Pass Lab 082: OSPF Route Verification (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -20732,8 +20980,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "083-ospf-slash30-mask-mismatch-fix",
-      "order": 83,
+      "id": "084-ospf-slash30-mask-mismatch-fix",
+      "order": 84,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -20808,7 +21056,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 082: Mismatched OSPF Area Fix (or toggle Review Mode in Settings).",
+          "Pass Lab 083: Mismatched OSPF Area Fix (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -20949,8 +21197,8 @@
           "toTarget": "2.2.2.2"
         }
       ],
-      "id": "084-ospf-advertise-loopback0-identity",
-      "order": 84,
+      "id": "085-ospf-advertise-loopback0-identity",
+      "order": 85,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -21001,7 +21249,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 083: Fix OSPF Link Mask Mismatch (/30 vs /24) (or toggle Review Mode in Settings).",
+          "Pass Lab 084: Fix OSPF Link Mask Mismatch (/30 vs /24) (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -21205,8 +21453,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "085-l3-switch-svi-core-in-ospf",
-      "order": 85,
+      "id": "086-l3-switch-svi-core-in-ospf",
+      "order": 86,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -21289,7 +21537,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 084: Advertise Loopback0 in OSPF Area 0 (or toggle Review Mode in Settings).",
+          "Pass Lab 085: Advertise Loopback0 in OSPF Area 0 (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -21501,8 +21749,8 @@
           "toTarget": "PC2"
         }
       ],
-      "id": "086-ospf-missing-passive-and-new-branch",
-      "order": 86,
+      "id": "087-ospf-missing-passive-and-new-branch",
+      "order": 87,
       "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
       "track": "CCNA",
       "briefing": {
@@ -21584,7 +21832,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 085: Multilayer Switch Core in OSPF Area 0 (or toggle Review Mode in Settings).",
+          "Pass Lab 086: Multilayer Switch Core in OSPF Area 0 (or toggle Review Mode in Settings).",
           "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
         ],
         "learnModuleLink": {
@@ -21841,8 +22089,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "087-abr-area0-and-area10-setup",
-      "order": 87,
+      "id": "088-abr-area0-and-area10-setup",
+      "order": 88,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -21940,7 +22188,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 086: Add Branch LAN & Harden OSPF Passive-Interface (or toggle Review Mode in Settings).",
+          "Pass Lab 087: Add Branch LAN & Harden OSPF Passive-Interface (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -22197,8 +22445,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "088-abr-area0-and-area20-backbone",
-      "order": 88,
+      "id": "089-abr-area0-and-area20-backbone",
+      "order": 89,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -22296,7 +22544,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 087: ABR Bridging Area 0 and Area 10 (or toggle Review Mode in Settings).",
+          "Pass Lab 088: ABR Bridging Area 0 and Area 10 (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -22570,8 +22818,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "089-fix-abr-area-mismatch",
-      "order": 89,
+      "id": "090-fix-abr-area-mismatch",
+      "order": 90,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -22669,7 +22917,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 088: Connect Area 20 Branch Through Backbone (or toggle Review Mode in Settings).",
+          "Pass Lab 089: Connect Area 20 Branch Through Backbone (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -22932,8 +23180,8 @@
           "interface": "Gi0/0"
         }
       ],
-      "id": "090-stub-branch-passive-multiarea",
-      "order": 90,
+      "id": "091-stub-branch-passive-multiarea",
+      "order": 91,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -23038,7 +23286,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 089: Repair ABR Inter-Area Adjacency Mismatch (or toggle Review Mode in Settings).",
+          "Pass Lab 090: Repair ABR Inter-Area Adjacency Mismatch (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -23309,8 +23557,8 @@
           "protocol": "O"
         }
       ],
-      "id": "091-ospf-abr-loopback-interarea",
-      "order": 91,
+      "id": "092-ospf-abr-loopback-interarea",
+      "order": 92,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -23423,7 +23671,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 090: Area 30 Branch Stub Passive Tuning (or toggle Review Mode in Settings).",
+          "Pass Lab 091: Area 30 Branch Stub Passive Tuning (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -23692,8 +23940,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "092-ospf-abr-area-100-dc-transit",
-      "order": 92,
+      "id": "093-ospf-abr-area-100-dc-transit",
+      "order": 93,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -23791,7 +24039,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 091: Propagate ABR Loopback0 Across Area 0 & 50 (or toggle Review Mode in Settings).",
+          "Pass Lab 092: Propagate ABR Loopback0 Across Area 0 & 50 (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -24065,8 +24313,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "093-fix-abr-wrong-area-in-area-40",
-      "order": 93,
+      "id": "094-fix-abr-wrong-area-in-area-40",
+      "order": 94,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -24164,7 +24412,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 092: Datacenter Area 100 Inter-Area Convergence (or toggle Review Mode in Settings).",
+          "Pass Lab 093: Datacenter Area 100 Inter-Area Convergence (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -24421,8 +24669,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "094-multiarea-campus-core-area5-to-area0",
-      "order": 94,
+      "id": "095-multiarea-campus-core-area5-to-area0",
+      "order": 95,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -24520,7 +24768,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 093: Troubleshoot Area 40 ABR Partition (or toggle Review Mode in Settings).",
+          "Pass Lab 094: Troubleshoot Area 40 ABR Partition (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -24771,8 +25019,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "095-core-svi-plus-multiarea-ospf-abr",
-      "order": 95,
+      "id": "096-core-svi-plus-multiarea-ospf-abr",
+      "order": 96,
       "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
       "track": "CCNP",
       "briefing": {
@@ -24871,7 +25119,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 094: Campus Area 5 Uplink into Backbone Area 0 (or toggle Review Mode in Settings).",
+          "Pass Lab 095: Campus Area 5 Uplink into Backbone Area 0 (or toggle Review Mode in Settings).",
           "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
         ],
         "learnModuleLink": {
@@ -25074,8 +25322,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "096-active-standby-core-gateway-failover",
-      "order": 96,
+      "id": "097-active-standby-core-gateway-failover",
+      "order": 97,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -25157,7 +25405,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 095: Core L3 SVI Participating in Multi-Area ABR (or toggle Review Mode in Settings).",
+          "Pass Lab 096: Core L3 SVI Participating in Multi-Area ABR (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -25354,8 +25602,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "097-l3-core-redistribution-static-to-ospf",
-      "order": 97,
+      "id": "098-l3-core-redistribution-static-to-ospf",
+      "order": 98,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -25437,7 +25685,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 096: Standby Gateway Router Bring-Up (or toggle Review Mode in Settings).",
+          "Pass Lab 097: Standby Gateway Router Bring-Up (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -25634,8 +25882,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "098-dual-core-asymmetric-transit-fix",
-      "order": 98,
+      "id": "099-dual-core-asymmetric-transit-fix",
+      "order": 99,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -25717,7 +25965,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 097: Core Static Return for OSPF Stub Branch (or toggle Review Mode in Settings).",
+          "Pass Lab 098: Core Static Return for OSPF Stub Branch (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -25920,8 +26168,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "099-svi-core-to-wan-gateway-transit",
-      "order": 99,
+      "id": "100-svi-core-to-wan-gateway-transit",
+      "order": 100,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -26003,7 +26251,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 098: Repair Asymmetric Core Return Transit (or toggle Review Mode in Settings).",
+          "Pass Lab 099: Repair Asymmetric Core Return Transit (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -26206,8 +26454,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "100-redundant-wan-circuit-switchover",
-      "order": 100,
+      "id": "101-redundant-wan-circuit-switchover",
+      "order": 101,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -26289,7 +26537,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 099: Multilayer SVI Core WAN Gateway Transit (or toggle Review Mode in Settings).",
+          "Pass Lab 100: Multilayer SVI Core WAN Gateway Transit (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -26486,8 +26734,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "101-enterprise-hub-return-route-fix",
-      "order": 101,
+      "id": "102-enterprise-hub-return-route-fix",
+      "order": 102,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -26569,7 +26817,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 100: WAN Primary Down -> Bring Standby Online (or toggle Review Mode in Settings).",
+          "Pass Lab 101: WAN Primary Down -> Bring Standby Online (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -26772,8 +27020,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "102-core-dist-access-l3-bringup",
-      "order": 102,
+      "id": "103-core-dist-access-l3-bringup",
+      "order": 103,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -26855,7 +27103,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 101: Enterprise Hub-Core Return Route Alignment (or toggle Review Mode in Settings).",
+          "Pass Lab 102: Enterprise Hub-Core Return Route Alignment (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -27052,8 +27300,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "103-multi-vlan-core-failover-audit",
-      "order": 103,
+      "id": "104-multi-vlan-core-failover-audit",
+      "order": 104,
       "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
       "track": "CCNP",
       "briefing": {
@@ -27135,7 +27383,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 102: Core-to-Edge Layer 3 Redundant Link (or toggle Review Mode in Settings).",
+          "Pass Lab 103: Core-to-Edge Layer 3 Redundant Link (or toggle Review Mode in Settings).",
           "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
         ],
         "learnModuleLink": {
@@ -27146,7 +27394,7 @@
       }
     },
     {
-      "id": "104-nat-pat-overload",
+      "id": "105-nat-pat-overload",
       "module": 14,
       "difficulty": "Intermediate",
       "estimatedMinutes": 10,
@@ -27329,7 +27577,7 @@
         "R1: `int g0/0` -> `ip nat inside`; `int g0/1` -> `ip nat outside`",
         "R1: `access-list 1 permit 192.168.1.0 0.0.0.255` -> `ip nat inside source list 1 interface Gi0/1 overload`"
       ],
-      "order": 104,
+      "order": 105,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -27404,7 +27652,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 103: Campus Redundant Gateway Final Verification (or toggle Review Mode in Settings).",
+          "Pass Lab 104: Campus Redundant Gateway Final Verification (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -27593,8 +27841,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "105-static-one-to-one-dmz-nat",
-      "order": 105,
+      "id": "106-static-one-to-one-dmz-nat",
+      "order": 106,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -27669,7 +27917,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 104: NAT / PAT Overload (or toggle Review Mode in Settings).",
+          "Pass Lab 105: NAT / PAT Overload (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -27873,8 +28121,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "106-fix-inverted-nat-inside-outside",
-      "order": 106,
+      "id": "107-fix-inverted-nat-inside-outside",
+      "order": 107,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -27949,7 +28197,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 105: Static 1:1 DMZ Server NAT (or toggle Review Mode in Settings).",
+          "Pass Lab 106: Static 1:1 DMZ Server NAT (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -28132,8 +28380,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "107-fix-nat-acl-source-match",
-      "order": 107,
+      "id": "108-fix-nat-acl-source-match",
+      "order": 108,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -28208,7 +28456,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 106: Repair Inverted NAT Inside/Outside Roles (or toggle Review Mode in Settings).",
+          "Pass Lab 107: Repair Inverted NAT Inside/Outside Roles (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -28391,8 +28639,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "108-corp-pat-overload-wan-egress",
-      "order": 108,
+      "id": "109-corp-pat-overload-wan-egress",
+      "order": 109,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -28467,7 +28715,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 107: Fix PAT ACL Matching Branch Subnet (or toggle Review Mode in Settings).",
+          "Pass Lab 108: Fix PAT ACL Matching Branch Subnet (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -28656,8 +28904,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "109-wan-edge-static-nat-dmz-publish",
-      "order": 109,
+      "id": "110-wan-edge-static-nat-dmz-publish",
+      "order": 110,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -28732,7 +28980,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 108: Corporate Branch PAT Overload Egress (or toggle Review Mode in Settings).",
+          "Pass Lab 109: Corporate Branch PAT Overload Egress (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -28915,8 +29163,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "110-branch-pat-with-default-route",
-      "order": 110,
+      "id": "111-branch-pat-with-default-route",
+      "order": 111,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -28991,7 +29239,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 109: Publish DMZ Portal via Static NAT (or toggle Review Mode in Settings).",
+          "Pass Lab 110: Publish DMZ Portal via Static NAT (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -29174,8 +29422,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "111-enterprise-edge-pat-verification",
-      "order": 111,
+      "id": "112-enterprise-edge-pat-verification",
+      "order": 112,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -29250,7 +29498,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 110: WAN Branch PAT & Default Route Gate (or toggle Review Mode in Settings).",
+          "Pass Lab 111: WAN Branch PAT & Default Route Gate (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -29454,8 +29702,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "112-wan-nat-outage-triage-drill",
-      "order": 112,
+      "id": "113-wan-nat-outage-triage-drill",
+      "order": 113,
       "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
       "track": "CCNP",
       "briefing": {
@@ -29530,7 +29778,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 111: Enterprise Edge PAT Verification (or toggle Review Mode in Settings).",
+          "Pass Lab 112: Enterprise Edge PAT Verification (or toggle Review Mode in Settings).",
           "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
         ],
         "learnModuleLink": {
@@ -29541,7 +29789,266 @@
       }
     },
     {
-      "id": "113-device-ssh-and-management",
+      "module": 14,
+      "difficulty": "Advanced",
+      "estimatedMinutes": 7,
+      "title": "Dual-Subnet NAT Overload Verification",
+      "summary": "Translate internal 10.94.10.0/24 hosts behind public WAN IP 203.0.121.1 using PAT Overload.",
+      "objective": "Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.90.",
+      "steps": [
+        "Verify NAT interface roles (`Gi0/0 = inside`, `Gi0/1 = outside`).",
+        "Permit 10.94.10.0/24 in ACL 1 and enable `ip nat inside source list 1 interface Gi0/1 overload`."
+      ],
+      "hints": [
+        "Remember ISP router only knows how to reply to public WAN subnet IPs, NOT private LAN prefixes.",
+        "Inspect NAT translations with `show ip nat translations`."
+      ],
+      "walkthrough": [
+        "R1: `int g0/0` -> `ip nat inside` -> `int g0/1` -> `ip nat outside` -> `exit` -> `access-list 1 permit 10.94.10.0 0.0.0.255` -> `ip nat inside source list 1 interface Gi0/1 overload`"
+      ],
+      "commandChips": [
+        {
+          "command": "show ip interface brief",
+          "syntax": "show ip interface brief",
+          "mode": "Privileged EXEC",
+          "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+          "example": "R1# show ip interface brief"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "PC1",
+            "name": "Corp_PC",
+            "type": "pc",
+            "x": 135,
+            "y": 185
+          },
+          {
+            "id": "R1",
+            "name": "Edge_R1",
+            "type": "router",
+            "x": 350,
+            "y": 185
+          },
+          {
+            "id": "ISP",
+            "name": "ISP",
+            "type": "router",
+            "x": 560,
+            "y": 185
+          },
+          {
+            "id": "SRV1",
+            "name": "Ext_Client",
+            "type": "server",
+            "x": 765,
+            "y": 185
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "PC1",
+              "Eth0"
+            ],
+            "to": [
+              "R1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "R1",
+              "Gi0/1"
+            ],
+            "to": [
+              "ISP",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "ISP",
+              "Gi0/1"
+            ],
+            "to": [
+              "SRV1",
+              "Eth0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "PC1": {
+          "defaultGateway": "10.94.10.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.94.10.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SRV1": {
+          "defaultGateway": "198.51.100.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "198.51.100.90",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "R1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "10.94.10.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            },
+            "Gi0/1": {
+              "ipAddress": "203.0.121.1",
+              "subnetMask": "255.255.255.252",
+              "adminUp": true
+            }
+          },
+          "staticRoutes": [
+            {
+              "prefix": "0.0.0.0",
+              "mask": "0.0.0.0",
+              "nextHop": "203.0.121.2"
+            }
+          ]
+        },
+        "ISP": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "203.0.121.2",
+              "subnetMask": "255.255.255.252",
+              "adminUp": true
+            },
+            "Gi0/1": {
+              "ipAddress": "198.51.100.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          },
+          "staticRoutes": []
+        }
+      },
+      "checks": [
+        {
+          "id": "c1",
+          "type": "nat_configured",
+          "label": "Edge_R1 NAT roles and translation rule configured",
+          "device": "R1",
+          "insideInterface": "Gi0/0",
+          "outsideInterface": "Gi0/1"
+        },
+        {
+          "id": "c2",
+          "type": "must_reach",
+          "label": "Corp_PC reaches Ext_Client via NAT",
+          "fromDevice": "PC1",
+          "toTarget": "SRV1"
+        }
+      ],
+      "id": "114-nat-overload-multi-subnet-audit",
+      "order": 114,
+      "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
+      "track": "CCNP",
+      "briefing": {
+        "scenario": "Private RFC1918 LAN addresses cannot route publicly without inside/outside NAT roles, PAT overload translation, or 1:1 DMZ static bindings. In this scenario involving Corp_PC, Edge_R1, ISP, and 1 more node(s), your objective is straightforward: Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.90. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+        "objectives": [
+          "Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.90.",
+          "Confirm: Edge_R1 NAT roles and translation rule configured",
+          "Confirm: Corp_PC reaches Ext_Client via NAT"
+        ],
+        "addressingGuide": [
+          {
+            "device": "Corp_PC",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.94.10.10/24",
+            "vlanOrZone": "GW 10.94.10.1",
+            "cableHint": "patch -> R1:Gi0/0"
+          },
+          {
+            "device": "Edge_R1",
+            "role": "Router",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "10.94.10.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> PC1:Eth0"
+          },
+          {
+            "device": "Edge_R1",
+            "role": "Router",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "203.0.121.1/30",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> ISP:Gi0/0"
+          },
+          {
+            "device": "ISP",
+            "role": "Router",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "203.0.121.2/30",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> R1:Gi0/1"
+          },
+          {
+            "device": "ISP",
+            "role": "Router",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "198.51.100.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SRV1:Eth0"
+          },
+          {
+            "device": "Ext_Client",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "198.51.100.90/24",
+            "vlanOrZone": "GW 198.51.100.1",
+            "cableHint": "patch -> ISP:Gi0/1"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "Edge_R1 NAT roles and translation rule configured",
+            "instruction": "Verify R1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "Corp_PC reaches Ext_Client via NAT",
+            "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 113: WAN NAT Inside/Outside Triage Drill (or toggle Review Mode in Settings).",
+          "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
+        ],
+        "learnModuleLink": {
+          "module": 14,
+          "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
+          "conceptSummary": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
+        }
+      }
+    },
+    {
+      "id": "115-device-ssh-and-management",
       "module": 15,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -29646,7 +30153,7 @@
         "R1: `ip domain-name netgit.local` -> `username admin` -> `crypto key generate rsa`",
         "R1: `line vty 0 4` -> `transport input ssh`"
       ],
-      "order": 113,
+      "order": 115,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -29698,7 +30205,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 112: WAN NAT Inside/Outside Triage Drill (or toggle Review Mode in Settings).",
+          "Pass Lab 114: Dual-Subnet NAT Overload Verification (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -29826,8 +30333,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "114-ban-plaintext-telnet-on-vty",
-      "order": 114,
+      "id": "116-ban-plaintext-telnet-on-vty",
+      "order": 116,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -29886,7 +30393,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 113: Device SSH & Management Access (or toggle Review Mode in Settings).",
+          "Pass Lab 115: Device SSH & Management Access (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30014,8 +30521,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "115-harden-l2-switch-vty-and-vlan1",
-      "order": 115,
+      "id": "117-harden-l2-switch-vty-and-vlan1",
+      "order": 117,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -30082,7 +30589,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 114: Ban Plaintext Telnet -> Enforce SSHv2 (or toggle Review Mode in Settings).",
+          "Pass Lab 116: Ban Plaintext Telnet -> Enforce SSHv2 (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30210,8 +30717,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "116-harden-edge-firewall-ssh-admin",
-      "order": 116,
+      "id": "118-harden-edge-firewall-ssh-admin",
+      "order": 118,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -30270,7 +30777,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 115: Hardening Switch Management Plane (SSH) (or toggle Review Mode in Settings).",
+          "Pass Lab 117: Hardening Switch Management Plane (SSH) (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30397,8 +30904,8 @@
           "device": "R1"
         }
       ],
-      "id": "117-fix-missing-domain-rsa-ssh-init",
-      "order": 117,
+      "id": "119-fix-missing-domain-rsa-ssh-init",
+      "order": 119,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -30450,7 +30957,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 116: Lock Down Edge Firewall Management to SSH (or toggle Review Mode in Settings).",
+          "Pass Lab 118: Lock Down Edge Firewall Management to SSH (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30588,8 +31095,8 @@
           "device": "SW1"
         }
       ],
-      "id": "118-fleet-ssh-hardening-router-and-switch",
-      "order": 118,
+      "id": "120-fleet-ssh-hardening-router-and-switch",
+      "order": 120,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -30656,7 +31163,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 117: Fix Broken SSH RSA Generation (Missing Domain) (or toggle Review Mode in Settings).",
+          "Pass Lab 119: Fix Broken SSH RSA Generation (Missing Domain) (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30783,8 +31290,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "119-management-oob-bastion-ssh-audit",
-      "order": 119,
+      "id": "121-management-oob-bastion-ssh-audit",
+      "order": 121,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -30843,7 +31350,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 118: Fleet Hardening: Router + Switch SSHv2 (or toggle Review Mode in Settings).",
+          "Pass Lab 120: Fleet Hardening: Router + Switch SSHv2 (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -30964,8 +31471,8 @@
           "device": "R1"
         }
       ],
-      "id": "120-l3-core-switch-ssh-lockdown",
-      "order": 120,
+      "id": "122-l3-core-switch-ssh-lockdown",
+      "order": 122,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -31017,7 +31524,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 119: OOB Bastion Reachability & SSH Audit (or toggle Review Mode in Settings).",
+          "Pass Lab 121: OOB Bastion Reachability & SSH Audit (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -31161,8 +31668,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "121-security-baseline-ssh-and-save",
-      "order": 121,
+      "id": "123-security-baseline-ssh-and-save",
+      "order": 123,
       "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
       "track": "SECURITY",
       "briefing": {
@@ -31236,7 +31743,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 120: L3 Core Management SSHv2 Lockdown (or toggle Review Mode in Settings).",
+          "Pass Lab 122: L3 Core Management SSHv2 Lockdown (or toggle Review Mode in Settings).",
           "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
         ],
         "learnModuleLink": {
@@ -31247,7 +31754,7 @@
       }
     },
     {
-      "id": "122-standard-acl-filtering",
+      "id": "124-standard-acl-filtering",
       "module": 16,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -31426,7 +31933,7 @@
         "R1: `access-list 10 deny host 192.168.10.20` & `access-list 10 permit any`",
         "R1: `int g0/1` -> `ip access-group 10 out`"
       ],
-      "order": 122,
+      "order": 124,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -31517,7 +32024,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 121: Full Management Baseline Lock & Verification (or toggle Review Mode in Settings).",
+          "Pass Lab 123: Full Management Baseline Lock & Verification (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -31528,7 +32035,7 @@
       }
     },
     {
-      "id": "123-extended-acl-traffic-rules",
+      "id": "125-extended-acl-traffic-rules",
       "module": 16,
       "difficulty": "Intermediate",
       "estimatedMinutes": 10,
@@ -31719,7 +32226,7 @@
         "FW1 -> Firewall tab (or CLI): ACL 100 `deny tcp host 192.168.10.20 host 10.10.10.100 eq 80`, then `permit ip any any`",
         "FW1: Bind ACL 100 Inbound on `Gi0/0` (`ip access-group 100 in`)"
       ],
-      "order": 123,
+      "order": 125,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -31817,7 +32324,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 122: Standard ACL Filtering (or toggle Review Mode in Settings).",
+          "Pass Lab 124: Standard ACL Filtering (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -32009,8 +32516,8 @@
           "destPort": 80
         }
       ],
-      "id": "124-allow-dns-block-rogue-http",
-      "order": 124,
+      "id": "126-allow-dns-block-rogue-http",
+      "order": 126,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -32101,7 +32608,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 123: Extended ACL Traffic Rules (or toggle Review Mode in Settings).",
+          "Pass Lab 125: Extended ACL Traffic Rules (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -32291,8 +32798,8 @@
           "protocol": "icmp"
         }
       ],
-      "id": "125-drop-dmz-icmp-ping-keep-web",
-      "order": 125,
+      "id": "127-drop-dmz-icmp-ping-keep-web",
+      "order": 127,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -32383,7 +32890,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 124: Extended ACL: Block Untrusted HTTP Allow DNS/Corp (or toggle Review Mode in Settings).",
+          "Pass Lab 126: Extended ACL: Block Untrusted HTTP Allow DNS/Corp (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -32575,8 +33082,8 @@
           "destPort": 80
         }
       ],
-      "id": "126-block-rogue-dns-udp-53",
-      "order": 126,
+      "id": "128-block-rogue-dns-udp-53",
+      "order": 128,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -32667,7 +33174,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 125: Firewall Zone: Drop ICMP Probes Allow TCP Web (or toggle Review Mode in Settings).",
+          "Pass Lab 127: Firewall Zone: Drop ICMP Probes Allow TCP Web (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -32876,8 +33383,8 @@
           "destPort": 80
         }
       ],
-      "id": "127-recover-implicit-deny-outage",
-      "order": 127,
+      "id": "129-recover-implicit-deny-outage",
+      "order": 129,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -32968,7 +33475,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 126: Block Unauthorized DNS UDP/53 Queries (or toggle Review Mode in Settings).",
+          "Pass Lab 128: Block Unauthorized DNS UDP/53 Queries (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -33183,8 +33690,8 @@
           "destPort": 443
         }
       ],
-      "id": "128-fix-reversed-inbound-interface-acl",
-      "order": 128,
+      "id": "130-fix-reversed-inbound-interface-acl",
+      "order": 130,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -33275,7 +33782,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 127: Recover Production Outage From Implicit Deny Any (or toggle Review Mode in Settings).",
+          "Pass Lab 129: Recover Production Outage From Implicit Deny Any (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -33467,8 +33974,8 @@
           "destPort": 22
         }
       ],
-      "id": "129-protect-dmz-ssh-port-22",
-      "order": 129,
+      "id": "131-protect-dmz-ssh-port-22",
+      "order": 131,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -33559,7 +34066,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 128: Repair Misbound ACL on Wrong Firewall Interface (or toggle Review Mode in Settings).",
+          "Pass Lab 130: Repair Misbound ACL on Wrong Firewall Interface (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -33751,8 +34258,8 @@
           "destPort": 443
         }
       ],
-      "id": "130-protect-dmz-https-port-443",
-      "order": 130,
+      "id": "132-protect-dmz-https-port-443",
+      "order": 132,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -33843,7 +34350,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 129: Block Untrusted SSH (TCP:22) to DMZ Server (or toggle Review Mode in Settings).",
+          "Pass Lab 131: Block Untrusted SSH (TCP:22) to DMZ Server (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -34033,8 +34540,8 @@
           "protocol": "icmp"
         }
       ],
-      "id": "131-zero-trust-dmz-microsegmentation",
-      "order": 131,
+      "id": "133-zero-trust-dmz-microsegmentation",
+      "order": 133,
       "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
       "track": "SECURITY",
       "briefing": {
@@ -34125,7 +34632,629 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 130: Filter Unauthorized HTTPS (TCP:443) Access (or toggle Review Mode in Settings).",
+          "Pass Lab 132: Filter Unauthorized HTTPS (TCP:443) Access (or toggle Review Mode in Settings).",
+          "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+        ],
+        "learnModuleLink": {
+          "module": 16,
+          "title": "Module 16: ACLs & Zone Firewall Filtering",
+          "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+        }
+      }
+    },
+    {
+      "module": 16,
+      "difficulty": "Advanced",
+      "estimatedMinutes": 9,
+      "title": "Inter-VLAN Extended ACL Return-Path Triage",
+      "summary": "Repair an over-restrictive Router-on-a-Stick ACL blocking VLAN 10 HTTP/80 while enforcing a Telnet TCP/23 deny rule toward VLAN 20.",
+      "objective": "Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet.",
+      "steps": [
+        "Inspect `show access-lists` and `show running-config` on ROAS-R1 to see why VLAN 10 -> VLAN 20 web access fails.",
+        "Reset ACL 110 (`no access-list 110`), deny Telnet (`deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23`), and permit authorized IP (`permit ip any any`)."
+      ],
+      "hints": [
+        "Use `no access-list 110` in config mode to clear the broken rule order before adding clean rules.",
+        "Verify both HTTP (`TCP:80`) pass and Telnet (`TCP:23`) block using Check or Live Simulation."
+      ],
+      "walkthrough": [
+        "R1: `no access-list 110` -> `access-list 110 deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23` -> `access-list 110 permit ip any any`"
+      ],
+      "commandChips": [
+        {
+          "command": "ip access-group",
+          "syntax": "ip access-group <id> <in|out>",
+          "mode": "Interface Config",
+          "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+          "example": "FW1(config-if)# ip access-group 100 in"
+        },
+        {
+          "command": "switchport access vlan",
+          "syntax": "switchport access vlan <id>",
+          "mode": "Interface Config",
+          "description": "Assigns an untagged L2 access port to the specified VLAN.",
+          "example": "SW1(config-if)# switchport access vlan 10"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "HR_PC",
+            "name": "HR-PC",
+            "type": "pc",
+            "x": 145,
+            "y": 110
+          },
+          {
+            "id": "ENG_PC",
+            "name": "ENG-Web",
+            "type": "server",
+            "catalogId": "web-server",
+            "x": 145,
+            "y": 265
+          },
+          {
+            "id": "SW1",
+            "name": "SW1",
+            "type": "l2switch",
+            "x": 410,
+            "y": 185
+          },
+          {
+            "id": "R1",
+            "name": "ROAS-R1",
+            "type": "router",
+            "x": 675,
+            "y": 185
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "HR_PC",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/1"
+            ]
+          },
+          {
+            "from": [
+              "ENG_PC",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/2"
+            ]
+          },
+          {
+            "from": [
+              "SW1",
+              "Fa0/24"
+            ],
+            "to": [
+              "R1",
+              "Gi0/0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "HR_PC": {
+          "defaultGateway": "172.16.10.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "172.16.10.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "ENG_PC": {
+          "defaultGateway": "172.16.20.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "172.16.20.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SW1": {
+          "vlans": [
+            {
+              "id": 10,
+              "name": "HR"
+            },
+            {
+              "id": 20,
+              "name": "ENG"
+            }
+          ],
+          "interfaces": {
+            "Fa0/1": {
+              "switchportMode": "access",
+              "accessVlan": 10
+            },
+            "Fa0/2": {
+              "switchportMode": "access",
+              "accessVlan": 20
+            },
+            "Fa0/24": {
+              "switchportMode": "trunk",
+              "trunkAllowedVlans": [
+                10,
+                20
+              ]
+            }
+          }
+        },
+        "R1": {
+          "interfaces": {
+            "Gi0/0": {
+              "adminUp": true
+            },
+            "Gi0/0.10": {
+              "encapsulationDot1q": 10,
+              "ipAddress": "172.16.10.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true,
+              "aclIn": "110"
+            },
+            "Gi0/0.20": {
+              "encapsulationDot1q": 20,
+              "ipAddress": "172.16.20.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          },
+          "acls": {
+            "110": {
+              "id": "110",
+              "type": "extended",
+              "rules": [
+                {
+                  "action": "deny",
+                  "protocol": "ip",
+                  "source": "any",
+                  "destination": "any"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "c1",
+          "type": "must_not_reach",
+          "label": "ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+          "fromDevice": "HR_PC",
+          "toTarget": "ENG_PC",
+          "protocol": "tcp",
+          "destPort": 23
+        },
+        {
+          "id": "c2",
+          "type": "must_reach",
+          "label": "HR-PC reaches ENG-Web over HTTP (TCP:80)",
+          "fromDevice": "HR_PC",
+          "toTarget": "ENG_PC",
+          "protocol": "tcp",
+          "destPort": 80
+        }
+      ],
+      "id": "134-inter-vlan-acl-asymmetric-block",
+      "order": 134,
+      "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+      "track": "SECURITY",
+      "briefing": {
+        "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving HR-PC, ENG-Web, SW1, and 1 more node(s), your objective is straightforward: Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+        "objectives": [
+          "Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet.",
+          "Confirm: ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+          "Confirm: HR-PC reaches ENG-Web over HTTP (TCP:80)"
+        ],
+        "addressingGuide": [
+          {
+            "device": "HR-PC",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "172.16.10.10/24",
+            "vlanOrZone": "GW 172.16.10.1",
+            "cableHint": "patch -> SW1:Fa0/1"
+          },
+          {
+            "device": "ENG-Web",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "172.16.20.10/24",
+            "vlanOrZone": "GW 172.16.20.1",
+            "cableHint": "patch -> SW1:Fa0/2"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/1",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 10",
+            "cableHint": "patch -> HR_PC:Eth0"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/2",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 20",
+            "cableHint": "patch -> ENG_PC:Eth0"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/24",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "Trunk (10,20)",
+            "cableHint": "patch -> R1:Gi0/0"
+          },
+          {
+            "device": "ROAS-R1",
+            "role": "Router",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "Unassigned",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SW1:Fa0/24"
+          },
+          {
+            "device": "ROAS-R1",
+            "role": "Router",
+            "interfaceName": "Gi0/0.10",
+            "ipOrMask": "172.16.10.1/24",
+            "vlanOrZone": "802.1Q VLAN 10 · ACL 110 In",
+            "cableHint": "Unplugged / Optional"
+          },
+          {
+            "device": "ROAS-R1",
+            "role": "Router",
+            "interfaceName": "Gi0/0.20",
+            "ipOrMask": "172.16.20.1/24",
+            "vlanOrZone": "802.1Q VLAN 20",
+            "cableHint": "Unplugged / Optional"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+            "instruction": "Test policy enforcement from HR_PC to ENG_PC (port 23) and confirm Packets inspector shows blocked/dropped traffic."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "HR-PC reaches ENG-Web over HTTP (TCP:80)",
+            "instruction": "Send PDU or ping from HR_PC to ENG_PC (TCP:80) and verify bidirectional reply."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 133: Zero-Trust DMZ Micro-Segmentation Policy (or toggle Review Mode in Settings).",
+          "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+        ],
+        "learnModuleLink": {
+          "module": 16,
+          "title": "Module 16: ACLs & Zone Firewall Filtering",
+          "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+        }
+      }
+    },
+    {
+      "module": 16,
+      "difficulty": "Advanced",
+      "estimatedMinutes": 8,
+      "title": "Firewall Policy Order & Shadowed Rule Fix",
+      "summary": "An early broad deny entry inside ACL 100 shadows valid HTTPS permit rules below it, cutting off DMZ portal users.",
+      "objective": "Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied.",
+      "steps": [
+        "Run `show access-lists` on FW1 and spot which line shadows HTTPS traffic from Corp-PC.",
+        "Replace ACL 100 in proper specific-to-general order (`deny host Untrusted-PC`, then `permit ip any any`)."
+      ],
+      "hints": [
+        "Firewall ACLs stop evaluating on the first match — remove any broad `deny ip any any` at the top.",
+        "Run `no access-list 100` before adding the ordered `deny` and `permit` rules."
+      ],
+      "walkthrough": [
+        "FW1: `no access-list 100` -> `access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 443` -> `access-list 100 permit ip any any`"
+      ],
+      "commandChips": [
+        {
+          "command": "ip access-group",
+          "syntax": "ip access-group <id> <in|out>",
+          "mode": "Interface Config",
+          "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+          "example": "FW1(config-if)# ip access-group 100 in"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "GOOD_PC",
+            "name": "Corp-PC",
+            "type": "pc",
+            "x": 145,
+            "y": 105
+          },
+          {
+            "id": "BAD_PC",
+            "name": "Untrusted-PC",
+            "type": "laptop",
+            "x": 145,
+            "y": 265
+          },
+          {
+            "id": "SW1",
+            "name": "SW1",
+            "type": "l2switch",
+            "x": 375,
+            "y": 185
+          },
+          {
+            "id": "FW1",
+            "name": "FW-EDGE",
+            "type": "firewall",
+            "catalogId": "firewall-fortigate",
+            "x": 565,
+            "y": 185
+          },
+          {
+            "id": "SRV1",
+            "name": "DMZ-Portal",
+            "type": "server",
+            "catalogId": "web-server",
+            "x": 765,
+            "y": 185
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "GOOD_PC",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/1"
+            ]
+          },
+          {
+            "from": [
+              "BAD_PC",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/2"
+            ]
+          },
+          {
+            "from": [
+              "SW1",
+              "Fa0/24"
+            ],
+            "to": [
+              "FW1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "FW1",
+              "Gi0/1"
+            ],
+            "to": [
+              "SRV1",
+              "Eth0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "GOOD_PC": {
+          "defaultGateway": "192.168.10.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "192.168.10.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "BAD_PC": {
+          "defaultGateway": "192.168.10.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "192.168.10.20",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SRV1": {
+          "defaultGateway": "10.10.10.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.10.10.100",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "FW1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "192.168.10.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true,
+              "aclIn": "100"
+            },
+            "Gi0/1": {
+              "ipAddress": "10.10.10.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          },
+          "acls": {
+            "100": {
+              "id": "100",
+              "type": "extended",
+              "rules": [
+                {
+                  "action": "deny",
+                  "protocol": "ip",
+                  "source": "any",
+                  "destination": "any"
+                },
+                {
+                  "action": "permit",
+                  "protocol": "tcp",
+                  "source": "192.168.10.10",
+                  "wildcard": "0.0.0.0",
+                  "destination": "10.10.10.100",
+                  "destWildcard": "0.0.0.0",
+                  "destPort": 443
+                }
+              ]
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "c1",
+          "type": "must_not_reach",
+          "label": "FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+          "fromDevice": "BAD_PC",
+          "toTarget": "SRV1",
+          "protocol": "tcp",
+          "destPort": 443
+        },
+        {
+          "id": "c2",
+          "type": "must_reach",
+          "label": "Corp-PC reaches DMZ-Portal HTTPS (TCP:443)",
+          "fromDevice": "GOOD_PC",
+          "toTarget": "SRV1",
+          "protocol": "tcp",
+          "destPort": 443
+        }
+      ],
+      "id": "135-firewall-policy-rule-order-shadow",
+      "order": 135,
+      "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+      "track": "SECURITY",
+      "briefing": {
+        "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving Corp-PC, Untrusted-PC, SW1, and 2 more node(s), your objective is straightforward: Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+        "objectives": [
+          "Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied.",
+          "Confirm: FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+          "Confirm: Corp-PC reaches DMZ-Portal HTTPS (TCP:443)"
+        ],
+        "addressingGuide": [
+          {
+            "device": "Corp-PC",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "192.168.10.10/24",
+            "vlanOrZone": "GW 192.168.10.1",
+            "cableHint": "patch -> SW1:Fa0/1"
+          },
+          {
+            "device": "Untrusted-PC",
+            "role": "Laptop",
+            "interfaceName": "Eth0",
+            "ipOrMask": "192.168.10.20/24",
+            "vlanOrZone": "GW 192.168.10.1",
+            "cableHint": "patch -> SW1:Fa0/2"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/1",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> GOOD_PC:Eth0"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/2",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> BAD_PC:Eth0"
+          },
+          {
+            "device": "SW1",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/24",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> FW1:Gi0/0"
+          },
+          {
+            "device": "FW-EDGE",
+            "role": "Firewall",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "192.168.10.1/24",
+            "vlanOrZone": "ACL 100 In",
+            "cableHint": "patch -> SW1:Fa0/24"
+          },
+          {
+            "device": "FW-EDGE",
+            "role": "Firewall",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "10.10.10.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SRV1:Eth0"
+          },
+          {
+            "device": "DMZ-Portal",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.10.10.100/24",
+            "vlanOrZone": "GW 10.10.10.1",
+            "cableHint": "patch -> FW1:Gi0/1"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+            "instruction": "Test policy enforcement from BAD_PC to SRV1 (port 443) and confirm Packets inspector shows blocked/dropped traffic."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "Corp-PC reaches DMZ-Portal HTTPS (TCP:443)",
+            "instruction": "Send PDU or ping from GOOD_PC to SRV1 (TCP:443) and verify bidirectional reply."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 134: Inter-VLAN Extended ACL Return-Path Triage (or toggle Review Mode in Settings).",
           "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
         ],
         "learnModuleLink": {
@@ -34262,8 +35391,8 @@
           "interface": "Fa0/4"
         }
       ],
-      "id": "132-quarantine-unused-ports-and-port-security",
-      "order": 132,
+      "id": "136-quarantine-unused-ports-and-port-security",
+      "order": 136,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -34330,7 +35459,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 131: Zero-Trust DMZ Micro-Segmentation Policy (or toggle Review Mode in Settings).",
+          "Pass Lab 135: Firewall Policy Order & Shadowed Rule Fix (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -34467,8 +35596,8 @@
           "interface": "Fa0/4"
         }
       ],
-      "id": "133-port-security-max-2-voip-workstation",
-      "order": 133,
+      "id": "137-port-security-max-2-voip-workstation",
+      "order": 137,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -34535,7 +35664,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 132: Quarantine Unused Jacks & Port-Security (or toggle Review Mode in Settings).",
+          "Pass Lab 136: Quarantine Unused Jacks & Port-Security (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -34681,8 +35810,8 @@
           "vlanId": 50
         }
       ],
-      "id": "134-migrate-hosts-off-default-vlan-1",
-      "order": 134,
+      "id": "138-migrate-hosts-off-default-vlan-1",
+      "order": 138,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -34756,7 +35885,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 133: Port-Security Max-MAC 2 (PC + Phone) (or toggle Review Mode in Settings).",
+          "Pass Lab 137: Port-Security Max-MAC 2 (PC + Phone) (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -34901,8 +36030,8 @@
           "vlanId": 99
         }
       ],
-      "id": "135-anti-vlan-hopping-native-vlan-99",
-      "order": 135,
+      "id": "139-anti-vlan-hopping-native-vlan-99",
+      "order": 139,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -34976,7 +36105,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 134: Migrate Access Ports Off VLAN 1 + Lockdown (or toggle Review Mode in Settings).",
+          "Pass Lab 138: Migrate Access Ports Off VLAN 1 + Lockdown (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -35130,8 +36259,8 @@
           "vlanId": 99
         }
       ],
-      "id": "136-full-l2-switch-hardening-baseline",
-      "order": 136,
+      "id": "140-full-l2-switch-hardening-baseline",
+      "order": 140,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -35212,7 +36341,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 135: Defeat Double-Tagged VLAN Hopping (Native 99) (or toggle Review Mode in Settings).",
+          "Pass Lab 139: Defeat Double-Tagged VLAN Hopping (Native 99) (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -35379,8 +36508,8 @@
           "toTarget": "R1"
         }
       ],
-      "id": "137-quarantine-rogue-dhcp-server-port",
-      "order": 137,
+      "id": "141-quarantine-rogue-dhcp-server-port",
+      "order": 141,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -35469,7 +36598,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 136: Complete L2 Access Hardening Baseline (or toggle Review Mode in Settings).",
+          "Pass Lab 140: Complete L2 Access Hardening Baseline (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -35635,8 +36764,8 @@
           "toTarget": "10.254.2.2"
         }
       ],
-      "id": "138-site-to-site-ipsec-peer-route",
-      "order": 138,
+      "id": "142-site-to-site-ipsec-peer-route",
+      "order": 142,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -35704,7 +36833,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 137: Isolate Rogue Device Port & Enable Port-Security (or toggle Review Mode in Settings).",
+          "Pass Lab 141: Isolate Rogue Device Port & Enable Port-Security (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -35897,8 +37026,8 @@
           "toTarget": "10.254.4.2"
         }
       ],
-      "id": "139-repair-fw-acl-blocking-ipsec-tunnel",
-      "order": 139,
+      "id": "143-repair-fw-acl-blocking-ipsec-tunnel",
+      "order": 143,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -35966,7 +37095,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 138: Site-to-Site IPsec VPN Tunnel Peer Bring-Up (or toggle Review Mode in Settings).",
+          "Pass Lab 142: Site-to-Site IPsec VPN Tunnel Peer Bring-Up (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -36137,8 +37266,8 @@
           "toTarget": "10.254.6.2"
         }
       ],
-      "id": "140-branch-ipsec-return-tunnel-route",
-      "order": 140,
+      "id": "144-branch-ipsec-return-tunnel-route",
+      "order": 144,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -36206,7 +37335,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 139: Fix Firewall ACL Blocking IPsec IKE Peers (or toggle Review Mode in Settings).",
+          "Pass Lab 143: Fix Firewall ACL Blocking IPsec IKE Peers (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -36399,8 +37528,8 @@
           "toTarget": "10.254.8.2"
         }
       ],
-      "id": "141-dual-fw-crypto-acl-audit-capstone",
-      "order": 141,
+      "id": "145-dual-fw-crypto-acl-audit-capstone",
+      "order": 145,
       "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
       "track": "SECURITY",
       "briefing": {
@@ -36468,7 +37597,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 140: Restore Branch-to-HQ IPsec Return Path (or toggle Review Mode in Settings).",
+          "Pass Lab 144: Restore Branch-to-HQ IPsec Return Path (or toggle Review Mode in Settings).",
           "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
         ],
         "learnModuleLink": {
@@ -36479,7 +37608,7 @@
       }
     },
     {
-      "id": "142-fault-drill-shutdown-uplink",
+      "id": "146-fault-drill-shutdown-uplink",
       "module": 18,
       "difficulty": "Intermediate",
       "estimatedMinutes": 7,
@@ -36676,7 +37805,7 @@
       "walkthrough": [
         "Inspect red links / Ports tab on SW1 (Fa0/24) and R1 (Gi0/1) -> toggle disabled port to Admin Up"
       ],
-      "order": 142,
+      "order": 146,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -36758,7 +37887,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 141: Multi-Site Encrypted Tunnel Verification (or toggle Review Mode in Settings).",
+          "Pass Lab 145: Multi-Site Encrypted Tunnel Verification (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -36769,7 +37898,7 @@
       }
     },
     {
-      "id": "143-fault-drill-wrong-vlan-or-mask",
+      "id": "147-fault-drill-wrong-vlan-or-mask",
       "module": 18,
       "difficulty": "Intermediate",
       "estimatedMinutes": 8,
@@ -36993,7 +38122,7 @@
         "SW1 -> Ports tab -> verify Fa0/1 is Access VLAN 10",
         "PC1 -> IP & VLANs tab -> verify 10.1.10.10 / 255.255.255.0 gw 10.1.10.1"
       ],
-      "order": 143,
+      "order": 147,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -37075,7 +38204,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 142: Fault Drill: Shutdown Uplink (or toggle Review Mode in Settings).",
+          "Pass Lab 146: Fault Drill: Shutdown Uplink (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -37086,7 +38215,7 @@
       }
     },
     {
-      "id": "144-fault-drill-broken-return-route",
+      "id": "148-fault-drill-broken-return-route",
       "module": 18,
       "difficulty": "Advanced",
       "estimatedMinutes": 9,
@@ -37320,7 +38449,7 @@
         "R1 -> Routing tab -> verify `10.1.20.0 255.255.255.0` via `10.0.12.2`",
         "R2 -> Routing tab -> verify `10.1.10.0 255.255.255.0` via `10.0.12.1`"
       ],
-      "order": 144,
+      "order": 148,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -37402,7 +38531,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 143: Fault Drill: Wrong VLAN or Subnet Mask (or toggle Review Mode in Settings).",
+          "Pass Lab 147: Fault Drill: Wrong VLAN or Subnet Mask (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -37413,7 +38542,7 @@
       }
     },
     {
-      "id": "145-fault-drill-misplaced-acl",
+      "id": "149-fault-drill-misplaced-acl",
       "module": 18,
       "difficulty": "Advanced",
       "estimatedMinutes": 9,
@@ -37637,7 +38766,7 @@
       "walkthrough": [
         "R1 -> Firewall tab (or CLI `no access-list 10`) -> rebuild ACL 10: `deny host 192.168.10.20`, then `permit any`"
       ],
-      "order": 145,
+      "order": 149,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -37728,7 +38857,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 144: Fault Drill: Broken Return Route (or toggle Review Mode in Settings).",
+          "Pass Lab 148: Fault Drill: Broken Return Route (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -37739,7 +38868,7 @@
       }
     },
     {
-      "id": "146-capstone-multi-fault-outage",
+      "id": "150-capstone-multi-fault-outage",
       "module": 18,
       "difficulty": "Advanced",
       "estimatedMinutes": 15,
@@ -38083,7 +39212,7 @@
         "SW1 Ports: ensure Fa0/1 is in VLAN 10",
         "R1 & R2 Routing: verify R1 -> 10.1.20.0/24 via 10.0.12.2 and R2 -> 10.1.10.0/24 via 10.0.12.1"
       ],
-      "order": 146,
+      "order": 150,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -38211,7 +39340,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 145: Fault Drill: Misplaced ACL Blocking Traffic (or toggle Review Mode in Settings).",
+          "Pass Lab 149: Fault Drill: Misplaced ACL Blocking Traffic (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -38484,8 +39613,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "147-hard-drill-6-exposed-vty-and-acl-lockout",
-      "order": 147,
+      "id": "151-hard-drill-6-exposed-vty-and-acl-lockout",
+      "order": 151,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -38567,7 +39696,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 146: Capstone: Multi-Fault Core Outage (or toggle Review Mode in Settings).",
+          "Pass Lab 150: Capstone: Multi-Fault Core Outage (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -38867,8 +39996,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "148-hard-drill-7-vlan-trunk-and-ospf-partition",
-      "order": 148,
+      "id": "152-hard-drill-7-vlan-trunk-and-ospf-partition",
+      "order": 152,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -38974,7 +40103,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 147: Hard Drill 6: ACL Lockout & Firewall Outage (or toggle Review Mode in Settings).",
+          "Pass Lab 151: Hard Drill 6: ACL Lockout & Firewall Outage (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -39290,8 +40419,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "149-hard-drill-8-multi-area-and-fw-zone-outage",
-      "order": 149,
+      "id": "153-hard-drill-8-multi-area-and-fw-zone-outage",
+      "order": 153,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -39382,7 +40511,7 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 148: Hard Drill 7: Multi-Layer VLAN + OSPF Partition (or toggle Review Mode in Settings).",
+          "Pass Lab 152: Hard Drill 7: Multi-Layer VLAN + OSPF Partition (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -39721,8 +40850,8 @@
           "toTarget": "SRV1"
         }
       ],
-      "id": "150-final-security-architect-4-layer-capstone",
-      "order": 150,
+      "id": "154-final-security-architect-4-layer-capstone",
+      "order": 154,
       "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
       "track": "SECURITY",
       "briefing": {
@@ -39842,7 +40971,721 @@
           }
         ],
         "prerequisites": [
-          "Pass Lab 149: Hard Drill 8: Multi-Area OSPF + FW Zone Outage (or toggle Review Mode in Settings).",
+          "Pass Lab 153: Hard Drill 8: Multi-Area OSPF + FW Zone Outage (or toggle Review Mode in Settings).",
+          "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+        ],
+        "learnModuleLink": {
+          "module": 18,
+          "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+          "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+        }
+      }
+    },
+    {
+      "module": 18,
+      "difficulty": "Advanced",
+      "estimatedMinutes": 10,
+      "title": "SIEM Syslog Alert & Unauthorized Scan Triage",
+      "summary": "SOC alert triage reveals Audit-Kali scanning Vault-DB while NGFW-1 mistakenly drops Sec-Admin syslog streams headed to SIEM-01.",
+      "objective": "Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01.",
+      "steps": [
+        "Inspect `show access-lists` on NGFW-1 to spot the dropped UDP/514 rule and missing Kali quarantine.",
+        "Reset ACL 105 (`no access-list 105`), deny Audit-Kali (`10.40.0.99`) -> Vault-DB (`10.50.0.200`) TCP:443, and permit `ip any any`."
+      ],
+      "hints": [
+        "Syslog telemetry relies on UDP port 514; verify Sec-Admin -> SIEM-01 succeeds while Audit-Kali -> Vault-DB drops.",
+        "Use `diagnose sys status` and `show access-lists` on NGFW-1."
+      ],
+      "walkthrough": [
+        "NGFW-1: `no access-list 105` -> `access-list 105 deny tcp host 10.40.0.99 host 10.50.0.200 eq 443` -> `access-list 105 permit ip any any`"
+      ],
+      "commandChips": [
+        {
+          "command": "ip access-group",
+          "syntax": "ip access-group <id> <in|out>",
+          "mode": "Interface Config",
+          "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+          "example": "FW1(config-if)# ip access-group 100 in"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "SEC_PC",
+            "name": "Sec-Admin",
+            "type": "pc",
+            "x": 135,
+            "y": 110
+          },
+          {
+            "id": "KALI1",
+            "name": "Audit-Kali",
+            "type": "pc",
+            "catalogId": "kali-auditor",
+            "x": 135,
+            "y": 265
+          },
+          {
+            "id": "SW1",
+            "name": "SW-SOC",
+            "type": "l2switch",
+            "x": 350,
+            "y": 185
+          },
+          {
+            "id": "FW1",
+            "name": "NGFW-1",
+            "type": "firewall",
+            "catalogId": "firewall-ngfw",
+            "x": 555,
+            "y": 185
+          },
+          {
+            "id": "SIEM1",
+            "name": "SIEM-01",
+            "type": "server",
+            "catalogId": "siem-node",
+            "x": 775,
+            "y": 110
+          },
+          {
+            "id": "DB1",
+            "name": "Vault-DB",
+            "type": "server",
+            "catalogId": "db-server",
+            "x": 775,
+            "y": 265
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "SEC_PC",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/1"
+            ]
+          },
+          {
+            "from": [
+              "KALI1",
+              "Eth0"
+            ],
+            "to": [
+              "SW1",
+              "Fa0/2"
+            ]
+          },
+          {
+            "from": [
+              "SW1",
+              "Fa0/24"
+            ],
+            "to": [
+              "FW1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "FW1",
+              "Gi0/1"
+            ],
+            "to": [
+              "SIEM1",
+              "Eth0"
+            ]
+          },
+          {
+            "from": [
+              "FW1",
+              "Gi0/2"
+            ],
+            "to": [
+              "DB1",
+              "Eth0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "SEC_PC": {
+          "defaultGateway": "10.40.0.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.40.0.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "KALI1": {
+          "defaultGateway": "10.40.0.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.40.0.99",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SIEM1": {
+          "defaultGateway": "10.50.0.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.50.0.100",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "DB1": {
+          "defaultGateway": "10.60.0.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "10.60.0.200",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "FW1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "10.40.0.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true,
+              "aclIn": "105"
+            },
+            "Gi0/1": {
+              "ipAddress": "10.50.0.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            },
+            "Gi0/2": {
+              "ipAddress": "10.60.0.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          },
+          "acls": {
+            "105": {
+              "id": "105",
+              "type": "extended",
+              "rules": [
+                {
+                  "action": "deny",
+                  "protocol": "udp",
+                  "source": "10.40.0.10",
+                  "wildcard": "0.0.0.0",
+                  "destination": "10.50.0.100",
+                  "destWildcard": "0.0.0.0",
+                  "destPort": 514
+                },
+                {
+                  "action": "permit",
+                  "protocol": "ip",
+                  "source": "any",
+                  "destination": "any"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "id": "c1",
+          "type": "must_reach",
+          "label": "Sec-Admin streams syslog UDP:514 to SIEM-01",
+          "fromDevice": "SEC_PC",
+          "toTarget": "SIEM1",
+          "protocol": "udp",
+          "destPort": 514
+        },
+        {
+          "id": "c2",
+          "type": "must_not_reach",
+          "label": "Audit-Kali TCP:443 pivot to Vault-DB is blocked",
+          "fromDevice": "KALI1",
+          "toTarget": "DB1",
+          "protocol": "tcp",
+          "destPort": 443
+        }
+      ],
+      "id": "155-siem-syslog-alert-and-scan-triage",
+      "order": 155,
+      "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "track": "SECURITY",
+      "briefing": {
+        "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. In this scenario involving Sec-Admin, Audit-Kali, SW-SOC, and 3 more node(s), your objective is straightforward: Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+        "objectives": [
+          "Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01.",
+          "Confirm: Sec-Admin streams syslog UDP:514 to SIEM-01",
+          "Confirm: Audit-Kali TCP:443 pivot to Vault-DB is blocked"
+        ],
+        "addressingGuide": [
+          {
+            "device": "Sec-Admin",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.40.0.10/24",
+            "vlanOrZone": "GW 10.40.0.1",
+            "cableHint": "patch -> SW1:Fa0/1"
+          },
+          {
+            "device": "Audit-Kali",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.40.0.99/24",
+            "vlanOrZone": "GW 10.40.0.1",
+            "cableHint": "patch -> SW1:Fa0/2"
+          },
+          {
+            "device": "SW-SOC",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/1",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> SEC_PC:Eth0"
+          },
+          {
+            "device": "SW-SOC",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/2",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> KALI1:Eth0"
+          },
+          {
+            "device": "SW-SOC",
+            "role": "L2 Switch",
+            "interfaceName": "Fa0/24",
+            "ipOrMask": "L2 Switchport",
+            "vlanOrZone": "VLAN 1 Default",
+            "cableHint": "patch -> FW1:Gi0/0"
+          },
+          {
+            "device": "NGFW-1",
+            "role": "Firewall",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "10.40.0.1/24",
+            "vlanOrZone": "ACL 105 In",
+            "cableHint": "patch -> SW1:Fa0/24"
+          },
+          {
+            "device": "NGFW-1",
+            "role": "Firewall",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "10.50.0.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SIEM1:Eth0"
+          },
+          {
+            "device": "NGFW-1",
+            "role": "Firewall",
+            "interfaceName": "Gi0/2",
+            "ipOrMask": "10.60.0.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> DB1:Eth0"
+          },
+          {
+            "device": "SIEM-01",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.50.0.100/24",
+            "vlanOrZone": "GW 10.50.0.1",
+            "cableHint": "patch -> FW1:Gi0/1"
+          },
+          {
+            "device": "Vault-DB",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "10.60.0.200/24",
+            "vlanOrZone": "GW 10.60.0.1",
+            "cableHint": "patch -> FW1:Gi0/2"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "Sec-Admin streams syslog UDP:514 to SIEM-01",
+            "instruction": "Send PDU or ping from SEC_PC to SIEM1 (UDP:514) and verify bidirectional reply."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "Audit-Kali TCP:443 pivot to Vault-DB is blocked",
+            "instruction": "Test policy enforcement from KALI1 to DB1 (port 443) and confirm Packets inspector shows blocked/dropped traffic."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 154: Final Architect Capstone: 4-Layer Core Outage (or toggle Review Mode in Settings).",
+          "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+        ],
+        "learnModuleLink": {
+          "module": 18,
+          "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+          "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+        }
+      }
+    },
+    {
+      "module": 18,
+      "difficulty": "Advanced",
+      "estimatedMinutes": 12,
+      "title": "Hard Drill 9: Edge NAT & Firewall Policy Outage",
+      "summary": "High-severity Red/Blue fault drill injecting randomized security, routing, and L2 outages across an enterprise topology.",
+      "objective": "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+      "steps": [
+        "Launch Live Simulation (`Send PDU`) from PC1 -> SRV1 to identify the exact drop layer and reason.",
+        "Inspect device interfaces, VLANs, routes, SSH/VTY, and Firewall ACLs; repair without breaking valid protections."
+      ],
+      "hints": [
+        "Reset generates a fresh randomized failure combination.",
+        "Check every check card via `Check Task` as you isolate each fault."
+      ],
+      "walkthrough": [
+        "Use `show ip interface brief`, `show ip route`, `show access-lists`, and `Firewall` / `Routing` tabs to locate injected faults."
+      ],
+      "commandChips": [
+        {
+          "command": "show ip interface brief",
+          "syntax": "show ip interface brief",
+          "mode": "Privileged EXEC",
+          "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+          "example": "R1# show ip interface brief"
+        },
+        {
+          "command": "ip route",
+          "syntax": "ip route <prefix> <mask> <next-hop>",
+          "mode": "Global Config",
+          "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+          "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+        },
+        {
+          "command": "ip access-group",
+          "syntax": "ip access-group <id> <in|out>",
+          "mode": "Interface Config",
+          "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+          "example": "FW1(config-if)# ip access-group 100 in"
+        },
+        {
+          "command": "transport input ssh",
+          "syntax": "transport input ssh",
+          "mode": "Line VTY Config",
+          "description": "Enforces encrypted SSHv2 remote management and rejects plaintext Telnet.",
+          "example": "R1(config-line)# transport input ssh"
+        },
+        {
+          "command": "ping",
+          "syntax": "ping <target-ip>",
+          "mode": "Privileged EXEC",
+          "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+          "example": "PC1# ping 192.168.10.1"
+        }
+      ],
+      "topology": {
+        "devices": [
+          {
+            "id": "PC1",
+            "name": "Branch-PC",
+            "type": "pc",
+            "x": 135,
+            "y": 185
+          },
+          {
+            "id": "FW1",
+            "name": "Edge-FW",
+            "type": "firewall",
+            "catalogId": "firewall-fortigate",
+            "x": 350,
+            "y": 185
+          },
+          {
+            "id": "R1",
+            "name": "WAN-Core",
+            "type": "router",
+            "x": 565,
+            "y": 185
+          },
+          {
+            "id": "SRV1",
+            "name": "Cloud-API",
+            "type": "server",
+            "catalogId": "web-server",
+            "x": 775,
+            "y": 185
+          }
+        ],
+        "links": [
+          {
+            "from": [
+              "PC1",
+              "Eth0"
+            ],
+            "to": [
+              "FW1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "FW1",
+              "Gi0/1"
+            ],
+            "to": [
+              "R1",
+              "Gi0/0"
+            ]
+          },
+          {
+            "from": [
+              "R1",
+              "Gi0/1"
+            ],
+            "to": [
+              "SRV1",
+              "Eth0"
+            ]
+          }
+        ]
+      },
+      "initialConfig": {
+        "PC1": {
+          "defaultGateway": "192.168.55.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "192.168.55.10",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "SRV1": {
+          "defaultGateway": "198.51.100.1",
+          "interfaces": {
+            "Eth0": {
+              "ipAddress": "198.51.100.55",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        },
+        "FW1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "192.168.55.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true,
+              "natRole": "inside",
+              "aclIn": "100"
+            },
+            "Gi0/1": {
+              "ipAddress": "203.0.125.1",
+              "subnetMask": "255.255.255.252",
+              "adminUp": true,
+              "natRole": "outside"
+            }
+          },
+          "staticRoutes": [
+            {
+              "prefix": "0.0.0.0",
+              "mask": "0.0.0.0",
+              "nextHop": "203.0.125.2"
+            }
+          ],
+          "acls": {
+            "1": {
+              "id": "1",
+              "type": "standard",
+              "rules": [
+                {
+                  "action": "permit",
+                  "source": "192.168.55.0",
+                  "wildcard": "0.0.0.255"
+                }
+              ]
+            },
+            "100": {
+              "id": "100",
+              "type": "extended",
+              "rules": [
+                {
+                  "action": "permit",
+                  "protocol": "ip",
+                  "source": "any",
+                  "destination": "any"
+                }
+              ]
+            }
+          },
+          "natOverload": [
+            {
+              "aclId": "1",
+              "interfaceName": "Gi0/1"
+            }
+          ]
+        },
+        "R1": {
+          "interfaces": {
+            "Gi0/0": {
+              "ipAddress": "203.0.125.2",
+              "subnetMask": "255.255.255.252",
+              "adminUp": true
+            },
+            "Gi0/1": {
+              "ipAddress": "198.51.100.1",
+              "subnetMask": "255.255.255.0",
+              "adminUp": true
+            }
+          }
+        }
+      },
+      "faults": [
+        {
+          "id": "hd9-wan-acl",
+          "title": "Edge Firewall WAN Down & Prepended Deny",
+          "difficulty": "SECURITY",
+          "symptom": "Branch-PC cannot reach Cloud-API; Edge-FW Gi0/1 is down or ACL 100 drops branch traffic.",
+          "rootCause": "Edge-FW Gi0/1 was shut down and ACL 100 received a top deny for 192.168.55.10.",
+          "fixHint": "Run `no shutdown` on Edge-FW Gi0/1 and clear the rogue top deny in ACL 100.",
+          "mutations": [
+            {
+              "type": "shutdown_interface",
+              "device": "FW1",
+              "interface": "Gi0/1"
+            },
+            {
+              "type": "add_acl_rule",
+              "device": "FW1",
+              "aclId": "100",
+              "action": "deny",
+              "source": "192.168.55.10",
+              "wildcard": "0.0.0.0",
+              "prepend": true
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "c1",
+          "type": "interface_up",
+          "label": "Edge-FW Gi0/1 up/up",
+          "device": "FW1",
+          "interface": "Gi0/1"
+        },
+        {
+          "id": "c2",
+          "type": "nat_configured",
+          "label": "Edge-FW NAT roles & PAT overload configured",
+          "device": "FW1",
+          "insideInterface": "Gi0/0",
+          "outsideInterface": "Gi0/1"
+        },
+        {
+          "id": "c3",
+          "type": "must_reach",
+          "label": "Branch-PC reaches Cloud-API over PAT",
+          "fromDevice": "PC1",
+          "toTarget": "SRV1"
+        }
+      ],
+      "id": "156-hard-drill-9-edge-nat-acl-outage",
+      "order": 156,
+      "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "track": "SECURITY",
+      "briefing": {
+        "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across Branch-PC, Edge-FW, WAN-Core, and 1 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"Branch-PC cannot reach Cloud-API; Edge-FW Gi0/1 is down or ACL 100 drops branch traffic.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+        "objectives": [
+          "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+          "Confirm: Edge-FW Gi0/1 up/up",
+          "Confirm: Edge-FW NAT roles & PAT overload configured",
+          "Confirm: Branch-PC reaches Cloud-API over PAT"
+        ],
+        "addressingGuide": [
+          {
+            "device": "Branch-PC",
+            "role": "Workstation",
+            "interfaceName": "Eth0",
+            "ipOrMask": "192.168.55.10/24",
+            "vlanOrZone": "GW 192.168.55.1",
+            "cableHint": "patch -> FW1:Gi0/0"
+          },
+          {
+            "device": "Edge-FW",
+            "role": "Firewall",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "192.168.55.1/24",
+            "vlanOrZone": "NAT inside · ACL 100 In",
+            "cableHint": "patch -> PC1:Eth0"
+          },
+          {
+            "device": "Edge-FW",
+            "role": "Firewall",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "203.0.125.1/30",
+            "vlanOrZone": "NAT outside",
+            "cableHint": "patch -> R1:Gi0/0"
+          },
+          {
+            "device": "WAN-Core",
+            "role": "Router",
+            "interfaceName": "Gi0/0",
+            "ipOrMask": "203.0.125.2/30",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> FW1:Gi0/1"
+          },
+          {
+            "device": "WAN-Core",
+            "role": "Router",
+            "interfaceName": "Gi0/1",
+            "ipOrMask": "198.51.100.1/24",
+            "vlanOrZone": "L3 Routed",
+            "cableHint": "patch -> SRV1:Eth0"
+          },
+          {
+            "device": "Cloud-API",
+            "role": "Server",
+            "interfaceName": "Eth0",
+            "ipOrMask": "198.51.100.55/24",
+            "vlanOrZone": "GW 198.51.100.1",
+            "cableHint": "patch -> R1:Gi0/1"
+          }
+        ],
+        "stepTasks": [
+          {
+            "step": 1,
+            "checkId": "c1",
+            "title": "Edge-FW Gi0/1 up/up",
+            "instruction": "Select FW1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+          },
+          {
+            "step": 2,
+            "checkId": "c2",
+            "title": "Edge-FW NAT roles & PAT overload configured",
+            "instruction": "Verify FW1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+          },
+          {
+            "step": 3,
+            "checkId": "c3",
+            "title": "Branch-PC reaches Cloud-API over PAT",
+            "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+          }
+        ],
+        "prerequisites": [
+          "Pass Lab 155: SIEM Syslog Alert & Unauthorized Scan Triage (or toggle Review Mode in Settings).",
           "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
         ],
         "learnModuleLink": {
@@ -39853,5 +41696,5 @@
       }
     }
   ],
-  "sha256": "0400e920b5b7c490df212618738b32405ea338bf09f46385bf04faf642632994"
+  "sha256": "4787ce1d56cdd0b6cde92225d920ad6d711394300c1d361ec9ba7355ae0e5aa2"
 }

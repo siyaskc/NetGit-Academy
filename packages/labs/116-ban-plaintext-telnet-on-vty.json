@@ -1,0 +1,188 @@
+{
+  "module": 15,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Ban Plaintext Telnet -> Enforce SSHv2",
+  "summary": "Harden management plane on Core Router/Switch to require SSHv2 and reject Telnet.",
+  "objective": "Configure `ip domain-name`, local user `secadmin`, RSA keypair, and VTY `transport input ssh`.",
+  "steps": [
+    "Set `ip domain-name sec.netgit.local` and create local admin (`username secadmin`).",
+    "Generate RSA keys (`crypto key generate rsa`) and set `line vty 0 4` -> `transport input ssh`."
+  ],
+  "hints": [
+    "Devices must NOT leave `transport input telnet` or `all` active.",
+    "Check `show running-config` line vty section."
+  ],
+  "walkthrough": [
+    "R1: `ip domain-name sec.netgit.local` -> `username secadmin` -> `crypto key generate rsa` -> `line vty 0 4` -> `transport input ssh`"
+  ],
+  "commandChips": [
+    {
+      "command": "transport input ssh",
+      "syntax": "transport input ssh",
+      "mode": "Line VTY Config",
+      "description": "Enforces encrypted SSHv2 remote management and rejects plaintext Telnet.",
+      "example": "R1(config-line)# transport input ssh"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "Admin-PC",
+        "type": "pc",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 720,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.250.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.250.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.250.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "vtyTransportInput": "telnet"
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ssh_configured",
+      "label": "R1 enforces SSHv2 with RSA + local auth",
+      "device": "R1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "Admin PC reaches secured management interface",
+      "fromDevice": "PC1",
+      "toTarget": "R1"
+    }
+  ],
+  "id": "116-ban-plaintext-telnet-on-vty",
+  "order": 116,
+  "moduleTitle": "Module 15: Device Hardening, SSHv2 & AAA Access",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Remote device management must ban plaintext Telnet on VTY lines and enforce RSA-backed SSHv2 authentication across hardened management interfaces. In this scenario involving Admin-PC, R1, SW1, your objective is straightforward: Configure `ip domain-name`, local user `secadmin`, RSA keypair, and VTY `transport input ssh`. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip domain-name`, local user `secadmin`, RSA keypair, and VTY `transport input ssh`.",
+      "Confirm: R1 enforces SSHv2 with RSA + local auth",
+      "Confirm: Admin PC reaches secured management interface"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Admin-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.250.0.10/24",
+        "vlanOrZone": "GW 10.250.0.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.250.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 enforces SSHv2 with RSA + local auth",
+        "instruction": "Confirm R1 has a domain name, SSH user, SSH enabled, and VTY lines set to transport input ssh."
+      },
+      {
+        "step": 2,
+        "checkId": "c3",
+        "title": "Admin PC reaches secured management interface",
+        "instruction": "Send PDU or ping from PC1 to R1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 115: Device SSH & Management Access (or toggle Review Mode in Settings).",
+      "Review Module 15: Device Hardening, SSHv2 & AAA Access theory (RSA SSHv2 lockdown, banning Telnet, management VLAN isolation)."
+    ],
+    "learnModuleLink": {
+      "module": 15,
+      "title": "Module 15: Device Hardening, SSHv2 & AAA Access",
+      "conceptSummary": "RSA SSHv2 lockdown, banning Telnet, management VLAN isolation"
+    }
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "id": "149-fault-drill-misplaced-acl",
+  "module": 18,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 9,
+  "title": "Fault Drill: Misplaced ACL Blocking Traffic",
+  "summary": "Audit R1 access lists when an overly aggressive deny rule blocks legitimate Admin traffic.",
+  "objective": "Fix R1 ACL 10 so Admin PC1 reaches SRV1 while Guest PC2 remains denied.",
+  "steps": [
+    "Run `show access-lists` and `show running-config` on R1.",
+    "Observe ACL 10 is either blocking 192.168.10.10 before `permit` or missing `permit any`.",
+    "Reset ACL 10 cleanly (`no access-list 10`) then re-add `access-list 10 deny host 192.168.10.20` and `access-list 10 permit any`.",
+    "Verify PC1 reaches SRV1 and PC2 stays blocked."
+  ],
+  "hints": [
+    "ACL rules evaluate top-down; remove the bad ACL and rebuild it in the right sequence."
+  ],
+  "commandChips": [
+    {
+      "command": "access-list",
+      "syntax": "access-list <1-99|100-199> <permit|deny> ...",
+      "mode": "Global Config",
+      "description": "Defines packet filtering rules applied via ip access-group on interfaces.",
+      "example": "R1(config)# access-list 10 deny host 192.168.10.20"
+    },
+    {
+      "command": "show running-config",
+      "syntax": "show running-config",
+      "mode": "Privileged EXEC",
+      "description": "Displays the active in-memory configuration across all interfaces and protocols.",
+      "example": "R1# show running-config"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 158,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 158,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 360,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 557,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 759,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "aclOut": "10"
+        }
+      },
+      "acls": {
+        "10": {
+          "id": "10",
+          "type": "standard",
+          "rules": [
+            {
+              "action": "deny",
+              "source": "192.168.10.20",
+              "wildcard": "0.0.0.0"
+            },
+            {
+              "action": "permit",
+              "source": "any"
+            }
+          ]
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "m10-acl-block-admin",
+      "title": "Misplaced Deny Rule Blocking Admin PC1",
+      "difficulty": "CCNP",
+      "symptom": "Both Admin PC1 and Guest PC2 are blocked from reaching SRV1.",
+      "rootCause": "A misplaced `deny host 192.168.10.10` rule was prepended to ACL 10 on R1 Gi0/1.",
+      "fixHint": "Run `no access-list 10` on R1 and re-create `deny host 192.168.10.20` followed by `permit any`.",
+      "mutations": [
+        {
+          "type": "add_acl_rule",
+          "device": "R1",
+          "aclId": "10",
+          "action": "deny",
+          "source": "192.168.10.10",
+          "wildcard": "0.0.0.0",
+          "prepend": true
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_reach",
+      "label": "Admin PC1 reaches SRV1 (10.10.10.100)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c2",
+      "type": "must_not_reach",
+      "label": "Guest PC2 remains denied",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1 -> Firewall tab (or CLI `no access-list 10`) -> rebuild ACL 10: `deny host 192.168.10.20`, then `permit any`"
+  ],
+  "order": 149,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across PC1, PC2, SW1, and 2 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"Both Admin PC1 and Guest PC2 are blocked from reaching SRV1.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Fix R1 ACL 10 so Admin PC1 reaches SRV1 while Guest PC2 remains denied.",
+      "Confirm: Admin PC1 reaches SRV1 (10.10.10.100)",
+      "Confirm: Guest PC2 remains denied"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.20/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "ACL 10 Out",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.100/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Admin PC1 reaches SRV1 (10.10.10.100)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Guest PC2 remains denied",
+        "instruction": "Test policy enforcement from PC2 to SRV1 and confirm Packets inspector shows blocked/dropped traffic."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 148: Fault Drill: Broken Return Route (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
+}

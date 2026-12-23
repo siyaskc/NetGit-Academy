@@ -75,7 +75,7 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
     const raw = (overrideQuestion ?? tutorInput).trim();
     if (!raw || tutorBusy) return;
     if (!labTrialAllowed) {
-      onRequireSignIn('AI Tutor coaching on Labs 5–150 requires Sign In');
+      onRequireSignIn('AI Tutor coaching requires Email OTP Sign In');
       return;
     }
 
@@ -117,7 +117,7 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
 
   const handlePlay = (singleSegmentKey?: MentorSegmentKey) => {
     if (!labTrialAllowed) {
-      onRequireSignIn('AI Voice Mentor coaching on Labs 5–150 requires Sign In');
+      onRequireSignIn('AI Voice Mentor coaching requires Email OTP Sign In');
       return;
     }
 
@@ -423,7 +423,7 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
         <div className="rounded-xl p-3.5 bg-[var(--ng-elevated)] border border-[var(--ng-accent)]/35 flex items-center justify-between gap-3">
           <div className="text-[11px] text-[var(--ng-muted)] leading-relaxed">
             Unlock <strong className="text-[var(--ng-text)]">Mistake Alert</strong> &amp;{' '}
-            <strong className="text-[var(--ng-text)]">Verification Coach</strong> across all 150 labs.
+            <strong className="text-[var(--ng-text)]">Verification Coach</strong> across all guided labs.
           </div>
           <button
             type="button"

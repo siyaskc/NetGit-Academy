@@ -2,14 +2,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  RANK_TIERS,
+  XP_PER_HARD_LAB,
+  XP_PER_MILESTONE,
+  XP_PER_STANDARD_LAB,
   addAclRuleVisual,
   addOspfNetworkVisual,
   applyPcSettingsViaCli,
   bindInterfaceAclVisual,
   buildNetworkStateFromLab,
   computeLabProgress,
+  computeXpProgress,
   connectCable,
   createDeviceState,
+  detectNetworkingGotcha,
   disconnectCable,
   executeCliCommand,
   findNextUnlockedLab,
@@ -25,18 +31,25 @@ import {
   setInterfaceIpConfig,
   tracePduSimulation,
 } from '../packages/engine/src';
+import { CURRICULUM_MODULES } from '../packages/labs/src/catalog';
 import { buildOfflineLabPack, parseOfflineLabPack } from '../packages/labs/src/pack';
 import {
-  FREE_TRIAL_LAB_LIMIT,
+  LOCAL_DEV_OTP_CODE,
   canAccessCloudSync,
   canAccessFullVoiceMentor,
+  canAccessGuidedLabs,
   canAccessLabWithTrial,
+  canAccessNinetyDayTrack,
+  canAccessSandbox,
   createGuestSession,
   getShortEmailPrefix,
   getTrialStatus,
   isValidEmail,
+  isValidOtpToken,
+  requestEmailOtp,
   signInWithEmail,
   signOutSession,
+  verifyEmailOtp,
 } from '../apps/web/src/auth/trialGate';
 import { buildNinetyDayRoadmap, getActiveSprintWeek } from '../apps/web/src/tracks/ninetyDayTrack';
 import { buildMentorScript } from '../apps/web/src/voice/voiceMentor';
@@ -124,25 +137,43 @@ function applySolver(initial: NetworkState, ops: SolverOp[]): NetworkState {
 }
 
 const labs = loadLabsFromDisk();
-assert.equal(labs.length, 150, `Expected 150 labs, found ${labs.length}`);
+assert.ok(labs.length >= 156, `Expected audited dynamic pack >= 156 labs, found ${labs.length}`);
+const uniqueLabIds = new Set(labs.map((l) => l.id));
+assert.equal(uniqueLabIds.size, labs.length, 'Every lab ID must be unique');
+const uniqueLabTitles = new Set(labs.map((l) => l.title));
+assert.equal(uniqueLabTitles.size, labs.length, 'Every lab title must be unique');
+const orderedLabs = [...labs].sort((a, b) => a.order - b.order);
+orderedLabs.forEach((lab, idx) => {
+  assert.equal(lab.order, idx + 1, `Sequential lab order gap at ${lab.id}`);
+});
 
-const expectedModuleCounts = [6, 7, 7, 8, 8, 8, 8, 8, 8, 9, 9, 9, 8, 9, 9, 10, 10, 9];
-for (let m = 1; m <= 18; m++) {
-  const modLabs = labs.filter((l) => l.module === m);
+const expectedTotalFromCatalog = CURRICULUM_MODULES.reduce((sum, mod) => sum + mod.labCount, 0);
+assert.equal(
+  expectedTotalFromCatalog,
+  labs.length,
+  `Catalog module counts (${expectedTotalFromCatalog}) must dynamically match labs on disk (${labs.length})`
+);
+for (const mod of CURRICULUM_MODULES) {
+  const modLabs = labs.filter((l) => l.module === mod.module);
   assert.equal(
     modLabs.length,
-    expectedModuleCounts[m - 1],
-    `Module ${m} expected ${expectedModuleCounts[m - 1]} labs, found ${modLabs.length}`
+    mod.labCount,
+    `Module ${mod.module} expected ${mod.labCount} labs, found ${modLabs.length}`
   );
 }
 
 const byId = new Map(labs.map((l) => [l.id, l]));
+function findLabBySlug(slug: string): LabDefinition {
+  const found = labs.find((l) => l.id === slug || l.id.replace(/^\d+-/, '') === slug);
+  assert.ok(found, `Expected lab with slug "${slug}" in dynamic pack`);
+  return found;
+}
 
 for (const lab of labs) {
   assert.ok(Array.isArray(lab.walkthrough) && lab.walkthrough.length > 0, `Lab ${lab.id} missing walkthrough`);
   assert.ok(Array.isArray(lab.hints) && lab.hints.length > 0, `Lab ${lab.id} missing hints`);
 
-  // Enforce structured LabBriefing schema across all 150 labs
+  // Enforce structured LabBriefing schema across all audited dynamic labs
   assert.ok(lab.briefing, `Lab ${lab.id} missing briefing`);
   assert.ok(
     typeof lab.briefing.scenario === 'string' && lab.briefing.scenario.trim().length >= 90,
@@ -305,7 +336,7 @@ for (const lab of labs) {
   }
 
   // Verify Ethernet (RJ-45) cable satisfies 'patch' link_exists assertion cleanly
-  const patchCheckLab = byId.get('007-console-vs-patch-cables')!;
+  const patchCheckLab = findLabBySlug('console-vs-patch-cables');
   let cs = buildNetworkStateFromLab(patchCheckLab);
   cs = connectCable(cs, 'PC1', 'RS232', 'R1', 'Con0', 'console');
   cs = connectCable(cs, 'PC1', 'Eth0', 'R1', 'Gi0/0', 'ethernet');
@@ -324,7 +355,7 @@ for (const lab of labs) {
 
 // Verify Live Simulation trace: MAC, IP, TTL, VLAN & exact Drop Categories
 {
-  const gwLab = byId.get('022-default-gateway-routing')!;
+  const gwLab = findLabBySlug('default-gateway-routing');
   let s = buildNetworkStateFromLab(gwLab);
   s = applySolver(s, solvers[gwLab.id]);
   const trace = tracePduSimulation(s, 'PC1', 'PC2');
@@ -334,7 +365,7 @@ for (const lab of labs) {
   assert.equal(trace.hops[0].ttl, 64, 'Expected initial TTL 64 on first hop');
 
   // Verify ACL deny drop category
-  const aclLab = byId.get('122-standard-acl-filtering')!;
+  const aclLab = findLabBySlug('standard-acl-filtering');
   let as = buildNetworkStateFromLab(aclLab);
   as = addAclRuleVisual(as, 'R1', '10', 'standard', {
     action: 'deny',
@@ -356,7 +387,7 @@ for (const lab of labs) {
   );
 
   // Verify OSPF visual mutator still works cleanly
-  const ospfLab = byId.get('081-ospf-route-verification')!;
+  const ospfLab = findLabBySlug('ospf-route-verification');
   let os = buildNetworkStateFromLab(ospfLab);
   os = addOspfNetworkVisual(os, 'R3', 1, '10.0.23.0', '0.0.0.3', 0);
   os = addOspfNetworkVisual(os, 'R3', 1, '172.16.30.0', '0.0.0.255', 0);
@@ -393,69 +424,198 @@ for (const lab of labs) {
   // Offline Lab Pack build + roundtrip parse + bad JSON rejection
   const pack = buildOfflineLabPack(labs, 'test-sha256');
   assert.equal(pack.format, 'netgit-academy-offline-pack');
-  assert.equal(pack.moduleCount, 18);
-  assert.equal(pack.labCount, 150);
+  assert.equal(pack.moduleCount, CURRICULUM_MODULES.length);
+  assert.equal(pack.labCount, labs.length);
   const roundtrip = parseOfflineLabPack(JSON.stringify(pack));
   assert.equal(roundtrip.ok, true);
   if (roundtrip.ok) {
-    assert.equal(roundtrip.pack.labCount, 150);
+    assert.equal(roundtrip.pack.labCount, labs.length);
     assert.equal(roundtrip.pack.sha256, 'test-sha256');
   }
   const bad = parseOfflineLabPack('{"format":"wrong","labs":[]}');
   assert.equal(bad.ok, false);
 }
 
-// Verify Guest Trial Gate (Labs 1-4), Sign-In Gate, 90-Day Track (12 Weeks), and AI Voice Mentor
+// Verify Open Sandbox vs Email-OTP Gated Guided Labs & 90-Day Track, XP Ranks, Gotcha Detection, and Voice Mentor
 {
   const guest = createGuestSession();
   assert.equal(guest.signedIn, false);
-  assert.equal(FREE_TRIAL_LAB_LIMIT, 4);
-  assert.equal(canAccessLabWithTrial(labs[0], guest).allowed, true, 'Lab 001 allowed in Guest Trial');
-  assert.equal(canAccessLabWithTrial(labs[3], guest).allowed, true, 'Lab 004 allowed in Guest Trial');
-  assert.equal(canAccessLabWithTrial(labs[4], guest).allowed, false, 'Lab 005 must trigger Sign-In gate for Guest');
-  assert.equal(canAccessLabWithTrial(labs[4], guest).reason, 'trial_limit');
+  assert.equal(canAccessSandbox(), true, 'Sandbox must remain open without sign-in');
+  assert.equal(canAccessGuidedLabs(guest), false, 'Guided Labs require email OTP sign-in');
+  assert.equal(canAccessNinetyDayTrack(guest), false, '90-Day Track requires email OTP sign-in');
+  assert.equal(canAccessLabWithTrial(labs[0], guest).allowed, false, 'Lab 001 gated for unsigned guest');
+  assert.equal(canAccessLabWithTrial(labs[0], guest).reason, 'auth_required');
   assert.equal(canAccessFullVoiceMentor(guest), false);
   assert.equal(canAccessCloudSync(guest), false);
 
-  const trialBefore = getTrialStatus(labs, [], guest);
-  assert.equal(trialBefore.remainingFreeLabs, 4);
-  assert.equal(trialBefore.label, 'Trial: 4/4 Free Labs');
+  const guestStatus = getTrialStatus(labs, [], guest);
+  assert.equal(guestStatus.label, 'Sign In (OTP)');
+  assert.equal(guestStatus.remainingFreeLabs, 0);
 
-  const trialAfterOne = getTrialStatus(labs, [labs[0].id], guest);
-  assert.equal(trialAfterOne.remainingFreeLabs, 3);
-  assert.equal(trialAfterOne.label, 'Trial: 3/4 Free Labs');
-
-  // Email validation + Email-only sign-in unlocks Labs 5-150 & full Voice Mentor
+  // Email + 6-digit OTP validation & local session sync unlock
   assert.equal(isValidEmail('invalid-email'), false);
   assert.equal(isValidEmail('learner@netgit.dev'), true);
   assert.equal(getShortEmailPrefix('learner@netgit.dev'), 'learner');
+  assert.equal(isValidOtpToken('12345'), false);
+  assert.equal(isValidOtpToken(LOCAL_DEV_OTP_CODE), true);
 
   const signedIn = signInWithEmail('Learner@NetGit.dev');
   assert.equal(signedIn.signedIn, true);
   assert.equal(signedIn.email, 'learner@netgit.dev');
   assert.equal(signedIn.displayName, 'learner');
-  assert.equal(canAccessLabWithTrial(labs[4], signedIn).allowed, true);
-  assert.equal(canAccessLabWithTrial(labs[149], signedIn).allowed, true);
+  assert.equal(getTrialStatus(labs, [], signedIn).label, 'learner');
+  assert.equal(canAccessGuidedLabs(signedIn), true);
+  assert.equal(canAccessNinetyDayTrack(signedIn), true);
+  assert.equal(canAccessLabWithTrial(labs[0], signedIn).allowed, true);
+  assert.equal(canAccessLabWithTrial(labs[labs.length - 1], signedIn).allowed, true);
   assert.equal(canAccessFullVoiceMentor(signedIn), true);
   assert.equal(canAccessCloudSync(signedIn), true);
 
   const signedOut = signOutSession();
   assert.equal(signedOut.signedIn, false);
-  assert.equal(canAccessLabWithTrial(labs[4], signedOut).allowed, false);
+  assert.equal(canAccessLabWithTrial(labs[0], signedOut).allowed, false);
+  assert.equal(canAccessSandbox(), true);
 
-  // Verify 90-Day Track maps all 150 labs uniquely across 12 weekly sprints
+  // Verify 90-Day Track maps all dynamic labs uniquely across 12 weekly sprints
   const roadmap = buildNinetyDayRoadmap(labs);
   assert.equal(roadmap.length, 12, '90-Day track must contain 12 weekly sprints');
   const seenOrders = new Set<number>();
   for (const week of roadmap) {
-    assert.ok(week.labs.length >= 11, `Sprint week ${week.week} too small`);
+    assert.ok(week.labs.length >= 12, `Sprint week ${week.week} too small (${week.labs.length})`);
     for (const lab of week.labs) {
       assert.equal(seenOrders.has(lab.order), false, `Duplicate lab ${lab.order} in roadmap`);
       seenOrders.add(lab.order);
     }
   }
-  assert.equal(seenOrders.size, 150, 'Roadmap must map all 150 labs uniquely');
+  assert.equal(seenOrders.size, labs.length, 'Roadmap must map all dynamic labs uniquely');
   assert.equal(getActiveSprintWeek(roadmap, []), 1);
+
+  // Verify XP & Rank progression across tiers
+  assert.equal(RANK_TIERS.length, 5);
+  const xpZero = computeXpProgress(labs, [], 0);
+  assert.equal(xpZero.level, 1);
+  assert.equal(xpZero.rank, 'Packet Rookie');
+
+  const twoStandard = labs.filter((l) => l.track === 'ZERO').slice(0, 2).map((l) => l.id);
+  const xpRank2 = computeXpProgress(labs, twoStandard, 0);
+  assert.equal(xpRank2.totalXp, 2 * XP_PER_STANDARD_LAB);
+  assert.equal(xpRank2.level, 2);
+  assert.equal(xpRank2.rank, 'Frame Wrangler');
+
+  const mixedSix = labs.slice(0, 6).map((l) => l.id);
+  const xpWithMilestones = computeXpProgress(labs, mixedSix, 4);
+  assert.ok(xpWithMilestones.totalXp >= 6 * XP_PER_STANDARD_LAB + 4 * XP_PER_MILESTONE);
+  assert.equal(xpWithMilestones.level, 3);
+  assert.equal(xpWithMilestones.rank, 'Route Surgeon');
+
+  const secLabs = labs.filter((l) => l.track === 'SECURITY').slice(0, 22).map((l) => l.id);
+  const xpMax = computeXpProgress(labs, secLabs, 0);
+  assert.equal(xpMax.totalXp, 22 * XP_PER_HARD_LAB);
+  assert.equal(xpMax.level, 5);
+  assert.equal(xpMax.rank, 'NetGit Pro');
+
+  // Verify Gotcha detections across classic networking mistakes
+  // 1) Cable mismatch (console vs ethernet)
+  const cableBase: NetworkState = {
+    devices: {
+      PC1: createDeviceState('PC1', 'PC1', 'pc', 100, 100),
+      SW1: createDeviceState('SW1', 'SW1', 'l2switch', 300, 100),
+    },
+    links: [],
+  };
+  const cableSame = connectCable(cableBase, 'PC1', 'RS232', 'SW1', 'Fa0/1', 'patch');
+  const gotchaCable = detectNetworkingGotcha(cableBase, cableSame, { action: 'cable' });
+  assert.equal(gotchaCable?.category, 'cable-mismatch');
+
+  // 2) Shadowed ACL rule
+  let aclState: NetworkState = {
+    devices: {
+      R1: createDeviceState('R1', 'R1', 'router', 150, 150),
+    },
+    links: [],
+  };
+  aclState = addAclRuleVisual(aclState, 'R1', '100', 'extended', {
+    action: 'deny',
+    protocol: 'ip',
+    source: 'any',
+    wildcard: '255.255.255.255',
+    destination: 'any',
+    destinationWildcard: '255.255.255.255',
+  });
+  aclState = addAclRuleVisual(aclState, 'R1', '100', 'extended', {
+    action: 'permit',
+    protocol: 'ip',
+    source: '10.0.0.0',
+    wildcard: '0.0.0.255',
+    destination: 'any',
+    destinationWildcard: '255.255.255.255',
+  });
+  const gotchaAcl = detectNetworkingGotcha(aclState, aclState, { deviceId: 'R1', action: 'config' });
+  assert.equal(gotchaAcl?.category, 'shadowed-acl');
+
+  // 3) Off-subnet default gateway
+  let gwState: NetworkState = {
+    devices: {
+      PC1: createDeviceState('PC1', 'PC1', 'pc', 100, 100),
+    },
+    links: [],
+  };
+  gwState = applyPcSettingsViaCli(gwState, 'PC1', {
+    ipAddress: '192.168.10.10',
+    subnetMask: '255.255.255.0',
+    defaultGateway: '192.168.20.1',
+  });
+  const gotchaGw = detectNetworkingGotcha(gwState, gwState, { deviceId: 'PC1', action: 'config' });
+  assert.equal(gotchaGw?.category, 'wrong-gateway');
+
+  // 4) Peer subnet mismatch
+  let subState: NetworkState = {
+    devices: {
+      R1: createDeviceState('R1', 'R1', 'router', 100, 100),
+      R2: createDeviceState('R2', 'R2', 'router', 300, 100),
+    },
+    links: [],
+  };
+  subState = connectCable(subState, 'R1', 'Gi0/0', 'R2', 'Gi0/0', 'patch');
+  subState = setInterfaceIpConfig(subState, 'R1', 'Gi0/0', '10.0.0.1', '255.255.255.252');
+  subState = setInterfaceIpConfig(subState, 'R2', 'Gi0/0', '10.0.1.2', '255.255.255.252');
+  const gotchaSubnet = detectNetworkingGotcha(subState, subState, { action: 'config' });
+  assert.equal(gotchaSubnet?.category, 'subnet-mismatch');
+
+  // 5) Missing VLAN in switchport access
+  let vlanErrState: NetworkState = {
+    devices: {
+      SW1: createDeviceState('SW1', 'SW1', 'l2switch', 200, 100),
+    },
+    links: [],
+  };
+  vlanErrState.devices.SW1.interfaces['Fa0/1'].switchportMode = 'access';
+  vlanErrState.devices.SW1.interfaces['Fa0/1'].accessVlan = 99;
+  const gotchaVlan = detectNetworkingGotcha(vlanErrState, vlanErrState, { deviceId: 'SW1', action: 'config' });
+  assert.equal(gotchaVlan?.category, 'vlan-mismatch');
+
+  // 6) Admin down port blocking ping
+  let downState: NetworkState = {
+    devices: {
+      PC1: createDeviceState('PC1', 'PC1', 'pc', 100, 100),
+      R1: createDeviceState('R1', 'R1', 'router', 300, 100),
+    },
+    links: [],
+  };
+  downState = connectCable(downState, 'PC1', 'Eth0', 'R1', 'Gi0/0', 'patch');
+  downState = applyPcSettingsViaCli(downState, 'PC1', {
+    ipAddress: '192.168.1.10',
+    subnetMask: '255.255.255.0',
+    defaultGateway: '192.168.1.1',
+  });
+  downState = setInterfaceIpConfig(downState, 'R1', 'Gi0/0', '192.168.1.1', '255.255.255.0');
+  const pingBlocked = executeCliCommand(downState, 'PC1', 'ping 192.168.1.1');
+  const gotchaDown = detectNetworkingGotcha(downState, pingBlocked.state, {
+    deviceId: 'PC1',
+    command: 'ping 192.168.1.1',
+    action: 'cli',
+  });
+  assert.equal(gotchaDown?.category, 'admin-down');
 
   // Verify Voice Mentor generates 3 coaching segments per lab cleanly
   for (const lab of labs) {
@@ -605,8 +765,23 @@ async function runAsyncEndpointTests() {
   assert.equal(enJson.language, 'en');
   assert.ok(enJson.reply.includes('`show access-lists`'));
 
+  // Verify 2-step 6-digit Email OTP flow (local-dev fallback when Supabase env is unset)
+  const reqRes = await requestEmailOtp('student@netgit.dev');
+  assert.equal(reqRes.ok, true);
+  assert.equal(reqRes.mode, 'local-dev');
+
+  const badOtp = await verifyEmailOtp('student@netgit.dev', '000000');
+  assert.equal(badOtp.ok, false);
+
+  const goodOtp = await verifyEmailOtp('student@netgit.dev', LOCAL_DEV_OTP_CODE);
+  assert.equal(goodOtp.ok, true);
+  assert.equal(goodOtp.session?.signedIn, true);
+  assert.equal(goodOtp.session?.email, 'student@netgit.dev');
+  assert.equal(canAccessGuidedLabs(goodOtp.session!), true);
+  assert.equal(canAccessNinetyDayTrack(goodOtp.session!), true);
+
   console.log(
-    '✓ All 150 labs, briefings, 90-Day Track, Guest Trial/Sign-In Gate, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!'
+    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Open Sandbox / Email OTP Auth, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
   );
 }
 

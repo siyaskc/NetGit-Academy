@@ -1,0 +1,313 @@
+{
+  "module": 16,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 9,
+  "title": "Inter-VLAN Extended ACL Return-Path Triage",
+  "summary": "Repair an over-restrictive Router-on-a-Stick ACL blocking VLAN 10 HTTP/80 while enforcing a Telnet TCP/23 deny rule toward VLAN 20.",
+  "objective": "Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet.",
+  "steps": [
+    "Inspect `show access-lists` and `show running-config` on ROAS-R1 to see why VLAN 10 -> VLAN 20 web access fails.",
+    "Reset ACL 110 (`no access-list 110`), deny Telnet (`deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23`), and permit authorized IP (`permit ip any any`)."
+  ],
+  "hints": [
+    "Use `no access-list 110` in config mode to clear the broken rule order before adding clean rules.",
+    "Verify both HTTP (`TCP:80`) pass and Telnet (`TCP:23`) block using Check or Live Simulation."
+  ],
+  "walkthrough": [
+    "R1: `no access-list 110` -> `access-list 110 deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23` -> `access-list 110 permit ip any any`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged L2 access port to the specified VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "HR_PC",
+        "name": "HR-PC",
+        "type": "pc",
+        "x": 145,
+        "y": 110
+      },
+      {
+        "id": "ENG_PC",
+        "name": "ENG-Web",
+        "type": "server",
+        "catalogId": "web-server",
+        "x": 145,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 410,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "ROAS-R1",
+        "type": "router",
+        "x": 675,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "HR_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "ENG_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "HR_PC": {
+      "defaultGateway": "172.16.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "ENG_PC": {
+      "defaultGateway": "172.16.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.20.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "vlans": [
+        {
+          "id": 10,
+          "name": "HR"
+        },
+        {
+          "id": 20,
+          "name": "ENG"
+        }
+      ],
+      "interfaces": {
+        "Fa0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10
+        },
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 20
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "trunkAllowedVlans": [
+            10,
+            20
+          ]
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "adminUp": true
+        },
+        "Gi0/0.10": {
+          "encapsulationDot1q": 10,
+          "ipAddress": "172.16.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "aclIn": "110"
+        },
+        "Gi0/0.20": {
+          "encapsulationDot1q": 20,
+          "ipAddress": "172.16.20.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "acls": {
+        "110": {
+          "id": "110",
+          "type": "extended",
+          "rules": [
+            {
+              "action": "deny",
+              "protocol": "ip",
+              "source": "any",
+              "destination": "any"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_not_reach",
+      "label": "ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+      "fromDevice": "HR_PC",
+      "toTarget": "ENG_PC",
+      "protocol": "tcp",
+      "destPort": 23
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "HR-PC reaches ENG-Web over HTTP (TCP:80)",
+      "fromDevice": "HR_PC",
+      "toTarget": "ENG_PC",
+      "protocol": "tcp",
+      "destPort": 80
+    }
+  ],
+  "id": "134-inter-vlan-acl-asymmetric-block",
+  "order": 134,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving HR-PC, ENG-Web, SW1, and 1 more node(s), your objective is straightforward: Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet.",
+      "Confirm: ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+      "Confirm: HR-PC reaches ENG-Web over HTTP (TCP:80)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "HR-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.10.10/24",
+        "vlanOrZone": "GW 172.16.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "ENG-Web",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.20.10/24",
+        "vlanOrZone": "GW 172.16.20.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> HR_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> ENG_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (10,20)",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "ROAS-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "ROAS-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.10",
+        "ipOrMask": "172.16.10.1/24",
+        "vlanOrZone": "802.1Q VLAN 10 · ACL 110 In",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "ROAS-R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0.20",
+        "ipOrMask": "172.16.20.1/24",
+        "vlanOrZone": "802.1Q VLAN 20",
+        "cableHint": "Unplugged / Optional"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web",
+        "instruction": "Test policy enforcement from HR_PC to ENG_PC (port 23) and confirm Packets inspector shows blocked/dropped traffic."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "HR-PC reaches ENG-Web over HTTP (TCP:80)",
+        "instruction": "Send PDU or ping from HR_PC to ENG_PC (TCP:80) and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 133: Zero-Trust DMZ Micro-Segmentation Policy (or toggle Review Mode in Settings).",
+      "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+    ],
+    "learnModuleLink": {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    }
+  }
+}

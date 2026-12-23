@@ -1,54 +1,105 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Lock, LogOut, Mail, X } from 'lucide-react';
+import { CheckCircle2, KeyRound, Lock, LogOut, Mail, RefreshCw, X } from 'lucide-react';
 import {
   AuthSession,
-  FREE_TRIAL_LAB_LIMIT,
-  TrialStatus,
   isValidEmail,
+  isValidOtpToken,
+  requestEmailOtp,
+  verifyEmailOtp,
 } from '../auth/trialGate';
 import { NetGitLogo } from './NetGitLogo';
 
 interface SignInModalProps {
   open: boolean;
   reason?: string | null;
+  totalLabs: number;
   session: AuthSession;
-  trialStatus: TrialStatus;
   onClose: () => void;
-  onContinueWithEmail: (email: string) => void;
+  onAuthenticated: (session: AuthSession) => void;
   onSignOut: () => void;
 }
+
+const RESEND_COOLDOWN_SECONDS = 45;
 
 export const SignInModal: React.FC<SignInModalProps> = ({
   open,
   reason,
+  totalLabs,
   session,
-  trialStatus,
   onClose,
-  onContinueWithEmail,
+  onAuthenticated,
   onSignOut,
 }) => {
+  const [step, setStep] = useState<'email' | 'otp'>('email');
   const [email, setEmail] = useState(session.email || '');
+  const [otpToken, setOtpToken] = useState('');
+  const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    setError(null);
+    if (!session.signedIn) {
+      setStep('email');
+      setOtpToken('');
+    }
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, onClose, session.signedIn]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRequestOtp = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
+      setError('Enter a valid email address.');
       return;
     }
+    setBusy(true);
     setError(null);
-    onContinueWithEmail(email.trim());
+    const res = await requestEmailOtp(email);
+    setBusy(false);
+
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+
+    setDevCodeHint(res.mode === 'local-dev' ? res.devCodeHint ?? null : null);
+    setStep('otp');
+    setCooldown(RESEND_COOLDOWN_SECONDS);
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidOtpToken(otpToken)) {
+      setError('Enter the 6-digit verification code from your email.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const res = await verifyEmailOtp(email, otpToken);
+    setBusy(false);
+
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+
+    onAuthenticated(res.session);
     onClose();
   };
 
@@ -65,12 +116,12 @@ export const SignInModal: React.FC<SignInModalProps> = ({
             <NetGitLogo className="w-6 h-6" />
             <div>
               <h2 className="text-sm font-semibold text-[var(--ng-text)]">
-                {session.signedIn ? 'Learner Account' : 'Sign In'}
+                {session.signedIn ? 'Learner Account' : 'Sign In via 6-Digit Email OTP'}
               </h2>
               <p className="text-[11px] text-[var(--ng-muted)]">
                 {session.signedIn
                   ? session.email
-                  : `${trialStatus.label} · Labs 1–${FREE_TRIAL_LAB_LIMIT} open without sign-in`}
+                  : `Sandbox is free & open · Guided Labs (${totalLabs}) require Email OTP`}
               </p>
             </div>
           </div>
@@ -86,12 +137,12 @@ export const SignInModal: React.FC<SignInModalProps> = ({
 
         <div className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
           {reason && !session.signedIn && (
-            <div className="rounded-lg p-3 bg-[var(--ng-elevated)] border border-[var(--ng-accent)]/40 flex items-start gap-2.5 text-xs">
+            <div className="rounded-lg p-3 bg-[var(--ng-elevated)] border border-[var(--ng-border)] flex items-start gap-2.5 text-xs">
               <Lock className="w-4 h-4 text-[var(--ng-accent)] shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <div className="font-semibold text-[var(--ng-text)]">{reason}</div>
                 <div className="text-[11px] text-[var(--ng-muted)]">
-                  Enter your email to unlock Labs 5–150, full AI Voice Mentor coaching, and saved progress.
+                  Enter your email to receive a 6-digit one-time verification code. No password required.
                 </div>
               </div>
             </div>
@@ -100,12 +151,13 @@ export const SignInModal: React.FC<SignInModalProps> = ({
           {session.signedIn ? (
             <div className="space-y-4">
               <div className="rounded-lg p-4 bg-[var(--ng-bg)] border border-[#10B981]/40 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#10B981]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Signed in as {session.email}</span>
                 </div>
                 <p className="text-[11px] text-[var(--ng-muted)]">
-                  All 150 labs, 90-Day Sprint Track, and full AI Voice Mentor coaching are unlocked.
+                  All {totalLabs} guided labs, 90-Day Study Plan, and full AI Tutor features are unlocked
+                  ({session.provider === 'supabase' ? 'Supabase OTP verified' : 'Local-dev session'}).
                 </p>
               </div>
 
@@ -116,15 +168,15 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                     onSignOut();
                     onClose();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--ng-border)] bg-[var(--ng-bg)] hover:border-[#EF4444]/60 text-xs font-medium text-[var(--ng-text)] hover:text-[#EF4444] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] hover:border-[#EF4444]/60 text-xs font-medium text-[var(--ng-text)] hover:text-[#DC2626] transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
                 </button>
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+          ) : step === 'email' ? (
+            <form onSubmit={(e) => void handleRequestOtp(e)} className="space-y-3.5">
               <label className="block space-y-1.5">
                 <span className="block text-xs font-medium text-[var(--ng-text)]">
                   Email address
@@ -140,19 +192,89 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                     }}
                     placeholder="you@domain.com"
                     autoFocus
-                    className="w-full pl-9 pr-3 py-2 rounded-lg bg-[var(--ng-input-bg)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs text-[var(--ng-text)] placeholder:text-[var(--ng-muted)]/60"
+                    className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--ng-input-bg)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-xs text-[var(--ng-text)] placeholder:text-[var(--ng-muted)]/60"
                   />
                 </div>
               </label>
 
-              {error && <div className="text-[11px] text-[#EF4444]">{error}</div>}
+              {error && <div className="text-xs text-[#DC2626]">{error}</div>}
 
               <button
                 type="submit"
-                className="w-full px-4 py-2 rounded-lg bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-semibold transition-colors"
+                disabled={busy}
+                className="w-full px-4 py-2 rounded-md bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
-                Continue with Email
+                {busy ? 'Sending 6-Digit Code...' : 'Send 6-Digit Code'}
               </button>
+            </form>
+          ) : (
+            <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-3.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--ng-muted)]">
+                  Code sent to <strong className="text-[var(--ng-text)]">{email}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('email');
+                    setOtpToken('');
+                    setError(null);
+                  }}
+                  className="text-[var(--ng-accent)] hover:underline font-medium"
+                >
+                  Change email
+                </button>
+              </div>
+
+              {devCodeHint && (
+                <div className="rounded-md px-3 py-2 bg-[var(--ng-elevated)] border border-[var(--ng-border)] text-[11px] text-[var(--ng-muted)]">
+                  Supabase env not configured &mdash; local-dev fallback OTP:{' '}
+                  <code className="font-mono font-semibold text-[var(--ng-accent)]">{devCodeHint}</code>
+                </div>
+              )}
+
+              <label className="block space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--ng-text)]">
+                  6-Digit Verification Code
+                </span>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-[var(--ng-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpToken}
+                    onChange={(e) => {
+                      setOtpToken(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (error) setError(null);
+                    }}
+                    placeholder="123456"
+                    autoFocus
+                    className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--ng-input-bg)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-sm font-mono tracking-[0.25em] text-[var(--ng-text)] placeholder:text-[var(--ng-muted)]/60"
+                  />
+                </div>
+              </label>
+
+              {error && <div className="text-xs text-[#DC2626]">{error}</div>}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={busy || otpToken.length !== 6}
+                  className="flex-1 px-4 py-2 rounded-md bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  {busy ? 'Verifying...' : 'Verify & Sign In'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || cooldown > 0}
+                  onClick={() => void handleRequestOtp()}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:bg-[var(--ng-soft-hover)] text-xs font-medium text-[var(--ng-text)] disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{cooldown > 0 ? `${cooldown}s` : 'Resend'}</span>
+                </button>
+              </div>
             </form>
           )}
         </div>

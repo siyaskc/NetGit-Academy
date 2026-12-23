@@ -1,0 +1,265 @@
+{
+  "module": 10,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Fix Wrong Next-Hop Static Route",
+  "summary": "Repair broken static routing between 172.20.1.0/24 and 172.20.2.0/24 across R1 and R2.",
+  "objective": "Verify forward & return routes between PC1 (172.20.1.10) and SRV1 (172.20.2.100).",
+  "steps": [
+    "Inspect `show ip route` on R1 and R2 and trace via Live Simulation.",
+    "Replace any wrong next-hop/mask static routes cleanly so bidirectional ping passes."
+  ],
+  "hints": [
+    "A wrong next-hop IP or missing default route drops return packets.",
+    "You can use Routing tab -> Add/Delete Static Route or `ip route`."
+  ],
+  "walkthrough": [
+    "R2: `no ip route 172.20.1.0 255.255.255.0` -> `ip route 172.20.1.0 255.255.255.0 10.0.12.1`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.20.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.20.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "172.20.2.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.20.2.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "172.20.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "172.20.2.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.12.2"
+        }
+      ]
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "172.20.2.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "172.20.1.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.12.99"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "route_exists",
+      "label": "R2 has return route to 172.20.1.0/24 or 0.0.0.0/0",
+      "device": "R2",
+      "prefix": "172.20.1.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 end-to-end",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "075-wrong-next-hop-static-repair",
+  "order": 75,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Verify forward & return routes between PC1 (172.20.1.10) and SRV1 (172.20.2.100). Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Verify forward & return routes between PC1 (172.20.1.10) and SRV1 (172.20.2.100).",
+      "Confirm: R2 has return route to 172.20.1.0/24 or 0.0.0.0/0",
+      "Confirm: PC1 reaches SRV1 end-to-end"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.20.1.10/24",
+        "vlanOrZone": "GW 172.20.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.20.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "172.20.2.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.20.2.100/24",
+        "vlanOrZone": "GW 172.20.2.1",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R2 has return route to 172.20.1.0/24 or 0.0.0.0/0",
+        "instruction": "Ensure R2 routing table contains 172.20.1.0/24."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 end-to-end",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 074: Missing Route Fix (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
+}

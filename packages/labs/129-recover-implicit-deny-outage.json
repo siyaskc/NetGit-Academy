@@ -1,0 +1,301 @@
+{
+  "module": 16,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 8,
+  "title": "Recover Production Outage From Implicit Deny Any",
+  "summary": "Apply Extended Firewall ACL 100 on FW1 to block unauthorized TCP/80 from Untrusted Host while passing clean traffic.",
+  "objective": "Block 192.168.10.20 (TCP port 80) at FW1:Gi0/0 while allowing GOOD_PC.",
+  "steps": [
+    "Trace packet behavior in Live Simulation (`Send PDU`) before and after ACL binding.",
+    "Configure Extended ACL 100 via Firewall Tab or CLI and bind `ip access-group 100 in` on Gi0/0."
+  ],
+  "hints": [
+    "Always add explicit `permit ip any any` after deny statements unless blocking all other traffic.",
+    "Use `Firewall` visual tab to add and bind ACLs cleanly."
+  ],
+  "walkthrough": [
+    "FW1: `access-list 100 permit ip any any`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "GOOD_PC",
+        "name": "Corp-PC",
+        "type": "pc",
+        "x": 145,
+        "y": 105
+      },
+      {
+        "id": "BAD_PC",
+        "name": "Untrusted-PC",
+        "type": "laptop",
+        "x": 145,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 375,
+        "y": 185
+      },
+      {
+        "id": "FW1",
+        "name": "FW1",
+        "type": "firewall",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "DMZ-SRV",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "GOOD_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "BAD_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "FW1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "GOOD_PC": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "BAD_PC": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "FW1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "aclIn": "100"
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "acls": {
+        "100": {
+          "id": "100",
+          "type": "extended",
+          "rules": [
+            {
+              "action": "deny",
+              "protocol": "tcp",
+              "source": "192.168.10.20",
+              "wildcard": "0.0.0.0",
+              "destination": "10.10.10.100",
+              "destWildcard": "0.0.0.0",
+              "destPort": 80
+            }
+          ]
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_not_reach",
+      "label": "Firewall blocks 192.168.10.20 TCP:80 -> DMZ",
+      "fromDevice": "BAD_PC",
+      "toTarget": "SRV1",
+      "protocol": "tcp",
+      "destPort": 80
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "Permitted traffic from 192.168.10.10 reaches DMZ SRV1",
+      "fromDevice": "GOOD_PC",
+      "toTarget": "SRV1",
+      "protocol": "tcp",
+      "destPort": 80
+    }
+  ],
+  "id": "129-recover-implicit-deny-outage",
+  "order": 129,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving Corp-PC, Untrusted-PC, SW1, and 2 more node(s), your objective is straightforward: Block 192.168.10.20 (TCP port 80) at FW1:Gi0/0 while allowing GOOD_PC. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Block 192.168.10.20 (TCP port 80) at FW1:Gi0/0 while allowing GOOD_PC.",
+      "Confirm: Firewall blocks 192.168.10.20 TCP:80 -> DMZ",
+      "Confirm: Permitted traffic from 192.168.10.10 reaches DMZ SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Corp-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Untrusted-PC",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.20/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> GOOD_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> BAD_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "ACL 100 In",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "FW1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "DMZ-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.100/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> FW1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Firewall blocks 192.168.10.20 TCP:80 -> DMZ",
+        "instruction": "Test policy enforcement from BAD_PC to SRV1 (port 80) and confirm Packets inspector shows blocked/dropped traffic."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Permitted traffic from 192.168.10.10 reaches DMZ SRV1",
+        "instruction": "Send PDU or ping from GOOD_PC to SRV1 (TCP:80) and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 128: Block Unauthorized DNS UDP/53 Queries (or toggle Review Mode in Settings).",
+      "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+    ],
+    "learnModuleLink": {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    }
+  }
+}

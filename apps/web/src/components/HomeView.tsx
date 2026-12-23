@@ -5,15 +5,18 @@ import {
   Boxes,
   Calendar,
   Download,
+  Lock,
   Terminal,
 } from 'lucide-react';
-import { LabDefinition } from '@netgit/engine';
+import { LabDefinition, XpProgressSummary } from '@netgit/engine';
 
 interface HomeViewProps {
   labs: LabDefinition[];
   nextLab: LabDefinition;
   completedCount: number;
   activeWeek: number;
+  signedIn: boolean;
+  xpSummary: XpProgressSummary;
   onStartGuidedLabs: () => void;
   onLaunchSandbox: () => void;
   onViewStudyPlan: () => void;
@@ -27,6 +30,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   nextLab,
   completedCount,
   activeWeek,
+  signedIn,
+  xpSummary,
   onStartGuidedLabs,
   onLaunchSandbox,
   onViewStudyPlan,
@@ -41,13 +46,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-10 sm:py-16">
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Minimal Engineering Heading */}
-        <header className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ng-text)]">
-            NetGit Academy
-          </h1>
-          <p className="text-sm text-[var(--ng-muted)]">
-            Interactive networking, switching, routing, and security labs. Pick where you want to start.
-          </p>
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--ng-text)]">
+              NetGit Academy
+            </h1>
+            <p className="text-sm text-[var(--ng-muted)]">
+              Interactive networking, switching, routing, and security labs. Pick where you want to start.
+            </p>
+          </div>
+          <div className="text-xs font-mono text-[var(--ng-muted)] shrink-0">
+            Lv.{xpSummary.level} <span className="text-[var(--ng-text)] font-semibold">{xpSummary.rank}</span> &middot; {xpSummary.totalXp} XP
+          </div>
         </header>
 
         {/* Three Primary Cards */}
@@ -57,8 +67,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[var(--ng-muted)]">
                 <Terminal className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                <span className="text-xs font-mono">
-                  {completedCount}/{totalLabs} done
+                <span className="inline-flex items-center gap-1 text-xs font-mono">
+                  {!signedIn && <Lock className="w-3 h-3" />}
+                  <span>{completedCount}/{totalLabs} done</span>
                 </span>
               </div>
               <div className="space-y-1">
@@ -122,7 +133,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[var(--ng-muted)]">
                 <Calendar className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                <span className="text-xs font-mono">Week {activeWeek}/12</span>
+                <span className="inline-flex items-center gap-1 text-xs font-mono">
+                  {!signedIn && <Lock className="w-3 h-3" />}
+                  <span>Week {activeWeek}/12</span>
+                </span>
               </div>
               <div className="space-y-1">
                 <h2 className="text-base font-semibold text-[var(--ng-text)]">

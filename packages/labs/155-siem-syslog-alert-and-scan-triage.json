@@ -1,0 +1,359 @@
+{
+  "module": 18,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 10,
+  "title": "SIEM Syslog Alert & Unauthorized Scan Triage",
+  "summary": "SOC alert triage reveals Audit-Kali scanning Vault-DB while NGFW-1 mistakenly drops Sec-Admin syslog streams headed to SIEM-01.",
+  "objective": "Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01.",
+  "steps": [
+    "Inspect `show access-lists` on NGFW-1 to spot the dropped UDP/514 rule and missing Kali quarantine.",
+    "Reset ACL 105 (`no access-list 105`), deny Audit-Kali (`10.40.0.99`) -> Vault-DB (`10.50.0.200`) TCP:443, and permit `ip any any`."
+  ],
+  "hints": [
+    "Syslog telemetry relies on UDP port 514; verify Sec-Admin -> SIEM-01 succeeds while Audit-Kali -> Vault-DB drops.",
+    "Use `diagnose sys status` and `show access-lists` on NGFW-1."
+  ],
+  "walkthrough": [
+    "NGFW-1: `no access-list 105` -> `access-list 105 deny tcp host 10.40.0.99 host 10.50.0.200 eq 443` -> `access-list 105 permit ip any any`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "SEC_PC",
+        "name": "Sec-Admin",
+        "type": "pc",
+        "x": 135,
+        "y": 110
+      },
+      {
+        "id": "KALI1",
+        "name": "Audit-Kali",
+        "type": "pc",
+        "catalogId": "kali-auditor",
+        "x": 135,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW-SOC",
+        "type": "l2switch",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "FW1",
+        "name": "NGFW-1",
+        "type": "firewall",
+        "catalogId": "firewall-ngfw",
+        "x": 555,
+        "y": 185
+      },
+      {
+        "id": "SIEM1",
+        "name": "SIEM-01",
+        "type": "server",
+        "catalogId": "siem-node",
+        "x": 775,
+        "y": 110
+      },
+      {
+        "id": "DB1",
+        "name": "Vault-DB",
+        "type": "server",
+        "catalogId": "db-server",
+        "x": 775,
+        "y": 265
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SEC_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "KALI1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "FW1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SIEM1",
+          "Eth0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/2"
+        ],
+        "to": [
+          "DB1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "SEC_PC": {
+      "defaultGateway": "10.40.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "KALI1": {
+      "defaultGateway": "10.40.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.40.0.99",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SIEM1": {
+      "defaultGateway": "10.50.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.50.0.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "DB1": {
+      "defaultGateway": "10.60.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.60.0.200",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "FW1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.40.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "aclIn": "105"
+        },
+        "Gi0/1": {
+          "ipAddress": "10.50.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/2": {
+          "ipAddress": "10.60.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "acls": {
+        "105": {
+          "id": "105",
+          "type": "extended",
+          "rules": [
+            {
+              "action": "deny",
+              "protocol": "udp",
+              "source": "10.40.0.10",
+              "wildcard": "0.0.0.0",
+              "destination": "10.50.0.100",
+              "destWildcard": "0.0.0.0",
+              "destPort": 514
+            },
+            {
+              "action": "permit",
+              "protocol": "ip",
+              "source": "any",
+              "destination": "any"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_reach",
+      "label": "Sec-Admin streams syslog UDP:514 to SIEM-01",
+      "fromDevice": "SEC_PC",
+      "toTarget": "SIEM1",
+      "protocol": "udp",
+      "destPort": 514
+    },
+    {
+      "id": "c2",
+      "type": "must_not_reach",
+      "label": "Audit-Kali TCP:443 pivot to Vault-DB is blocked",
+      "fromDevice": "KALI1",
+      "toTarget": "DB1",
+      "protocol": "tcp",
+      "destPort": 443
+    }
+  ],
+  "id": "155-siem-syslog-alert-and-scan-triage",
+  "order": 155,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. In this scenario involving Sec-Admin, Audit-Kali, SW-SOC, and 3 more node(s), your objective is straightforward: Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01.",
+      "Confirm: Sec-Admin streams syslog UDP:514 to SIEM-01",
+      "Confirm: Audit-Kali TCP:443 pivot to Vault-DB is blocked"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Sec-Admin",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.0.10/24",
+        "vlanOrZone": "GW 10.40.0.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Audit-Kali",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.40.0.99/24",
+        "vlanOrZone": "GW 10.40.0.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW-SOC",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SEC_PC:Eth0"
+      },
+      {
+        "device": "SW-SOC",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> KALI1:Eth0"
+      },
+      {
+        "device": "SW-SOC",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "NGFW-1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.40.0.1/24",
+        "vlanOrZone": "ACL 105 In",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "NGFW-1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.50.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SIEM1:Eth0"
+      },
+      {
+        "device": "NGFW-1",
+        "role": "Firewall",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "10.60.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> DB1:Eth0"
+      },
+      {
+        "device": "SIEM-01",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.100/24",
+        "vlanOrZone": "GW 10.50.0.1",
+        "cableHint": "patch -> FW1:Gi0/1"
+      },
+      {
+        "device": "Vault-DB",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.60.0.200/24",
+        "vlanOrZone": "GW 10.60.0.1",
+        "cableHint": "patch -> FW1:Gi0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Sec-Admin streams syslog UDP:514 to SIEM-01",
+        "instruction": "Send PDU or ping from SEC_PC to SIEM1 (UDP:514) and verify bidirectional reply."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Audit-Kali TCP:443 pivot to Vault-DB is blocked",
+        "instruction": "Test policy enforcement from KALI1 to DB1 (port 443) and confirm Packets inspector shows blocked/dropped traffic."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 154: Final Architect Capstone: 4-Layer Core Outage (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
+}

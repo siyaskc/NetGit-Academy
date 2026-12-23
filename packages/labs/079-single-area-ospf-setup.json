@@ -1,0 +1,337 @@
+{
+  "id": "079-single-area-ospf-setup",
+  "module": 11,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 10,
+  "title": "Single-Area OSPF Setup",
+  "summary": "Enable OSPF Process 1 in Area 0 across three routers to exchange routes dynamically.",
+  "objective": "Advertise all connected LAN and /30 transit networks into OSPF area 0 on R1, R2, and R3.",
+  "steps": [
+    "On R1: `router ospf 1` -> `network 172.16.1.0 0.0.0.255 area 0` and `network 10.0.12.0 0.0.0.3 area 0`.",
+    "On R2: `router ospf 1` -> `network 10.0.12.0 0.0.0.3 area 0` and `network 10.0.23.0 0.0.0.3 area 0`.",
+    "On R3: `router ospf 1` -> `network 10.0.23.0 0.0.0.3 area 0` and `network 172.16.3.0 0.0.0.255 area 0`.",
+    "Run `show ip ospf neighbor` and `show ip route`, then ping PC2 from PC1."
+  ],
+  "hints": [
+    "/24 wildcard is 0.0.0.255; /30 wildcard is 0.0.0.3."
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <ip> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Enables OSPF on matching interfaces and advertises their networks into an area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "show ip ospf neighbor",
+      "syntax": "show ip ospf neighbor",
+      "mode": "Privileged EXEC",
+      "description": "Verifies OSPF neighbor adjacencies and FULL state.",
+      "example": "R1# show ip ospf neighbor"
+    },
+    {
+      "command": "show ip route",
+      "syntax": "show ip route",
+      "mode": "Privileged EXEC",
+      "description": "Displays Connected, Local, Static, and OSPF routes in the routing table.",
+      "example": "R1# show ip route"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 107,
+        "y": 210
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 270,
+        "y": 210
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 450,
+        "y": 115
+      },
+      {
+        "id": "R3",
+        "name": "R3",
+        "type": "router",
+        "x": 630,
+        "y": 210
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 793,
+        "y": 210
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/2"
+        ],
+        "to": [
+          "R3",
+          "Gi0/2"
+        ]
+      },
+      {
+        "from": [
+          "R3",
+          "Gi0/0"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.16.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "172.16.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/2": {
+          "ipAddress": "10.0.23.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R3": {
+      "interfaces": {
+        "Gi0/2": {
+          "ipAddress": "10.0.23.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "172.16.3.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "172.16.3.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.3.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "R1 forms OSPF adjacency with R2",
+      "device": "R1",
+      "neighborDevice": "R2"
+    },
+    {
+      "id": "c2",
+      "type": "ospf_neighbor",
+      "label": "R3 forms OSPF adjacency with R2",
+      "device": "R3",
+      "neighborDevice": "R2"
+    },
+    {
+      "id": "c3",
+      "type": "route_exists",
+      "label": "R1 learned 172.16.3.0/24 via OSPF",
+      "device": "R1",
+      "prefix": "172.16.3.0",
+      "mask": "255.255.255.0",
+      "protocol": "O"
+    },
+    {
+      "id": "c4",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 via OSPF",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "R1: `router ospf 1` -> `network 172.16.1.0 0.0.0.255 area 0` & `network 10.0.12.0 0.0.0.3 area 0`",
+    "R2: `router ospf 1` -> `network 10.0.12.0 0.0.0.3 area 0` & `network 10.0.23.0 0.0.0.3 area 0`",
+    "R3: `router ospf 1` -> `network 10.0.23.0 0.0.0.3 area 0` & `network 172.16.3.0 0.0.0.255 area 0`"
+  ],
+  "order": 79,
+  "moduleTitle": "Module 11: Dynamic Routing — Single-Area OSPF",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Single-area OSPF automates dynamic path convergence across Point-to-Point links using matching Area 0 policies, precise wildcards, and passive LAN edges. In this scenario involving PC1, R1, R2, and 2 more node(s), your objective is straightforward: Advertise all connected LAN and /30 transit networks into OSPF area 0 on R1, R2, and R3. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Advertise all connected LAN and /30 transit networks into OSPF area 0 on R1, R2, and R3.",
+      "Confirm: R1 forms OSPF adjacency with R2",
+      "Confirm: R3 forms OSPF adjacency with R2",
+      "Confirm: R1 learned 172.16.3.0/24 via OSPF",
+      "Confirm: PC1 reaches PC2 via OSPF"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.1.10/24",
+        "vlanOrZone": "GW 172.16.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "10.0.23.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R3:Gi0/2"
+      },
+      {
+        "device": "R3",
+        "role": "Router",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "10.0.23.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/2"
+      },
+      {
+        "device": "R3",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.3.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.3.10/24",
+        "vlanOrZone": "GW 172.16.3.1",
+        "cableHint": "patch -> R3:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 forms OSPF adjacency with R2",
+        "instruction": "Verify OSPF process on R1 forms a FULL neighbor adjacency with R2."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R3 forms OSPF adjacency with R2",
+        "instruction": "Verify OSPF process on R3 forms a FULL neighbor adjacency with R2."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "R1 learned 172.16.3.0/24 via OSPF",
+        "instruction": "Ensure R1 routing table contains 172.16.3.0/24."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "PC1 reaches PC2 via OSPF",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 078: Static Summary Route at ISP Edge (or toggle Review Mode in Settings).",
+      "Review Module 11: Dynamic Routing — Single-Area OSPF theory (OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface)."
+    ],
+    "learnModuleLink": {
+      "module": 11,
+      "title": "Module 11: Dynamic Routing — Single-Area OSPF",
+      "conceptSummary": "OSPF Area 0 neighbors, Router-ID, wildcards, passive-interface"
+    }
+  }
+}

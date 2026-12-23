@@ -1,0 +1,311 @@
+{
+  "id": "064-loop-prevention-and-port-states",
+  "module": 9,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Loop Prevention & Port States",
+  "summary": "Restore a shut-down redundant ring link and verify STP automatically places the backup link into blocking state.",
+  "objective": "Re-enable SW2 Fa0/2 so the 3-switch ring is physically closed and loop-free.",
+  "steps": [
+    "Inspect the red link between SW2 and SW3; check SW2 Ports tab to find Fa0/2 is Admin Down.",
+    "Enable SW2 Fa0/2 (`Admin Up` or `no shutdown`).",
+    "Run `show spanning-tree` on SW3 to observe how STP transitions the backup ring link to ALT/BLK (amber LED) while PC1 still reaches PC2."
+  ],
+  "hints": [
+    "SW1 has priority 4096 so it anchors the root bridge of the triangle."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "show spanning-tree",
+      "syntax": "show spanning-tree",
+      "mode": "Privileged EXEC",
+      "description": "Shows the elected Root Bridge, port roles (ROOT/DESG/ALT), and states (FWD/BLK).",
+      "example": "SW1# show spanning-tree"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 115,
+        "y": 255
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 295,
+        "y": 255
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 450,
+        "y": 95
+      },
+      {
+        "id": "SW3",
+        "name": "SW3",
+        "type": "l2switch",
+        "x": 605,
+        "y": 255
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 785,
+        "y": 255
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/3"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/1"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/2"
+        ],
+        "to": [
+          "SW3",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW3",
+          "Fa0/24"
+        ]
+      },
+      {
+        "from": [
+          "SW3",
+          "Fa0/3"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.5.5.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.5.5.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "stpPriority": 4096
+    },
+    "SW2": {
+      "interfaces": {
+        "Fa0/2": {
+          "switchportMode": "access",
+          "accessVlan": 1,
+          "adminUp": false
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "SW2 Fa0/2 is physically up",
+      "device": "SW2",
+      "interface": "Fa0/2"
+    },
+    {
+      "id": "c2",
+      "type": "stp_root",
+      "label": "SW1 remains STP Root Bridge",
+      "device": "SW1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 over redundant ring",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "SW2 -> Ports tab -> toggle Fa0/2 to Admin Up"
+  ],
+  "order": 64,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving PC1, SW1, SW2, and 2 more node(s), your objective is straightforward: Re-enable SW2 Fa0/2 so the 3-switch ring is physically closed and loop-free. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Re-enable SW2 Fa0/2 so the 3-switch ring is physically closed and loop-free.",
+      "Confirm: SW2 Fa0/2 is physically up",
+      "Confirm: SW1 remains STP Root Bridge",
+      "Confirm: PC1 reaches PC2 over redundant ring"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.5.5.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW3:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1",
+        "cableHint": "patch -> SW3:Fa0/2"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW3",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/2"
+      },
+      {
+        "device": "SW3",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "SW3",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.5.5.20/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW3:Fa0/3"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW2 Fa0/2 is physically up",
+        "instruction": "Select SW2, open Ports tab or CLI interface Fa0/2, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "SW1 remains STP Root Bridge",
+        "instruction": "Enable SW2 Fa0/2 (`Admin Up` or `no shutdown`)."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 over redundant ring",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 063: Root Bridge Inspection & Priority (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
+}

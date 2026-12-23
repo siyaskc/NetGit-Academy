@@ -1,0 +1,267 @@
+{
+  "id": "073-default-route",
+  "module": 10,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 6,
+  "title": "Default Route (0.0.0.0/0)",
+  "summary": "Simplify stub-branch routing by pointing all unknown destinations toward the core via a 0.0.0.0/0 default route.",
+  "objective": "Configure a default static route on stub router R1 (`0.0.0.0 0.0.0.0 10.0.12.2`) to reach SRV1.",
+  "steps": [
+    "Click R1 -> IP & VLANs tab (or CLI) and add `ip route 0.0.0.0 0.0.0.0 10.0.12.2`.",
+    "Inspect `show ip route` on R1 to confirm `Gateway of last resort is 10.0.12.2`.",
+    "Verify PC1 can ping SRV1 (203.0.113.50)."
+  ],
+  "hints": [
+    "A default route matches every prefix when no more specific route exists in the RIB."
+  ],
+  "commandChips": [
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a static route entry toward a remote subnet.",
+      "example": "R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "show ip route",
+      "syntax": "show ip route",
+      "mode": "Privileged EXEC",
+      "description": "Displays Connected, Local, Static, and OSPF routes in the routing table.",
+      "example": "R1# show ip route"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/0"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/1": {
+          "ipAddress": "10.0.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/0": {
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "192.168.10.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.12.1"
+        }
+      ]
+    },
+    "SRV1": {
+      "defaultGateway": "203.0.113.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "203.0.113.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "route_exists",
+      "label": "R1 has 0.0.0.0/0 default route via 10.0.12.2",
+      "device": "R1",
+      "prefix": "0.0.0.0",
+      "mask": "0.0.0.0",
+      "protocol": "S",
+      "nextHop": "10.0.12.2"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (203.0.113.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `ip route 0.0.0.0 0.0.0.0 10.0.12.2`"
+  ],
+  "order": 73,
+  "moduleTitle": "Module 10: Static Routing & Default Paths",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Deterministic multi-hop WAN paths require matching forward and return static routes or an explicit 0.0.0.0/0 default route toward upstream transit. In this scenario involving PC1, R1, R2, and 1 more node(s), your objective is straightforward: Configure a default static route on stub router R1 (`0.0.0.0 0.0.0.0 10.0.12.2`) to reach SRV1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure a default static route on stub router R1 (`0.0.0.0 0.0.0.0 10.0.12.2`) to reach SRV1.",
+      "Confirm: R1 has 0.0.0.0/0 default route via 10.0.12.2",
+      "Confirm: PC1 reaches SRV1 (203.0.113.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.113.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "203.0.113.50/24",
+        "vlanOrZone": "GW 203.0.113.1",
+        "cableHint": "patch -> R2:Gi0/0"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "R1 has 0.0.0.0/0 default route via 10.0.12.2",
+        "instruction": "Ensure R1 routing table contains 0.0.0.0/0 via 10.0.12.2."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 reaches SRV1 (203.0.113.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 072: Multi-Hop Static Routing (or toggle Review Mode in Settings).",
+      "Review Module 10: Static Routing & Default Paths theory (Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0)."
+    ],
+    "learnModuleLink": {
+      "module": 10,
+      "title": "Module 10: Static Routing & Default Paths",
+      "conceptSummary": "Next-hop static routes, return paths, multi-hop chains, 0.0.0.0/0"
+    }
+  }
+}

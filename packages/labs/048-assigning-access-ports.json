@@ -1,0 +1,381 @@
+{
+  "id": "048-assigning-access-ports",
+  "module": 7,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Assigning Access Ports",
+  "summary": "Bind edge switchports on SW1 to dedicated Engineering and Sales VLANs.",
+  "objective": "Create VLAN 10 (ENG) and VLAN 20 (SALES) on SW1, place Fa0/1 & Fa0/3 in VLAN 10, and Fa0/2 & Fa0/4 in VLAN 20.",
+  "steps": [
+    "Click SW1 -> IP & VLANs tab -> create VLAN 10 (ENG) and VLAN 20 (SALES).",
+    "Open SW1 -> Ports tab -> set Fa0/1 and Fa0/3 to Access mode, VLAN 10.",
+    "Set Fa0/2 and Fa0/4 to Access mode, VLAN 20.",
+    "Check `show vlan brief` and verify PC1 reaches PC3 while PC2 reaches PC4."
+  ],
+  "hints": [
+    "Check the port badges along each cable so each PC maps to the right Fa0/x socket."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "vlan",
+      "syntax": "vlan <id> / name <label>",
+      "mode": "Global / VLAN Config",
+      "description": "Creates a Layer 2 broadcast domain in the switch VLAN database.",
+      "example": "SW1(config)# vlan 10"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged access switchport to a specific VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 163,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 163,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC3",
+        "name": "PC3",
+        "type": "pc",
+        "x": 737,
+        "y": 100
+      },
+      {
+        "id": "PC4",
+        "name": "PC4",
+        "type": "pc",
+        "x": 737,
+        "y": 270
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/3"
+        ],
+        "to": [
+          "PC3",
+          "Eth0"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/4"
+        ],
+        "to": [
+          "PC4",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.11",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC3": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.13",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.12",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC4": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.20.14",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "vlan_exists",
+      "label": "VLAN 10 (ENG) exists on SW1",
+      "device": "SW1",
+      "vlanId": 10,
+      "name": "ENG"
+    },
+    {
+      "id": "c2",
+      "type": "vlan_exists",
+      "label": "VLAN 20 (SALES) exists on SW1",
+      "device": "SW1",
+      "vlanId": 20,
+      "name": "SALES"
+    },
+    {
+      "id": "c3",
+      "type": "switchport_vlan",
+      "label": "Fa0/1 in VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "vlanId": 10,
+      "mode": "access"
+    },
+    {
+      "id": "c4",
+      "type": "switchport_vlan",
+      "label": "Fa0/3 in VLAN 10",
+      "device": "SW1",
+      "interface": "Fa0/3",
+      "vlanId": 10,
+      "mode": "access"
+    },
+    {
+      "id": "c5",
+      "type": "switchport_vlan",
+      "label": "Fa0/2 in VLAN 20",
+      "device": "SW1",
+      "interface": "Fa0/2",
+      "vlanId": 20,
+      "mode": "access"
+    },
+    {
+      "id": "c6",
+      "type": "switchport_vlan",
+      "label": "Fa0/4 in VLAN 20",
+      "device": "SW1",
+      "interface": "Fa0/4",
+      "vlanId": 20,
+      "mode": "access"
+    },
+    {
+      "id": "c7",
+      "type": "must_reach",
+      "label": "PC1 reaches PC3 (VLAN 10)",
+      "fromDevice": "PC1",
+      "toTarget": "PC3"
+    },
+    {
+      "id": "c8",
+      "type": "must_reach",
+      "label": "PC2 reaches PC4 (VLAN 20)",
+      "fromDevice": "PC2",
+      "toTarget": "PC4"
+    }
+  ],
+  "walkthrough": [
+    "SW1: Create VLAN 10 `ENG` and VLAN 20 `SALES`",
+    "SW1 -> Ports tab -> Fa0/1 & Fa0/3 = Access VLAN 10; Fa0/2 & Fa0/4 = Access VLAN 20"
+  ],
+  "order": 48,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Grouping users into named VLANs prevents noisy Layer 2 broadcasts from flooding across departments and keeps HR, Finance, and IoT hosts isolated. In this scenario involving PC1, PC2, SW1, and 2 more node(s), your objective is straightforward: Create VLAN 10 (ENG) and VLAN 20 (SALES) on SW1, place Fa0/1 & Fa0/3 in VLAN 10, and Fa0/2 & Fa0/4 in VLAN 20. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Create VLAN 10 (ENG) and VLAN 20 (SALES) on SW1, place Fa0/1 & Fa0/3 in VLAN 10, and Fa0/2 & Fa0/4 in VLAN 20.",
+      "Confirm: VLAN 10 (ENG) exists on SW1",
+      "Confirm: VLAN 20 (SALES) exists on SW1",
+      "Confirm: Fa0/1 in VLAN 10",
+      "Confirm: Fa0/3 in VLAN 10",
+      "Confirm: Fa0/2 in VLAN 20",
+      "Confirm: Fa0/4 in VLAN 20",
+      "Confirm: PC1 reaches PC3 (VLAN 10)",
+      "Confirm: PC2 reaches PC4 (VLAN 20)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.11/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.20.12/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/3",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC3:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/4",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC4:Eth0"
+      },
+      {
+        "device": "PC3",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.13/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/3"
+      },
+      {
+        "device": "PC4",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.20.14/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/4"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "VLAN 10 (ENG) exists on SW1",
+        "instruction": "Create VLAN 10 named ENG on SW1 via IP & VLANs or CLI vlan 10."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "VLAN 20 (SALES) exists on SW1",
+        "instruction": "Create VLAN 20 named SALES on SW1 via IP & VLANs or CLI vlan 20."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Fa0/1 in VLAN 10",
+        "instruction": "Configure SW1:Fa0/1 as access in VLAN 10 via Ports tab or CLI."
+      },
+      {
+        "step": 4,
+        "checkId": "c4",
+        "title": "Fa0/3 in VLAN 10",
+        "instruction": "Configure SW1:Fa0/3 as access in VLAN 10 via Ports tab or CLI."
+      },
+      {
+        "step": 5,
+        "checkId": "c5",
+        "title": "Fa0/2 in VLAN 20",
+        "instruction": "Configure SW1:Fa0/2 as access in VLAN 20 via Ports tab or CLI."
+      },
+      {
+        "step": 6,
+        "checkId": "c6",
+        "title": "Fa0/4 in VLAN 20",
+        "instruction": "Configure SW1:Fa0/4 as access in VLAN 20 via Ports tab or CLI."
+      },
+      {
+        "step": 7,
+        "checkId": "c7",
+        "title": "PC1 reaches PC3 (VLAN 10)",
+        "instruction": "Send PDU or ping from PC1 to PC3 and verify bidirectional reply."
+      },
+      {
+        "step": 8,
+        "checkId": "c8",
+        "title": "PC2 reaches PC4 (VLAN 20)",
+        "instruction": "Send PDU or ping from PC2 to PC4 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 047: Creating Named VLANs (or toggle Review Mode in Settings).",
+      "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
+    ],
+    "learnModuleLink": {
+      "module": 7,
+      "title": "Module 7: Layer 2 Switching & VLANs",
+      "conceptSummary": "MAC forwarding, named VLANs, access ports, departmental isolation"
+    }
+  }
+}

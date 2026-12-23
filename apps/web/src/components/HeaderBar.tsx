@@ -20,7 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { NetGitLogo } from './NetGitLogo';
-import { LabDefinition } from '@netgit/engine';
+import { LabDefinition, XpProgressSummary } from '@netgit/engine';
 import { AuthSession, TrialStatus } from '../auth/trialGate';
 
 export type WorkspaceSection = 'home' | 'learn' | 'lab' | 'track' | 'sandbox';
@@ -30,6 +30,8 @@ interface HeaderBarProps {
   workspaceSection: WorkspaceSection;
   activeLab: LabDefinition;
   activeModule: number;
+  totalLabs: number;
+  xpSummary: XpProgressSummary;
   sandboxMode: boolean;
   briefActive: boolean;
   simMode: 'realtime' | 'simulation';
@@ -56,6 +58,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   workspaceSection,
   activeLab,
   activeModule,
+  totalLabs,
+  xpSummary,
   sandboxMode,
   briefActive,
   simMode,
@@ -145,7 +149,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 type="button"
                 onClick={onToggleCurriculum}
                 className="inline-flex items-center gap-1.5 h-8 px-2 rounded-md text-xs font-medium text-[var(--ng-text)] hover:bg-[var(--ng-soft-hover)] min-w-0 max-w-[280px] transition-colors"
-                title="Switch Lab (150 Labs)"
+                title={`Switch Lab (${totalLabs} Labs)`}
               >
                 <span className="font-mono text-[var(--ng-muted)] shrink-0">
                   Lab {activeLab.order}
@@ -243,7 +247,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   {session.signedIn ? session.email : 'Guest Mode'}
                 </div>
                 <div className="text-[11px] text-[var(--ng-muted)]">
-                  {session.signedIn ? 'Signed in · 150 Labs unlocked' : trialStatus.label}
+                  {session.signedIn ? `Signed in · ${totalLabs} Labs unlocked` : trialStatus.label}
+                </div>
+                <div className="text-[11px] font-mono text-[var(--ng-accent)] pt-0.5">
+                  Lv.{xpSummary.level} {xpSummary.rank} &middot; {xpSummary.totalXp} XP
                 </div>
               </div>
 

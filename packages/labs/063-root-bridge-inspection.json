@@ -1,0 +1,179 @@
+{
+  "id": "063-root-bridge-inspection",
+  "module": 9,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Root Bridge Inspection & Priority",
+  "summary": "Inspect STP bridge priorities across a 3-switch ring and elect SW2 as the deterministic Root Bridge.",
+  "objective": "Configure `spanning-tree vlan 1 priority 4096` on SW2 so SW2 wins the STP Root Bridge election.",
+  "steps": [
+    "Run `show spanning-tree` on SW1, SW2, and SW3 — currently SW1 is root by lowest Bridge ID.",
+    "Click SW2 -> CLI Terminal, enter `configure terminal`, and run `spanning-tree vlan 1 priority 4096`.",
+    "Re-run `show spanning-tree` on SW2 to verify `This bridge is the root`."
+  ],
+  "hints": [
+    "STP Root Bridge is elected by lowest priority (default 32768, increments of 4096)."
+  ],
+  "commandChips": [
+    {
+      "command": "show spanning-tree",
+      "syntax": "show spanning-tree",
+      "mode": "Privileged EXEC",
+      "description": "Shows the elected Root Bridge, port roles (ROOT/DESG/ALT), and states (FWD/BLK).",
+      "example": "SW1# show spanning-tree"
+    },
+    {
+      "command": "spanning-tree vlan",
+      "syntax": "spanning-tree vlan <id> priority <4096-step>",
+      "mode": "Global Config",
+      "description": "Lowers bridge priority (in multiples of 4096) to win Root Bridge election.",
+      "example": "SW2(config)# spanning-tree vlan 1 priority 4096"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 259,
+        "y": 245
+      },
+      {
+        "id": "SW2",
+        "name": "SW2",
+        "type": "l2switch",
+        "x": 450,
+        "y": 95
+      },
+      {
+        "id": "SW3",
+        "name": "SW3",
+        "type": "l2switch",
+        "x": 641,
+        "y": 245
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "SW1",
+          "Fa0/1"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW2",
+          "Fa0/2"
+        ],
+        "to": [
+          "SW3",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW3",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {},
+  "checks": [
+    {
+      "id": "c1",
+      "type": "stp_root",
+      "label": "SW2 is elected STP Root Bridge",
+      "device": "SW2"
+    }
+  ],
+  "walkthrough": [
+    "SW2: `en` -> `conf t` -> `spanning-tree vlan 1 priority 4096`"
+  ],
+  "order": 63,
+  "moduleTitle": "Module 9: Spanning Tree (STP) & Redundancy",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Redundant inter-switch links protect availability, while Spanning Tree Protocol, PortFast, and LACP EtherChannel prevent fatal broadcast storms. In this scenario involving SW1, SW2, SW3, your objective is straightforward: Configure `spanning-tree vlan 1 priority 4096` on SW2 so SW2 wins the STP Root Bridge election. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `spanning-tree vlan 1 priority 4096` on SW2 so SW2 wins the STP Root Bridge election.",
+      "Confirm: SW2 is elected STP Root Bridge"
+    ],
+    "addressingGuide": [
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW3:Fa0/24"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW2",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW3:Fa0/2"
+      },
+      {
+        "device": "SW3",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW2:Fa0/2"
+      },
+      {
+        "device": "SW3",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW2 is elected STP Root Bridge",
+        "instruction": "Run `show spanning-tree` on SW1, SW2, and SW3 — currently SW1 is root by lowest Bridge ID."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 062: Redundant Switch Links (or toggle Review Mode in Settings).",
+      "Review Module 9: Spanning Tree (STP) & Redundancy theory (Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel)."
+    ],
+    "learnModuleLink": {
+      "module": 9,
+      "title": "Module 9: Spanning Tree (STP) & Redundancy",
+      "conceptSummary": "Loop blocking, Root Bridge priority, PortFast, LACP EtherChannel"
+    }
+  }
+}

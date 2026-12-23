@@ -106,7 +106,7 @@ export const CURRICULUM_MODULES: ModuleMeta[] = [
     title: 'Module 6: Core Services — DHCP & DNS Discovery',
     track: 'CCENT',
     tierLabel: 'Tier 1',
-    labCount: 8,
+    labCount: 9,
     focus: 'DHCP pools, excluded ranges, gateway/DNS options, client lease',
   },
   {
@@ -170,7 +170,7 @@ export const CURRICULUM_MODULES: ModuleMeta[] = [
     title: 'Module 14: WAN Edge, Static NAT & PAT Overload',
     track: 'CCNP',
     tierLabel: 'Tier 3',
-    labCount: 9,
+    labCount: 10,
     focus: 'NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT',
   },
   {
@@ -186,7 +186,7 @@ export const CURRICULUM_MODULES: ModuleMeta[] = [
     title: 'Module 16: ACLs & Zone Firewall Filtering',
     track: 'SECURITY',
     tierLabel: 'Tier 4 · Hard',
-    labCount: 10,
+    labCount: 12,
     focus: 'Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny',
   },
   {
@@ -202,7 +202,7 @@ export const CURRICULUM_MODULES: ModuleMeta[] = [
     title: 'Module 18: Hard Red/Blue Fault Drills & Capstones',
     track: 'SECURITY',
     tierLabel: 'Tier 4 · Hard',
-    labCount: 9,
+    labCount: 11,
     focus: 'Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills',
   },
 ];

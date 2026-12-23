@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { LabDefinition, LabLockStatus, TrackId, isModuleUnlocked } from '@netgit/engine';
-import { AuthSession, FREE_TRIAL_LAB_LIMIT, canAccessLabWithTrial } from '../auth/trialGate';
+import { AuthSession, canAccessLabWithTrial } from '../auth/trialGate';
 import { WorkspaceSection } from './HeaderBar';
 
 export type TrackFilter = 'All' | TrackId;
@@ -337,7 +337,7 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
                           }}
                           title={
                             !trialAllowed
-                              ? `Sign In Required: Free Guest Trial covers Labs 1–${FREE_TRIAL_LAB_LIMIT}`
+                              ? 'Sign in with Email OTP to open Guided Labs'
                               : unlocked
                                 ? lab.title
                                 : `Locked: Complete Lab ${String(lockInfo.prerequisiteLab?.order ?? '').padStart(3, '0')} first`

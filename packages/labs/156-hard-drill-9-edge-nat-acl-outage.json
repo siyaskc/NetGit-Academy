@@ -1,0 +1,355 @@
+{
+  "module": 18,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 12,
+  "title": "Hard Drill 9: Edge NAT & Firewall Policy Outage",
+  "summary": "High-severity Red/Blue fault drill injecting randomized security, routing, and L2 outages across an enterprise topology.",
+  "objective": "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+  "steps": [
+    "Launch Live Simulation (`Send PDU`) from PC1 -> SRV1 to identify the exact drop layer and reason.",
+    "Inspect device interfaces, VLANs, routes, SSH/VTY, and Firewall ACLs; repair without breaking valid protections."
+  ],
+  "hints": [
+    "Reset generates a fresh randomized failure combination.",
+    "Check every check card via `Check Task` as you isolate each fault."
+  ],
+  "walkthrough": [
+    "Use `show ip interface brief`, `show ip route`, `show access-lists`, and `Firewall` / `Routing` tabs to locate injected faults."
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "transport input ssh",
+      "syntax": "transport input ssh",
+      "mode": "Line VTY Config",
+      "description": "Enforces encrypted SSHv2 remote management and rejects plaintext Telnet.",
+      "example": "R1(config-line)# transport input ssh"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "Branch-PC",
+        "type": "pc",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "FW1",
+        "name": "Edge-FW",
+        "type": "firewall",
+        "catalogId": "firewall-fortigate",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "WAN-Core",
+        "type": "router",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "Cloud-API",
+        "type": "server",
+        "catalogId": "web-server",
+        "x": 775,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "FW1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.55.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.55.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "198.51.100.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "198.51.100.55",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "FW1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.55.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "natRole": "inside",
+          "aclIn": "100"
+        },
+        "Gi0/1": {
+          "ipAddress": "203.0.125.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true,
+          "natRole": "outside"
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "0.0.0.0",
+          "mask": "0.0.0.0",
+          "nextHop": "203.0.125.2"
+        }
+      ],
+      "acls": {
+        "1": {
+          "id": "1",
+          "type": "standard",
+          "rules": [
+            {
+              "action": "permit",
+              "source": "192.168.55.0",
+              "wildcard": "0.0.0.255"
+            }
+          ]
+        },
+        "100": {
+          "id": "100",
+          "type": "extended",
+          "rules": [
+            {
+              "action": "permit",
+              "protocol": "ip",
+              "source": "any",
+              "destination": "any"
+            }
+          ]
+        }
+      },
+      "natOverload": [
+        {
+          "aclId": "1",
+          "interfaceName": "Gi0/1"
+        }
+      ]
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "203.0.125.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "198.51.100.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "hd9-wan-acl",
+      "title": "Edge Firewall WAN Down & Prepended Deny",
+      "difficulty": "SECURITY",
+      "symptom": "Branch-PC cannot reach Cloud-API; Edge-FW Gi0/1 is down or ACL 100 drops branch traffic.",
+      "rootCause": "Edge-FW Gi0/1 was shut down and ACL 100 received a top deny for 192.168.55.10.",
+      "fixHint": "Run `no shutdown` on Edge-FW Gi0/1 and clear the rogue top deny in ACL 100.",
+      "mutations": [
+        {
+          "type": "shutdown_interface",
+          "device": "FW1",
+          "interface": "Gi0/1"
+        },
+        {
+          "type": "add_acl_rule",
+          "device": "FW1",
+          "aclId": "100",
+          "action": "deny",
+          "source": "192.168.55.10",
+          "wildcard": "0.0.0.0",
+          "prepend": true
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "Edge-FW Gi0/1 up/up",
+      "device": "FW1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "nat_configured",
+      "label": "Edge-FW NAT roles & PAT overload configured",
+      "device": "FW1",
+      "insideInterface": "Gi0/0",
+      "outsideInterface": "Gi0/1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "Branch-PC reaches Cloud-API over PAT",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "156-hard-drill-9-edge-nat-acl-outage",
+  "order": 156,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across Branch-PC, Edge-FW, WAN-Core, and 1 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"Branch-PC cannot reach Cloud-API; Edge-FW Gi0/1 is down or ACL 100 drops branch traffic.\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Diagnose active outage using `show` inspection and Live Simulation, repair all broken layers, and pass Check Lab.",
+      "Confirm: Edge-FW Gi0/1 up/up",
+      "Confirm: Edge-FW NAT roles & PAT overload configured",
+      "Confirm: Branch-PC reaches Cloud-API over PAT"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Branch-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.55.10/24",
+        "vlanOrZone": "GW 192.168.55.1",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "Edge-FW",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.55.1/24",
+        "vlanOrZone": "NAT inside · ACL 100 In",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Edge-FW",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "203.0.125.1/30",
+        "vlanOrZone": "NAT outside",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "WAN-Core",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.125.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> FW1:Gi0/1"
+      },
+      {
+        "device": "WAN-Core",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "198.51.100.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "Cloud-API",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "198.51.100.55/24",
+        "vlanOrZone": "GW 198.51.100.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Edge-FW Gi0/1 up/up",
+        "instruction": "Select FW1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Edge-FW NAT roles & PAT overload configured",
+        "instruction": "Verify FW1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "Branch-PC reaches Cloud-API over PAT",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 155: SIEM Syslog Alert & Unauthorized Scan Triage (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
+}

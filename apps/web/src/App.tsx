@@ -41,6 +41,7 @@ import { applyPcSettingsViaCli, executeCliCommand } from '@netgit/engine';
 import { gradeLab } from '@netgit/engine';
 import { injectRandomFault } from '@netgit/engine';
 import {
+  GotchaNotice,
   AclRule,
   CableType,
   CheckResult,
@@ -50,6 +51,9 @@ import {
   NetworkState,
   PduSimulationTrace,
   ProgressChecklistItem,
+  computeXpProgress,
+  detectNetworkingGotcha,
+  getLabCompletionXp,
 } from '@netgit/engine';
 import {
   CatalogDeviceId,
@@ -64,6 +68,7 @@ import {
   saveSandboxToLocalStorage,
   serializeSandboxTopology,
 } from './sandbox/sandboxPresets';
+import { CongratsPayload, FeedbackToasts } from './components/FeedbackToasts';
 import { HomeView } from './components/HomeView';
 import { HeaderBar, ThemeMode, WorkspaceSection } from './components/HeaderBar';
 import {
@@ -84,17 +89,20 @@ import { FooterBar } from './components/FooterBar';
 import { buildNinetyDayRoadmap, getActiveSprintWeek } from './tracks/ninetyDayTrack';
 import {
   AuthSession,
-  FREE_TRIAL_LAB_LIMIT,
+  canAccessGuidedLabs,
   canAccessLabWithTrial,
+  canAccessNinetyDayTrack,
   getTrialStatus,
   loadSavedAuthSession,
-  signInWithEmail,
-  signOutSession,
+  restoreSupabaseAuthSession,
+  signOutSessionAsync,
+  subscribeSupabaseAuthChanges,
   syncProgressWithProfile,
 } from './auth/trialGate';
 
 const PROGRESS_STORAGE_KEY = 'netgit_academy_progress_v1';
 const LEARN_STORAGE_KEY = 'netgit_academy_learn_v1';
+const MILESTONE_XP_STORAGE_KEY = 'netgit_milestone_xp_v1';
 const TOUR_STORAGE_KEY = 'netgit_academy_tour_seen_v1';
 const SETTINGS_STORAGE_KEY = 'netgit_academy_settings_v1';
 const THEME_STORAGE_KEY = 'netgit_theme';
@@ -110,6 +118,7 @@ function loadSavedTheme(): ThemeMode {
 interface AcademySettings {
   unlockAllReviewMode: boolean;
   offlinePackMode: boolean;
+  muteFeedbackToasts: boolean;
 }
 
 function loadSavedSettings(): AcademySettings {
@@ -120,12 +129,28 @@ function loadSavedSettings(): AcademySettings {
       return {
         unlockAllReviewMode: Boolean(parsed.unlockAllReviewMode),
         offlinePackMode: Boolean(parsed.offlinePackMode),
+        muteFeedbackToasts: Boolean(parsed.muteFeedbackToasts),
       };
     }
   } catch {
     // Ignore storage read errors
   }
-  return { unlockAllReviewMode: false, offlinePackMode: false };
+  return { unlockAllReviewMode: false, offlinePackMode: false, muteFeedbackToasts: false };
+}
+
+function loadSavedMilestoneKeys(): string[] {
+  try {
+    const raw = localStorage.getItem(MILESTONE_XP_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed.filter((k): k is string => typeof k === 'string');
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return [];
 }
 
 async function computeSha256Hex(text: string): Promise<string> {
@@ -231,6 +256,16 @@ export function App() {
   const [cliVerifiedNotice, setCliVerifiedNotice] = useState<string | null>(null);
   const cliNoticeTimerRef = useRef<number | null>(null);
 
+  const [milestoneKeys, setMilestoneKeys] = useState<string[]>(() => loadSavedMilestoneKeys());
+  const [gotchaNotice, setGotchaNotice] = useState<GotchaNotice | null>(null);
+  const [congratsToast, setCongratsToast] = useState<CongratsPayload | null>(null);
+  const gotchaTimerRef = useRef<number | null>(null);
+  const congratsTimerRef = useRef<number | null>(null);
+  const lastShownGotchaRef = useRef<string>('');
+  const pendingAuthTargetRef = useRef<
+    { type: 'lab'; labId?: string } | { type: 'track' } | null
+  >(null);
+
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('All');
   const [completedLabIds, setCompletedLabIds] = useState<string[]>(() => loadSavedProgress());
   const [solvedQuestionIds, setSolvedQuestionIds] = useState<string[]>(() =>
@@ -278,8 +313,36 @@ export function App() {
       if (cliNoticeTimerRef.current !== null) {
         window.clearTimeout(cliNoticeTimerRef.current);
       }
+      if (gotchaTimerRef.current !== null) {
+        window.clearTimeout(gotchaTimerRef.current);
+      }
+      if (congratsTimerRef.current !== null) {
+        window.clearTimeout(congratsTimerRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void restoreSupabaseAuthSession().then((restored) => {
+      if (active) setAuthSession(restored);
+    });
+    const unsub = subscribeSupabaseAuthChanges((nextSession) => {
+      if (active) setAuthSession(nextSession);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MILESTONE_XP_STORAGE_KEY, JSON.stringify(milestoneKeys));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [milestoneKeys]);
 
   const [sandboxMode, setSandboxMode] = useState<boolean>(false);
   const [activeSandboxPreset, setActiveSandboxPreset] = useState<SandboxPresetId | 'custom'>(() =>
@@ -497,9 +560,12 @@ export function App() {
 
   const handleSelectLab = (labId: string) => {
     const targetLab = labs.find((l) => l.id === labId);
-    if (targetLab && !canAccessLabWithTrial(targetLab, authSession).allowed) {
+    if (!canAccessGuidedLabs(authSession) || (targetLab && !canAccessLabWithTrial(targetLab, authSession).allowed)) {
+      pendingAuthTargetRef.current = { type: 'lab', labId };
       openSignInPrompt(
-        `Lab ${String(targetLab.order).padStart(3, '0')} (${targetLab.title}) unlocks with a free learner sign-in`
+        targetLab
+          ? `Lab ${String(targetLab.order).padStart(3, '0')} (${targetLab.title}) requires Email OTP sign-in`
+          : 'Guided Labs require Email OTP sign-in'
       );
       return;
     }
@@ -572,6 +638,67 @@ export function App() {
     });
   };
 
+  const xpSummary = useMemo(
+    () => computeXpProgress(labs, completedLabIds, milestoneKeys.length),
+    [labs, completedLabIds, milestoneKeys.length]
+  );
+
+  const triggerGotchaCheck = useCallback(
+    (
+      prevNet: NetworkState,
+      nextNet: NetworkState,
+      context?: { deviceId?: string; command?: string; action?: 'cli' | 'cable' | 'config' }
+    ) => {
+      if (settings.muteFeedbackToasts) return;
+      const found = detectNetworkingGotcha(prevNet, nextNet, context);
+      if (!found) return;
+      if (lastShownGotchaRef.current === found.id) return;
+      lastShownGotchaRef.current = found.id;
+      setGotchaNotice(found);
+      if (gotchaTimerRef.current !== null) {
+        window.clearTimeout(gotchaTimerRef.current);
+      }
+      gotchaTimerRef.current = window.setTimeout(() => {
+        setGotchaNotice(null);
+      }, 6500);
+    },
+    [settings.muteFeedbackToasts]
+  );
+
+  const completeLabAndAwardXp = useCallback(
+    (lab: LabDefinition) => {
+      const alreadyDone = completedLabIds.includes(lab.id);
+      const nextCompleted = alreadyDone ? completedLabIds : [...completedLabIds, lab.id];
+      if (!alreadyDone) {
+        setCompletedLabIds(nextCompleted);
+      }
+
+      const prevXp = computeXpProgress(labs, completedLabIds, milestoneKeys.length);
+      const nextXp = computeXpProgress(labs, nextCompleted, milestoneKeys.length);
+      const xpEarned = alreadyDone ? 0 : getLabCompletionXp(lab);
+      const leveledUp = nextXp.level > prevXp.level;
+
+      if (!settings.muteFeedbackToasts && (!alreadyDone || leveledUp)) {
+        const hasNext = labs.some((l) => l.order > lab.order);
+        setCongratsToast({
+          id: `congrats-${lab.id}-${Date.now()}`,
+          title: lab.title,
+          xpEarned,
+          rank: nextXp.rank,
+          leveledUp,
+          hasNextLab: hasNext,
+        });
+        if (congratsTimerRef.current !== null) {
+          window.clearTimeout(congratsTimerRef.current);
+        }
+        congratsTimerRef.current = window.setTimeout(() => {
+          setCongratsToast(null);
+        }, 6500);
+      }
+    },
+    [completedLabIds, labs, milestoneKeys.length, settings.muteFeedbackToasts]
+  );
+
   const handleConnectPorts = (
     fromDevice: string,
     fromInterface: string,
@@ -579,9 +706,14 @@ export function App() {
     toInterface: string,
     cableType?: CableType
   ) => {
-    updateCurrentNetwork((prev) =>
-      connectCable(prev, fromDevice, fromInterface, toDevice, toInterface, cableType)
-    );
+    const prevNet = currentNetwork;
+    const nextNet = connectCable(prevNet, fromDevice, fromInterface, toDevice, toInterface, cableType);
+    if (sandboxMode) {
+      setSandboxState(nextNet);
+    } else {
+      setLabState(nextNet);
+    }
+    triggerGotchaCheck(prevNet, nextNet, { deviceId: fromDevice, action: 'cable' });
   };
 
   const handleDisconnectLink = (linkId: string) => {
@@ -597,15 +729,23 @@ export function App() {
 
       if (after.verifiedTasks > before.verifiedTasks) {
         const nextMap: Record<string, CheckResult> = { ...taskResults };
+        const newKeys: string[] = [];
         for (const r of liveReport.results) {
-          if (r.passed) nextMap[r.id] = r;
+          if (r.passed) {
+            nextMap[r.id] = r;
+            const mKey = `${activeLab.id}:${r.id}`;
+            if (!milestoneKeys.includes(mKey)) {
+              newKeys.push(mKey);
+            }
+          }
         }
         setTaskResults(nextMap);
+        if (newKeys.length > 0) {
+          setMilestoneKeys((prev) => [...prev, ...newKeys]);
+        }
 
         if (liveReport.passed) {
-          setCompletedLabIds((ids) =>
-            ids.includes(activeLab.id) ? ids : [...ids, activeLab.id]
-          );
+          completeLabAndAwardXp(activeLab);
         }
 
         const gained = after.verifiedTasks - before.verifiedTasks;
@@ -622,7 +762,7 @@ export function App() {
         }, 3500);
       }
     },
-    [sandboxMode, activeLab, activeLabUnlocked, taskResults]
+    [sandboxMode, activeLab, activeLabUnlocked, taskResults, milestoneKeys, completeLabAndAwardXp]
   );
 
   const handleRunCommand = (deviceId: string, command: string) => {
@@ -634,6 +774,7 @@ export function App() {
       setLabState(nextNet);
     }
     syncCliVerificationProgress(prevNet, nextNet);
+    triggerGotchaCheck(prevNet, nextNet, { deviceId, command, action: 'cli' });
   };
 
   const handleAppendInfoLines = (deviceId: string, lines: string[]) => {
@@ -650,7 +791,7 @@ export function App() {
 
   const handleApplyPcSettings = (
     deviceId: string,
-    settings: {
+    pcSettings: {
       ipAddress: string;
       subnetMask: string;
       defaultGateway?: string;
@@ -658,18 +799,34 @@ export function App() {
     }
   ) => {
     const prevNet = currentNetwork;
-    const nextNet = applyPcSettingsViaCli(prevNet, deviceId, settings);
+    const nextNet = applyPcSettingsViaCli(prevNet, deviceId, pcSettings);
     if (sandboxMode) {
       setSandboxState(nextNet);
     } else {
       setLabState(nextNet);
     }
     syncCliVerificationProgress(prevNet, nextNet);
+    triggerGotchaCheck(prevNet, nextNet, { deviceId, action: 'config' });
   };
 
-  // Visual Config Drawer callbacks
+  // Visual Config Drawer callbacks with live verification + Gotcha detection
+  const applyConfigWithFeedback = (
+    deviceId: string,
+    updater: (prev: NetworkState) => NetworkState
+  ) => {
+    const prevNet = currentNetwork;
+    const nextNet = updater(prevNet);
+    if (sandboxMode) {
+      setSandboxState(nextNet);
+    } else {
+      setLabState(nextNet);
+    }
+    syncCliVerificationProgress(prevNet, nextNet);
+    triggerGotchaCheck(prevNet, nextNet, { deviceId, action: 'config' });
+  };
+
   const handleTogglePortAdmin = (deviceId: string, ifaceName: string, adminUp: boolean) => {
-    updateCurrentNetwork((prev) => setInterfaceAdmin(prev, deviceId, ifaceName, adminUp));
+    applyConfigWithFeedback(deviceId, (prev) => setInterfaceAdmin(prev, deviceId, ifaceName, adminUp));
   };
 
   const handleUpdatePortDescription = (
@@ -703,7 +860,7 @@ export function App() {
       portfast?: boolean;
     }
   ) => {
-    updateCurrentNetwork((prev) => setSwitchportConfig(prev, deviceId, ifaceName, opts));
+    applyConfigWithFeedback(deviceId, (prev) => setSwitchportConfig(prev, deviceId, ifaceName, opts));
   };
 
   const handleUpdateInterfaceIp = (
@@ -712,7 +869,7 @@ export function App() {
     ip: string,
     mask: string
   ) => {
-    updateCurrentNetwork((prev) => setInterfaceIpConfig(prev, deviceId, ifaceName, ip, mask));
+    applyConfigWithFeedback(deviceId, (prev) => setInterfaceIpConfig(prev, deviceId, ifaceName, ip, mask));
   };
 
   const handleUpsertVlan = (deviceId: string, vlanId: number, name: string) => {
@@ -803,7 +960,9 @@ export function App() {
     aclType: 'standard' | 'extended',
     rule: AclRule
   ) => {
-    updateCurrentNetwork((prev) => addAclRuleVisual(prev, deviceId, aclId, aclType, rule));
+    applyConfigWithFeedback(deviceId, (prev) =>
+      addAclRuleVisual(prev, deviceId, aclId, aclType, rule)
+    );
   };
 
   const handleRemoveAclRule = (deviceId: string, aclId: string, index: number) => {
@@ -828,11 +987,15 @@ export function App() {
     const report = gradeLab(labState, [check]);
     const res = report.results[0];
     if (!res) return;
+    if (res.passed) {
+      const mKey = `${activeLab.id}:${checkId}`;
+      setMilestoneKeys((prev) => (prev.includes(mKey) ? prev : [...prev, mKey]));
+    }
     setTaskResults((prev) => {
       const next = { ...prev, [checkId]: res };
       const allPassed = activeLab.checks.every((c) => next[c.id]?.passed);
       if (allPassed) {
-        setCompletedLabIds((ids) => (ids.includes(activeLab.id) ? ids : [...ids, activeLab.id]));
+        completeLabAndAwardXp(activeLab);
       }
       return next;
     });
@@ -842,16 +1005,22 @@ export function App() {
     if (!activeLab || sandboxMode || !activeLabUnlocked) return;
     const report = gradeLab(labState, activeLab.checks);
     const nextMap: Record<string, CheckResult> = {};
+    const newKeys: string[] = [];
     for (const r of report.results) {
       nextMap[r.id] = r;
+      if (r.passed) {
+        const mKey = `${activeLab.id}:${r.id}`;
+        if (!milestoneKeys.includes(mKey)) newKeys.push(mKey);
+      }
     }
     setTaskResults(nextMap);
+    if (newKeys.length > 0) {
+      setMilestoneKeys((prev) => [...prev, ...newKeys]);
+    }
     setLastGrade(report);
     setGradeModalReport(report);
     if (report.passed) {
-      setCompletedLabIds((prev) =>
-        prev.includes(activeLab.id) ? prev : [...prev, activeLab.id]
-      );
+      completeLabAndAwardXp(activeLab);
     }
   };
 
@@ -1224,11 +1393,12 @@ export function App() {
   const activeLesson = lessonsMap[activeLearnModule] ?? MODULE_LESSONS[1];
 
   const handleSignOut = () => {
-    const guest = signOutSession();
-    setAuthSession(guest);
-    if (activeLab && activeLab.order > FREE_TRIAL_LAB_LIMIT && labs[0]) {
-      setActiveLabId(labs[0].id);
-    }
+    void signOutSessionAsync().then((guest) => {
+      setAuthSession(guest);
+      if (!sandboxMode && (workspaceSection === 'lab' || workspaceSection === 'track')) {
+        setWorkspaceSection('home');
+      }
+    });
   };
 
   return (
@@ -1238,6 +1408,8 @@ export function App() {
           workspaceSection={workspaceSection}
           activeLab={activeLab}
           activeModule={activeLearnModule}
+          totalLabs={labs.length}
+          xpSummary={xpSummary}
           sandboxMode={sandboxMode}
           briefActive={inspectorOpen && inspectorTab === 'brief'}
           simMode={simMode}
@@ -1266,6 +1438,15 @@ export function App() {
               setSandboxMode(true);
               setWorkspaceSection('sandbox');
               setInspectorOpen(false);
+              return;
+            }
+            if ((sec === 'lab' || sec === 'track') && !canAccessGuidedLabs(authSession)) {
+              pendingAuthTargetRef.current = sec === 'track' ? { type: 'track' } : { type: 'lab' };
+              openSignInPrompt(
+                sec === 'track'
+                  ? '90-Day Study Plan requires 6-digit Email OTP sign-in'
+                  : 'Guided Labs require 6-digit Email OTP sign-in (Sandbox stays free & open)'
+              );
               return;
             }
             setSandboxMode(false);
@@ -1335,6 +1516,11 @@ export function App() {
         onSelectLab={handleSelectLab}
         onSelectLearnModule={handleSelectLearnModule}
         onSelectTrackView={() => {
+          if (!canAccessNinetyDayTrack(authSession)) {
+            pendingAuthTargetRef.current = { type: 'track' };
+            openSignInPrompt('90-Day Study Plan requires Email OTP sign-in');
+            return;
+          }
           setSandboxMode(false);
           setWorkspaceSection('track');
         }}
@@ -1353,8 +1539,15 @@ export function App() {
             nextLab={nextUnlockedLab ?? activeLab}
             completedCount={completedLabIds.length}
             activeWeek={activeSprintWeek}
+            signedIn={authSession.signedIn}
+            xpSummary={xpSummary}
             onStartGuidedLabs={() => {
               const target = nextUnlockedLab ?? activeLab;
+              if (!canAccessGuidedLabs(authSession)) {
+                pendingAuthTargetRef.current = { type: 'lab', labId: target.id };
+                openSignInPrompt('Sign in with your 6-digit Email OTP code to access Guided Labs (Sandbox stays open)');
+                return;
+              }
               setSandboxMode(false);
               setActiveLabId(target.id);
               setWorkspaceSection('lab');
@@ -1366,6 +1559,11 @@ export function App() {
               setInspectorOpen(false);
             }}
             onViewStudyPlan={() => {
+              if (!canAccessNinetyDayTrack(authSession)) {
+                pendingAuthTargetRef.current = { type: 'track' };
+                openSignInPrompt('Sign in with your 6-digit Email OTP code to view the 90-Day Study Plan');
+                return;
+              }
               setSandboxMode(false);
               setInspectorOpen(false);
               setWorkspaceSection('track');
@@ -1423,8 +1621,8 @@ export function App() {
               <p className="text-xs leading-relaxed text-[var(--ng-text-muted)]">
                 {!activeTrialAllowed ? (
                   <>
-                    Guest Trial includes Labs 1–{FREE_TRIAL_LAB_LIMIT}. Sign in with your email to unlock Lab{' '}
-                    {String(activeLab.order).padStart(3, '0')}–150 and full AI Voice Mentor coaching.
+                    Sandbox Mode is open to everyone. Sign in via 6-digit Email OTP to access Lab{' '}
+                    {String(activeLab.order).padStart(3, '0')}–{labs.length} and the 90-Day Study Plan.
                   </>
                 ) : (
                   <>
@@ -1473,11 +1671,11 @@ export function App() {
                 {!activeTrialAllowed ? (
                   <button
                     type="button"
-                    onClick={() => openSignInPrompt(`Unlock Lab ${String(activeLab.order).padStart(3, '0')}–150`)}
+                    onClick={() => openSignInPrompt(`Unlock Guided Labs (1–${labs.length}) via Email OTP`)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-medium transition-colors"
                   >
                     <Unlock className="w-3.5 h-3.5" />
-                    <span>Sign In to Unlock Labs 5–150</span>
+                    <span>Sign In with Email OTP</span>
                   </button>
                 ) : (
                   <button
@@ -1715,6 +1913,10 @@ export function App() {
         onToggleReviewMode={(val) =>
           setSettings((prev) => ({ ...prev, unlockAllReviewMode: val }))
         }
+        muteFeedbackToasts={settings.muteFeedbackToasts}
+        onToggleMuteFeedback={(val) =>
+          setSettings((prev) => ({ ...prev, muteFeedbackToasts: val }))
+        }
         offlinePackMode={settings.offlinePackMode}
         onToggleOfflinePackMode={(val) =>
           setSettings((prev) => ({ ...prev, offlinePackMode: val }))
@@ -1743,15 +1945,38 @@ export function App() {
       <SignInModal
         open={signInOpen}
         reason={signInReason}
+        totalLabs={labs.length}
         session={authSession}
-        trialStatus={trialStatus}
-        onClose={() => setSignInOpen(false)}
-        onContinueWithEmail={(email) => {
-          const next = signInWithEmail(email);
+        onClose={() => {
+          setSignInOpen(false);
+          pendingAuthTargetRef.current = null;
+        }}
+        onAuthenticated={(next) => {
           setAuthSession(next);
           setSignInReason(null);
+          const pending = pendingAuthTargetRef.current;
+          pendingAuthTargetRef.current = null;
+          if (pending?.type === 'track') {
+            setSandboxMode(false);
+            setWorkspaceSection('track');
+          } else if (pending?.type === 'lab') {
+            setSandboxMode(false);
+            if (pending.labId) setActiveLabId(pending.labId);
+            setWorkspaceSection('lab');
+          }
         }}
         onSignOut={handleSignOut}
+      />
+
+      <FeedbackToasts
+        gotcha={gotchaNotice}
+        congrats={congratsToast}
+        onDismissGotcha={() => setGotchaNotice(null)}
+        onDismissCongrats={() => setCongratsToast(null)}
+        onNextLab={() => {
+          setCongratsToast(null);
+          if (nextLab) handleSelectLab(nextLab.id);
+        }}
       />
 
       <TourModal open={tourOpen} onClose={handleCloseTour} />

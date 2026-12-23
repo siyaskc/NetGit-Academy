@@ -1,0 +1,195 @@
+{
+  "id": "046-two-pcs-on-a-switch",
+  "module": 7,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 5,
+  "title": "Two PCs on a Switch",
+  "summary": "Verify default VLAN 1 Layer 2 frame switching between two directly connected endpoints.",
+  "objective": "Assign 10.1.1.11/24 to PC1 and 10.1.1.12/24 to PC2 and verify switching across SW1.",
+  "steps": [
+    "Click PC1 -> IP & VLANs tab -> assign 10.1.1.11 / 255.255.255.0.",
+    "Click PC2 -> IP & VLANs tab -> assign 10.1.1.12 / 255.255.255.0.",
+    "Open SW1 -> Ports tab to confirm both Fa0/1 and Fa0/2 belong to VLAN 1.",
+    "Run `ping 10.1.1.12` from PC1."
+  ],
+  "hints": [
+    "All switch ports default to VLAN 1 out of the box."
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "show vlan brief",
+      "syntax": "show vlan brief",
+      "mode": "Privileged EXEC",
+      "description": "Lists configured VLANs and their assigned access switchports.",
+      "example": "SW1# show vlan brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/2"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {},
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "PC1 is 10.1.1.11 /24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "ip": "10.1.1.11",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC2 is 10.1.1.12 /24",
+      "device": "PC2",
+      "interface": "Eth0",
+      "ip": "10.1.1.12",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 over SW1",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "PC1 -> IP 10.1.1.11 / 255.255.255.0",
+    "PC2 -> IP 10.1.1.12 / 255.255.255.0"
+  ],
+  "order": 46,
+  "moduleTitle": "Module 7: Layer 2 Switching & VLANs",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Grouping users into named VLANs prevents noisy Layer 2 broadcasts from flooding across departments and keeps HR, Finance, and IoT hosts isolated. In this scenario involving PC1, SW1, PC2, your objective is straightforward: Assign 10.1.1.11/24 to PC1 and 10.1.1.12/24 to PC2 and verify switching across SW1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Assign 10.1.1.11/24 to PC1 and 10.1.1.12/24 to PC2 and verify switching across SW1.",
+      "Confirm: PC1 is 10.1.1.11 /24",
+      "Confirm: PC2 is 10.1.1.12 /24",
+      "Confirm: PC1 reaches PC2 over SW1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.1.11/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.1.1.12/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 is 10.1.1.11 /24",
+        "instruction": "Assign IPv4 10.1.1.11 / 255.255.255.0 to PC1:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC2 is 10.1.1.12 /24",
+        "instruction": "Assign IPv4 10.1.1.12 / 255.255.255.0 to PC2:Eth0 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 over SW1",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 045: DHCP & DNS Edge Discovery Check (or toggle Review Mode in Settings).",
+      "Review Module 7: Layer 2 Switching & VLANs theory (MAC forwarding, named VLANs, access ports, departmental isolation)."
+    ],
+    "learnModuleLink": {
+      "module": 7,
+      "title": "Module 7: Layer 2 Switching & VLANs",
+      "conceptSummary": "MAC forwarding, named VLANs, access ports, departmental isolation"
+    }
+  }
+}

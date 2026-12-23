@@ -1,0 +1,356 @@
+{
+  "module": 12,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 8,
+  "title": "ABR Bridging Area 0 and Area 10",
+  "summary": "Connect Area 0 (172.16.0.0/24) and Area 10 (172.16.10.0/24) through ABR router R2.",
+  "objective": "Configure ABR R2 matching Area 0 toward R1 and Area 10 toward R3 so inter-area routes converge.",
+  "steps": [
+    "Inspect R1 (Area 0) and R3 (Area 10) OSPF config via Routing tab or `show running-config`.",
+    "Match R2 interfaces cleanly to Area 0 and Area 10."
+  ],
+  "hints": [
+    "Both ends of a point-to-point OSPF transit link must share the exact same Area ID.",
+    "Check `show ip ospf neighbor` on R2 until both R1 and R3 reach FULL."
+  ],
+  "walkthrough": [
+    "R2: `router ospf 1` -> `network 10.1.12.0 0.0.0.3 area 0` -> `network 10.1.23.0 0.0.0.3 area 10`"
+  ],
+  "commandChips": [
+    {
+      "command": "router ospf",
+      "syntax": "network <net> <wildcard> area <id>",
+      "mode": "OSPF Config",
+      "description": "Activates OSPF on matching interfaces and advertises their prefixes in the area.",
+      "example": "R1(config-router)# network 10.0.12.0 0.0.0.3 area 0"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 115,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1 (A0)",
+        "type": "router",
+        "x": 280,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "R2 (ABR)",
+        "type": "router",
+        "x": 455,
+        "y": 115
+      },
+      {
+        "id": "R3",
+        "name": "R3 (A10)",
+        "type": "router",
+        "x": 630,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 790,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "R3",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R3",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "172.16.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "172.16.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "172.16.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "172.16.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.1.12.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "1.1.1.1",
+        "networks": [
+          {
+            "network": "172.16.0.0",
+            "wildcard": "0.0.0.255",
+            "area": 0
+          },
+          {
+            "network": "10.1.12.0",
+            "wildcard": "0.0.0.3",
+            "area": 0
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/0"
+        ]
+      }
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.12.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.1.23.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      }
+    },
+    "R3": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.1.23.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "172.16.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "ospf": {
+        "processId": 1,
+        "routerId": "3.3.3.3",
+        "networks": [
+          {
+            "network": "10.1.23.0",
+            "wildcard": "0.0.0.3",
+            "area": 10
+          },
+          {
+            "network": "172.16.10.0",
+            "wildcard": "0.0.0.255",
+            "area": 10
+          }
+        ],
+        "passiveInterfaces": [
+          "Gi0/1"
+        ]
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ospf_neighbor",
+      "label": "ABR R2 forms FULL adjacency in Area 0",
+      "device": "R2",
+      "neighborDevice": "R1"
+    },
+    {
+      "id": "c2",
+      "type": "ospf_neighbor",
+      "label": "ABR R2 forms FULL adjacency in Area 10",
+      "device": "R2",
+      "neighborDevice": "R3"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 (172.16.0.10) reaches SRV1 (172.16.10.100)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "088-abr-area0-and-area10-setup",
+  "order": 88,
+  "moduleTitle": "Module 12: Multi-Area OSPF & Enterprise Design",
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Larger campus backbones isolate LSAs into non-backbone areas linked through Area Border Routers (ABRs) bridging Area 0 and regional /29 or /24 blocks. In this scenario involving PC1, R1 (A0), R2 (ABR), and 2 more node(s), your objective is straightforward: Configure ABR R2 matching Area 0 toward R1 and Area 10 toward R3 so inter-area routes converge. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure ABR R2 matching Area 0 toward R1 and Area 10 toward R3 so inter-area routes converge.",
+      "Confirm: ABR R2 forms FULL adjacency in Area 0",
+      "Confirm: ABR R2 forms FULL adjacency in Area 10",
+      "Confirm: PC1 (172.16.0.10) reaches SRV1 (172.16.10.100)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.0.10/24",
+        "vlanOrZone": "GW 172.16.0.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "172.16.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "R1 (A0)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.1.12.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.12.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "R2 (ABR)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.1.23.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R3:Gi0/0"
+      },
+      {
+        "device": "R3 (A10)",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.1.23.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/1"
+      },
+      {
+        "device": "R3 (A10)",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "172.16.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "172.16.10.100/24",
+        "vlanOrZone": "GW 172.16.10.1",
+        "cableHint": "patch -> R3:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "ABR R2 forms FULL adjacency in Area 0",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "ABR R2 forms FULL adjacency in Area 10",
+        "instruction": "Verify OSPF process on R2 forms a FULL neighbor adjacency with R3."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 (172.16.0.10) reaches SRV1 (172.16.10.100)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 087: Add Branch LAN & Harden OSPF Passive-Interface (or toggle Review Mode in Settings).",
+      "Review Module 12: Multi-Area OSPF & Enterprise Design theory (Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence)."
+    ],
+    "learnModuleLink": {
+      "module": 12,
+      "title": "Module 12: Multi-Area OSPF & Enterprise Design",
+      "conceptSummary": "Area 0 + Area 10/20 ABRs, /29 wildcards, inter-area convergence"
+    }
+  }
+}

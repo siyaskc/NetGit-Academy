@@ -1,0 +1,248 @@
+{
+  "module": 6,
+  "difficulty": "Beginner",
+  "estimatedMinutes": 7,
+  "title": "DHCP & DNS Edge Discovery Check",
+  "summary": "Configure DHCP pool + excluded reservations on R1 and verify leased clients reach the DNS server over UDP port 53.",
+  "objective": "Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV.",
+  "steps": [
+    "Exclude 10.62.0.1 through 10.62.0.10 on DHCP-RTR (`ip dhcp excluded-address 10.62.0.1 10.62.0.10`).",
+    "Create `ip dhcp pool EDGE_USERS`, set `network 10.62.0.0 255.255.255.0`, `default-router 10.62.0.1`, and `dns-server 10.92.0.53`.",
+    "Run `ip dhcp` on PC1 and verify UDP:53 reachability to DNS-SRV (`10.92.0.53`)."
+  ],
+  "hints": [
+    "Always exclude the router interface IP before creating DHCP pools to prevent IP conflicts.",
+    "Check `show ip dhcp binding` on DHCP-RTR and `ipconfig` on PC1 to verify DNS Option 6 (`10.92.0.53`)."
+  ],
+  "walkthrough": [
+    "R1: `ip dhcp excluded-address 10.62.0.1 10.62.0.10` -> `ip dhcp pool EDGE_USERS` -> `network 10.62.0.0 255.255.255.0` -> `default-router 10.62.0.1` -> `dns-server 10.92.0.53`",
+    "PC1: `ip dhcp`"
+  ],
+  "commandChips": [
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Select Host -> IP & VLANs Tab",
+      "mode": "Visual Config",
+      "description": "Sets IPv4 address, subnet mask, default gateway, or requests DHCP lease.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 150,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 380,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "DHCP-RTR",
+        "type": "router",
+        "x": 600,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "DNS-SRV",
+        "type": "server",
+        "catalogId": "ad-dns-dhcp",
+        "x": 785,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.62.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.92.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.92.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.92.0.53",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "dhcp_lease",
+      "label": "PC1 leased dynamic IP in 10.62.0.0/24",
+      "device": "PC1",
+      "interface": "Eth0",
+      "network": "10.62.0.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "PC1 default gateway set to 10.62.0.1",
+      "device": "PC1",
+      "field": "defaultGateway",
+      "ip": "10.62.0.1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches DNS-SRV (UDP:53) cleanly",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1",
+      "protocol": "udp",
+      "destPort": 53
+    }
+  ],
+  "id": "045-dhcp-dns-edge-lease-verification",
+  "order": 45,
+  "moduleTitle": "Module 6: Core Services — DHCP & DNS Discovery",
+  "track": "CCENT",
+  "briefing": {
+    "scenario": "Enterprise edge routers automate workstation IPv4 onboarding via DHCP pools while excluding static infrastructure and supplying DNS/gateway options. In this scenario involving PC1, SW1, DHCP-RTR, and 1 more node(s), your objective is straightforward: Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV.",
+      "Confirm: PC1 leased dynamic IP in 10.62.0.0/24",
+      "Confirm: PC1 default gateway set to 10.62.0.1",
+      "Confirm: PC1 reaches DNS-SRV (UDP:53) cleanly"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.62.0.1/24 (target)",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "DHCP-RTR",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.62.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "DHCP-RTR",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.92.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "DNS-SRV",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.92.0.53/24",
+        "vlanOrZone": "GW 10.92.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "PC1 leased dynamic IP in 10.62.0.0/24",
+        "instruction": "Verify PC1 receives or assigns an active IPv4 lease inside 10.62.0.0/24."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "PC1 default gateway set to 10.62.0.1",
+        "instruction": "Set PC1 Default Gateway to 10.62.0.1 in the IP & VLANs tab or PC Settings form."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches DNS-SRV (UDP:53) cleanly",
+        "instruction": "Send PDU or ping from PC1 to SRV1 (UDP:53) and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 044: DHCP Lease + Cross-Router Reachability (or toggle Review Mode in Settings).",
+      "Review Module 6: Core Services — DHCP & DNS Discovery theory (DHCP pools, excluded ranges, gateway/DNS options, client lease)."
+    ],
+    "learnModuleLink": {
+      "module": 6,
+      "title": "Module 6: Core Services — DHCP & DNS Discovery",
+      "conceptSummary": "DHCP pools, excluded ranges, gateway/DNS options, client lease"
+    }
+  }
+}

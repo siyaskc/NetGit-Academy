@@ -9,10 +9,10 @@ interface TourModalProps {
 
 const TOUR_STEPS = [
   {
-    title: '1. Airy 2-Zone Workspace & 150 Briefed Labs',
+    title: '1. Clean Workspace & Structured Lab Briefings',
     icon: Compass,
     color: 'text-[var(--ng-accent)]',
-    body: 'Browse 18 modules & 150 labs from the top Module/Lab selector. Read the Scenario, Objectives, Addressing Table, and Step Tasks inside the collapsible Lab Brief drawer before cabling.',
+    body: 'Browse all curriculum modules & briefed labs from the header Lab selector. Inspect the Scenario, Objectives, Addressing Table, and Step Tasks inside the Brief slide-over drawer.',
   },
   {
     title: '2. Magnetic Snap-to-Port Cabling & Live Simulation',

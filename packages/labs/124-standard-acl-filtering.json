@@ -1,0 +1,281 @@
+{
+  "id": "124-standard-acl-filtering",
+  "module": 16,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 8,
+  "title": "Standard ACL Filtering",
+  "summary": "Permit Admin workstation traffic to Finance Server while denying Guest workstation using Standard ACL 10.",
+  "objective": "Create ACL 10 denying 192.168.10.20 and permitting any, then apply outbound on R1 Gi0/1.",
+  "steps": [
+    "On R1 `(config)#`, add `access-list 10 deny host 192.168.10.20`.",
+    "Add `access-list 10 permit any` so Admin PC1 is not dropped by the implicit deny.",
+    "Apply outbound on server-facing port: `interface Gi0/1` -> `ip access-group 10 out`.",
+    "Verify PC1 reaches SRV1 while PC2 is blocked."
+  ],
+  "hints": [
+    "Order counts: place the specific deny before `permit any`."
+  ],
+  "commandChips": [
+    {
+      "command": "access-list",
+      "syntax": "access-list <1-99|100-199> <permit|deny> ...",
+      "mode": "Global Config",
+      "description": "Defines packet filtering rules applied via ip access-group on interfaces.",
+      "example": "R1(config)# access-list 10 deny host 192.168.10.20"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "User / Privileged EXEC",
+      "description": "Sends ICMP Echo requests to verify two-way Layer 3 reachability.",
+      "example": "PC1# ping 192.168.1.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 158,
+        "y": 100
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 158,
+        "y": 270
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 360,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 557,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 759,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "PC2",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_reach",
+      "label": "Admin PC1 reaches SRV1",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    },
+    {
+      "id": "c2",
+      "type": "must_not_reach",
+      "label": "Guest PC2 blocked from SRV1",
+      "fromDevice": "PC2",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "R1: `access-list 10 deny host 192.168.10.20` & `access-list 10 permit any`",
+    "R1: `int g0/1` -> `ip access-group 10 out`"
+  ],
+  "order": 124,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving PC1, PC2, SW1, and 2 more node(s), your objective is straightforward: Create ACL 10 denying 192.168.10.20 and permitting any, then apply outbound on R1 Gi0/1. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Create ACL 10 denying 192.168.10.20 and permitting any, then apply outbound on R1 Gi0/1.",
+      "Confirm: Admin PC1 reaches SRV1",
+      "Confirm: Guest PC2 blocked from SRV1"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.20/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.100/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Admin PC1 reaches SRV1",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Guest PC2 blocked from SRV1",
+        "instruction": "Test policy enforcement from PC2 to SRV1 and confirm Packets inspector shows blocked/dropped traffic."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 123: Full Management Baseline Lock & Verification (or toggle Review Mode in Settings).",
+      "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+    ],
+    "learnModuleLink": {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    }
+  }
+}

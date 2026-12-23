@@ -20,7 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { LabDefinition } from '@netgit/engine';
-import { AuthSession, FREE_TRIAL_LAB_LIMIT, TrialStatus } from '../auth/trialGate';
+import { AuthSession, TrialStatus } from '../auth/trialGate';
 
 export type SettingsSectionFocus = 'all' | 'desktop';
 
@@ -34,6 +34,8 @@ interface SettingsModalProps {
   onSyncNow: () => Promise<{ ok: boolean; mode: 'cloud' | 'local'; message: string }>;
   unlockAllReviewMode: boolean;
   onToggleReviewMode: (enabled: boolean) => void;
+  muteFeedbackToasts: boolean;
+  onToggleMuteFeedback: (muted: boolean) => void;
   offlinePackMode: boolean;
   onToggleOfflinePackMode: (enabled: boolean) => void;
   sandboxMode: boolean;
@@ -63,6 +65,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSyncNow,
   unlockAllReviewMode,
   onToggleReviewMode,
+  muteFeedbackToasts,
+  onToggleMuteFeedback,
   offlinePackMode,
   onToggleOfflinePackMode,
   sandboxMode,
@@ -296,7 +300,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
                 <div className="text-[var(--ng-text-muted)]">AUTH GATE</div>
                 <div className="text-[var(--ng-text)] mt-0.5">
-                  {session.signedIn ? 'EMAIL AUTH' : `TRIAL (1-${FREE_TRIAL_LAB_LIMIT})`}
+                  {session.signedIn ? 'EMAIL OTP' : 'SANDBOX FREE'}
                 </div>
               </div>
               <div className="p-2 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)]">
@@ -379,7 +383,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span>Unlock All (Review Mode)</span>
                 </div>
                 <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
-                  Sequential locking requires passing Lab N-1 before Lab N. Sign in ({trialStatus.label}) to unlock Labs 5–{totalLabs}, then enable Review Mode to inspect any lab directly.
+                  Sequential locking requires passing Lab N-1 before Lab N. Sign in ({trialStatus.label}) to unlock all {totalLabs} labs, then toggle Review Mode to jump freely.
                 </p>
               </div>
               <button
@@ -418,6 +422,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               </div>
             )}
+
+            <div className="pt-2 border-t border-[var(--ng-border)] flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-medium text-[var(--ng-text)]">
+                  Mute Gotcha &amp; Congrats Popups
+                </div>
+                <div className="text-[11px] text-[var(--ng-text-muted)]">
+                  Suppress level-up congrats and mistake callout toasts during practice.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={muteFeedbackToasts}
+                onClick={() => onToggleMuteFeedback(!muteFeedbackToasts)}
+                className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors shrink-0 ${
+                  muteFeedbackToasts
+                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-accent)]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
+                }`}
+              >
+                {muteFeedbackToasts ? 'Muted' : 'Active'}
+              </button>
+            </div>
           </div>
 
           {/* 4. Local Progress Backup (JSON) & Account Sync */}

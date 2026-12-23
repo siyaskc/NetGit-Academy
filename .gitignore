@@ -6,6 +6,9 @@ release/
 release-desktop/
 desktop/src-tauri/target/
 desktop/dist/
+.env
+.env.local
+.env.*.local
 *.local
 *.tsbuildinfo
 .DS_Store

@@ -1,0 +1,257 @@
+{
+  "id": "057-l3-switch-svi-routing",
+  "module": 8,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 9,
+  "title": "L3 Switch SVI Routing",
+  "summary": "Perform wire-speed inter-VLAN routing directly inside a Layer 3 Multilayer Switch using SVIs.",
+  "objective": "Enable `ip routing` on L3SW1 and configure Vlan10 (10.10.10.1/24) and Vlan20 (10.10.20.1/24) SVIs.",
+  "steps": [
+    "Click L3SW1 and enable IP routing (`ip routing` in CLI or IP & VLANs tab).",
+    "Create SVI `interface Vlan10` with `ip address 10.10.10.1 255.255.255.0` and `no shutdown`.",
+    "Create SVI `interface Vlan20` with `ip address 10.10.20.1 255.255.255.0` and `no shutdown`.",
+    "Verify PC1 (VLAN 10) reaches PC2 (VLAN 20) via L3SW1."
+  ],
+  "hints": [
+    "Layer 3 switches require `ip routing` globally before routing between SVIs."
+  ],
+  "commandChips": [
+    {
+      "command": "ip address",
+      "syntax": "ip address <ip> <mask>",
+      "mode": "Interface Config",
+      "description": "Binds an IPv4 address and subnet mask to a routed port or SVI.",
+      "example": "R1(config-if)# ip address 192.168.1.1 255.255.255.0"
+    },
+    {
+      "command": "show ip route",
+      "syntax": "show ip route",
+      "mode": "Privileged EXEC",
+      "description": "Displays Connected, Local, Static, and OSPF routes in the routing table.",
+      "example": "R1# show ip route"
+    },
+    {
+      "command": "IP & VLANs Tab",
+      "syntax": "Click Device -> IP & VLANs Tab",
+      "mode": "Visual Inspector",
+      "description": "Configures IPv4 addresses, subnet masks, gateways, VLANs, and static routes visually.",
+      "example": "192.168.10.10 / 255.255.255.0"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 208,
+        "y": 185
+      },
+      {
+        "id": "L3SW1",
+        "name": "L3SW1",
+        "type": "l3switch",
+        "x": 450,
+        "y": 185
+      },
+      {
+        "id": "PC2",
+        "name": "PC2",
+        "type": "pc",
+        "x": 692,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "L3SW1",
+          "Gi0/1"
+        ]
+      },
+      {
+        "from": [
+          "L3SW1",
+          "Gi0/2"
+        ],
+        "to": [
+          "PC2",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "PC2": {
+      "defaultGateway": "10.10.20.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.20.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "L3SW1": {
+      "ipRouting": false,
+      "vlans": [
+        {
+          "id": 10,
+          "name": "ENG"
+        },
+        {
+          "id": 20,
+          "name": "SALES"
+        }
+      ],
+      "interfaces": {
+        "Gi0/1": {
+          "switchportMode": "access",
+          "accessVlan": 10,
+          "adminUp": true
+        },
+        "Gi0/2": {
+          "switchportMode": "access",
+          "accessVlan": 20,
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "ip_matches",
+      "label": "L3SW1 Vlan10 SVI is 10.10.10.1 /24",
+      "device": "L3SW1",
+      "interface": "Vlan10",
+      "ip": "10.10.10.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c2",
+      "type": "ip_matches",
+      "label": "L3SW1 Vlan20 SVI is 10.10.20.1 /24",
+      "device": "L3SW1",
+      "interface": "Vlan20",
+      "ip": "10.10.20.1",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches PC2 via L3SW1 SVIs",
+      "fromDevice": "PC1",
+      "toTarget": "PC2"
+    }
+  ],
+  "walkthrough": [
+    "L3SW1: `conf t` -> `ip routing`",
+    "L3SW1: `int vlan 10` -> `ip add 10.10.10.1 255.255.255.0` -> `no sh`; `int vlan 20` -> `ip add 10.10.20.1 255.255.255.0` -> `no sh`"
+  ],
+  "order": 57,
+  "moduleTitle": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+  "track": "CCNA",
+  "briefing": {
+    "scenario": "Campus switches carry multiple VLANs across shared 802.1Q uplinks toward Router-on-a-Stick subinterfaces or Layer 3 SVIs for policy-checked routing. In this scenario involving PC1, L3SW1, PC2, your objective is straightforward: Enable `ip routing` on L3SW1 and configure Vlan10 (10.10.10.1/24) and Vlan20 (10.10.20.1/24) SVIs. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable `ip routing` on L3SW1 and configure Vlan10 (10.10.10.1/24) and Vlan20 (10.10.20.1/24) SVIs.",
+      "Confirm: L3SW1 Vlan10 SVI is 10.10.10.1 /24",
+      "Confirm: L3SW1 Vlan20 SVI is 10.10.20.1 /24",
+      "Confirm: PC1 reaches PC2 via L3SW1 SVIs"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.10/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> L3SW1:Gi0/1"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 10",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Gi0/2",
+        "ipOrMask": "Unassigned",
+        "vlanOrZone": "VLAN 20",
+        "cableHint": "patch -> PC2:Eth0"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Vlan10",
+        "ipOrMask": "10.10.10.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "L3SW1",
+        "role": "L3 Switch",
+        "interfaceName": "Vlan20",
+        "ipOrMask": "10.10.20.1/24 (target)",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "PC2",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.20.20/24",
+        "vlanOrZone": "GW 10.10.20.1",
+        "cableHint": "patch -> L3SW1:Gi0/2"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "L3SW1 Vlan10 SVI is 10.10.10.1 /24",
+        "instruction": "Assign IPv4 10.10.10.1 / 255.255.255.0 to L3SW1:Vlan10 and verify link protocol up."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "L3SW1 Vlan20 SVI is 10.10.20.1 /24",
+        "instruction": "Assign IPv4 10.10.20.1 / 255.255.255.0 to L3SW1:Vlan20 and verify link protocol up."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches PC2 via L3SW1 SVIs",
+        "instruction": "Send PDU or ping from PC1 to PC2 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 056: Router-on-a-Stick (or toggle Review Mode in Settings).",
+      "Review Module 8: 802.1Q Trunks & Inter-VLAN Routing theory (Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs)."
+    ],
+    "learnModuleLink": {
+      "module": 8,
+      "title": "Module 8: 802.1Q Trunks & Inter-VLAN Routing",
+      "conceptSummary": "Trunk links, allowed VLAN pruning, ROAS subinterfaces, L3 SVIs"
+    }
+  }
+}

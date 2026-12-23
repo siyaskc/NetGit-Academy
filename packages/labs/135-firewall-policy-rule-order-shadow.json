@@ -1,0 +1,309 @@
+{
+  "module": 16,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 8,
+  "title": "Firewall Policy Order & Shadowed Rule Fix",
+  "summary": "An early broad deny entry inside ACL 100 shadows valid HTTPS permit rules below it, cutting off DMZ portal users.",
+  "objective": "Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied.",
+  "steps": [
+    "Run `show access-lists` on FW1 and spot which line shadows HTTPS traffic from Corp-PC.",
+    "Replace ACL 100 in proper specific-to-general order (`deny host Untrusted-PC`, then `permit ip any any`)."
+  ],
+  "hints": [
+    "Firewall ACLs stop evaluating on the first match — remove any broad `deny ip any any` at the top.",
+    "Run `no access-list 100` before adding the ordered `deny` and `permit` rules."
+  ],
+  "walkthrough": [
+    "FW1: `no access-list 100` -> `access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 443` -> `access-list 100 permit ip any any`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip access-group",
+      "syntax": "ip access-group <id> <in|out>",
+      "mode": "Interface Config",
+      "description": "Applies a configured Standard or Extended packet-filter ACL to an interface direction.",
+      "example": "FW1(config-if)# ip access-group 100 in"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "GOOD_PC",
+        "name": "Corp-PC",
+        "type": "pc",
+        "x": 145,
+        "y": 105
+      },
+      {
+        "id": "BAD_PC",
+        "name": "Untrusted-PC",
+        "type": "laptop",
+        "x": 145,
+        "y": 265
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 375,
+        "y": 185
+      },
+      {
+        "id": "FW1",
+        "name": "FW-EDGE",
+        "type": "firewall",
+        "catalogId": "firewall-fortigate",
+        "x": 565,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "DMZ-Portal",
+        "type": "server",
+        "catalogId": "web-server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "GOOD_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "BAD_PC",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/2"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "FW1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "FW1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "GOOD_PC": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "BAD_PC": {
+      "defaultGateway": "192.168.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.10.20",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.10.10.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.10.10.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "FW1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true,
+          "aclIn": "100"
+        },
+        "Gi0/1": {
+          "ipAddress": "10.10.10.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "acls": {
+        "100": {
+          "id": "100",
+          "type": "extended",
+          "rules": [
+            {
+              "action": "deny",
+              "protocol": "ip",
+              "source": "any",
+              "destination": "any"
+            },
+            {
+              "action": "permit",
+              "protocol": "tcp",
+              "source": "192.168.10.10",
+              "wildcard": "0.0.0.0",
+              "destination": "10.10.10.100",
+              "destWildcard": "0.0.0.0",
+              "destPort": 443
+            }
+          ]
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "must_not_reach",
+      "label": "FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+      "fromDevice": "BAD_PC",
+      "toTarget": "SRV1",
+      "protocol": "tcp",
+      "destPort": 443
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "Corp-PC reaches DMZ-Portal HTTPS (TCP:443)",
+      "fromDevice": "GOOD_PC",
+      "toTarget": "SRV1",
+      "protocol": "tcp",
+      "destPort": 443
+    }
+  ],
+  "id": "135-firewall-policy-rule-order-shadow",
+  "order": 135,
+  "moduleTitle": "Module 16: ACLs & Zone Firewall Filtering",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Edge firewalls and ACLs enforce least-privilege access across LAN and DMZ zones by explicitly permitting required TCP/UDP ports before implicit deny. In this scenario involving Corp-PC, Untrusted-PC, SW1, and 2 more node(s), your objective is straightforward: Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied.",
+      "Confirm: FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+      "Confirm: Corp-PC reaches DMZ-Portal HTTPS (TCP:443)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Corp-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.10/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "Untrusted-PC",
+        "role": "Laptop",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.10.20/24",
+        "vlanOrZone": "GW 192.168.10.1",
+        "cableHint": "patch -> SW1:Fa0/2"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> GOOD_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/2",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> BAD_PC:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> FW1:Gi0/0"
+      },
+      {
+        "device": "FW-EDGE",
+        "role": "Firewall",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.10.1/24",
+        "vlanOrZone": "ACL 100 In",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "FW-EDGE",
+        "role": "Firewall",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.10.10.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "DMZ-Portal",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.10.10.100/24",
+        "vlanOrZone": "GW 10.10.10.1",
+        "cableHint": "patch -> FW1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)",
+        "instruction": "Test policy enforcement from BAD_PC to SRV1 (port 443) and confirm Packets inspector shows blocked/dropped traffic."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Corp-PC reaches DMZ-Portal HTTPS (TCP:443)",
+        "instruction": "Send PDU or ping from GOOD_PC to SRV1 (TCP:443) and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 134: Inter-VLAN Extended ACL Return-Path Triage (or toggle Review Mode in Settings).",
+      "Review Module 16: ACLs & Zone Firewall Filtering theory (Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny)."
+    ],
+    "learnModuleLink": {
+      "module": 16,
+      "title": "Module 16: ACLs & Zone Firewall Filtering",
+      "conceptSummary": "Standard/Extended TCP/UDP/ICMP ACLs, DMZ policies, implicit deny"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # NetGit-Academy
 
-Interactive, zero-backend **Network Lab Simulator and Structured Learning Platform** for Web and Desktop — built in the [NetGit](https://net-git.pages.dev/) engineering design system and progressing from **Zero-to-Basics → CCENT → CCNA → CCNP → Hard Security** across **18 modules and 150 graded labs**.
+Interactive, zero-backend **Network Lab Simulator and Structured Learning Platform** for Web and Desktop — built in the [NetGit](https://net-git.pages.dev/) engineering design system and progressing from **Zero-to-Basics → CCENT → CCNA → CCNP → Hard Security** across **18 dynamic modules** (continuously audited offline lab pack).
 
 > Parent ecosystem: **[NetGit Desktop](https://net-git.pages.dev/)** ([`siyaskc/NetGit`](https://github.com/siyaskc/NetGit))
 
@@ -14,37 +14,38 @@ Web and Desktop share the exact same React/TypeScript interface, client-side IOS
 NetGit-Academy/
 ├── packages/
 │   ├── engine/               # Shared client-side simulator, CLI parser, grader, fault injector, progression lock engine
-│   └── labs/                 # 18 Module Lessons (theory + quizzes) & 150 JSON labs + Offline Pack serializer
+│   └── labs/                 # 18 Module Lessons (theory + quizzes) & audited JSON labs + Offline Pack serializer
 ├── apps/
 │   └── web/                  # Shared React UI (Topology Canvas, Hardware Chassis, Visual Config, Terminal, Learn Panel)
 ├── desktop/                  # Offline Electron & Python/PyInstaller desktop wrapper + SHA256SUMS generator
-├── tests/                    # Automated 150-lab verification suite (initial/fault fail + solver pass + cabling + PDU trace)
-├── manifest.json             # 18-module / 150-lab metadata & theme contract
+├── tests/                    # Automated dynamic-pack verification suite (initial/fault fail + solver pass + XP/Gotcha + OTP)
+├── manifest.json             # 18-module metadata, tracks & theme contract
 └── netlify.toml              # Static SPA hosting configuration (dist/ + /* -> /index.html)
 ```
 
 ---
 
-## Curriculum Progression (18 Modules · 150 Labs)
+## Curriculum Progression (18 Modules · Dynamic Audited Pack)
 
-| Tier | Track ID | Modules | Focus | Labs |
-| :--- | :--- | :---: | :--- | :---: |
-| **Tier 0 · Zero-to-Basics** | `ZERO` | 1 – 3 | Network types (PAN/LAN/MAN/WAN), physical media & LEDs, MACs, IPv4 & binary CIDR | 20 |
-| **Tier 1 · Foundations** | `CCENT` | 4 – 6 | Subnetting, ARP & gateways, IOS CLI modes, `no shutdown`, DHCP & DNS services | 24 |
-| **Tier 2 · Switching & Routing** | `CCNA` | 7 – 11 | VLANs, 802.1Q trunks, ROAS/SVIs, STP & LACP, static/default routing, single-area OSPF | 42 |
-| **Tier 3 · Enterprise & WAN** | `CCNP` | 12 – 14 | Multi-area OSPF ABRs, HSRP/VRRP core transit, Static NAT & PAT overload | 26 |
-| **Tier 4 · Hard Security** | `SECURITY` | 15 – 18 | SSHv2/VTY hardening, ACLs & zone firewalls, port-security, IPsec VPN paths, multi-fault drills | 38 |
+| Tier | Track ID | Modules | Focus |
+| :--- | :--- | :---: | :--- |
+| **Tier 0 · Zero-to-Basics** | `ZERO` | 1 – 3 | Network types (PAN/LAN/MAN/WAN), physical media & LEDs, MACs, IPv4 & binary CIDR |
+| **Tier 1 · Foundations** | `CCENT` | 4 – 6 | Subnetting, ARP & gateways, IOS CLI modes, `no shutdown`, DHCP & DNS services |
+| **Tier 2 · Switching & Routing** | `CCNA` | 7 – 11 | VLANs, 802.1Q trunks, ROAS/SVIs, STP & LACP, static/default routing, single-area OSPF |
+| **Tier 3 · Enterprise & WAN** | `CCNP` | 12 – 14 | Multi-area OSPF ABRs, HSRP/VRRP core transit, Static NAT & PAT overload audits |
+| **Tier 4 · Hard Security** | `SECURITY` | 15 – 18 | SSHv2/VTY hardening, inter-VLAN ACLs & zone firewall rule order, SIEM triage, IPsec, multi-fault drills |
 
 Each module includes:
 - **Learn (Info & Quiz):** Scannable engineering fundamentals with client-side check-your-answer prompts.
-- **Lab (Hands-On + 0–100% Tracker):** 27 categorized hardware assets (`/assets/devices/<id>.svg` with GitHub fallback), RJ-45 Ethernet default cabling, custom hostnames, Phase breakdown (`Topology`, `Cabling`, `CLI & Security Config`), Remaining/Completed checklist, interactive IOS CLI (`Tab`, `?`, `↑`/`↓`), and secret hints.
-- **Custom Sandbox Mode:** Dedicated **Sandbox** workbench tab in the top header with starter presets (`Empty Canvas`, `Branch + FortiGate Edge`, `VLAN + Core Switch`, `SOC + SIEM Lab`), quick IP/VLAN/zone fields, **Ping / Run Simulation** hop-by-hop trace, and local Save / Export / Import JSON.
+- **Lab (Hands-On + 0–100% Tracker):** 27 categorized hardware assets (`/assets/devices/<id>.svg` with GitHub fallback), RJ-45 Ethernet default cabling, custom hostnames, Phase breakdown (`Topology`, `Cabling`, `CLI & Security Config`), XP Ranks & non-intrusive `Gotcha!` / `Congrats!` coaching feedback, interactive IOS CLI (`Tab`, `?`, `↑`/`↓`), and secret hints.
+- **Custom Sandbox Mode (Open Access):** Dedicated **Sandbox** workbench accessible immediately without sign-in, with starter presets (`Empty Canvas`, `Branch + FortiGate Edge`, `VLAN + Core Switch`, `SOC + SIEM Lab`), quick IP/VLAN/zone fields, **Ping / Run Simulation** hop-by-hop trace, and local Save / Export / Import JSON.
 
 ---
 
 ## Key Capabilities
 
-- **Sequential Locking & Review Mode:** Labs unlock sequentially (`Lab N` unlocks upon passing `Lab N-1`) and persist locally in `localStorage`. Toggle **Unlock All (Review Mode)** in **Settings → Options** anytime for instructor review or free navigation, alongside JSON Progress Import/Export.
+- **Open Sandbox + 6-Digit Email OTP Auth:** Custom **Sandbox Mode** is open to all visitors with no login required. **Guided Labs** and the **90-Day Track** use Supabase **6-Digit Email OTP** (`@supabase/supabase-js`) with resend cooldown and an automatic local-dev OTP fallback (`123456`) when `VITE_SUPABASE_URL` is omitted.
+- **XP Ranks, Gotcha! Callouts & Review Unlock:** Earn XP for milestones and solved labs (`Packet Rookie` → `Frame Wrangler` → `Route Surgeon` → `Edge Defender` → `NetGit Pro`), catch classic misconfigurations with targeted `Gotcha!` callouts (toggleable in Settings), or enable **Unlock All (Review Mode)** for instructor review alongside JSON Progress Import/Export.
 - **Live Simulation & PDU Inspector:** Switch between **Realtime** and **Live Sim** in the header or topology bar to trace frames/packets hop-by-hop with **Src/Dst MAC, Src/Dst IP, TTL, 802.1Q VLAN tag**, and exact **Drop Categories** (`Admin down`, `VLAN/Trunk mismatch`, `Missing route`, `ACL deny`, `Subnet mismatch`, `Security violation`).
 - **Snap-to-Port Cabling Integrity:** Bounded canvas zoom (`75%–200%`) and drag-pan, magnetic snap-to-port rings (`24px` radius), duplicate port-pair prevention, wired/wireless/console media enforcement, automatic link cleanup on device removal, and synchronized port LEDs (`linkup` / `notconnect` / `err-disabled`).
 - **Offline Lab Pack & SHA-256 Verification:** Export a self-contained SHA-256 signed `netgit-academy-offline-pack.json` from the UI or CLI for air-gapped desktop study.
@@ -65,17 +66,15 @@ Each module includes:
 ```bash
 npm install
 npm run dev:web        # Start Vite dev server
-npm run test:engine    # Verify all 150 labs, 90-Day sprints, trial gating, Voice Mentor, cabling & Live Sim
+npm run test:engine    # Verify dynamic lab pack, 90-Day sprints, XP/Gotcha engine, OTP auth, Voice Mentor, cabling & Live Sim
 npm run build          # Type-check & build dist/ (also exposed as npm run build:web)
 npm run build:web      # Explicit web production bundle into dist/
 ```
 
-Optional Cloud Auth environment variables (falls back cleanly to 1-click Demo / Local account when omitted):
+Optional Supabase Email OTP environment variables (see `.env.example`; falls back cleanly to local-dev 6-digit OTP `123456` when omitted):
 - `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`
-- `VITE_FIREBASE_API_KEY`
-- `VITE_OAUTH_AUTHORIZE_URL`
 
-### 2. Regenerate 150 Labs & Build Desktop Offline Pack
+### 2. Regenerate Dynamic Labs & Build Desktop Offline Pack
 ```bash
 npm run generate:labs  # Deterministically regenerate packages/labs/*.json and solver fixtures
 npm run build:desktop  # Build dist/, package desktop/dist-pack/netgit-academy-offline-pack.json, write desktop/SHA256SUMS.txt

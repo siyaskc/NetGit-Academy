@@ -1,0 +1,220 @@
+{
+  "module": 17,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Defeat Double-Tagged VLAN Hopping (Native 99)",
+  "summary": "Apply Layer 2 switch hardening to stop rogue MAC spoofing, shut down unused jacks, and guard against VLAN hopping.",
+  "objective": "Enable `switchport port-security maximum 1` on Fa0/1, shut down Fa0/4, set native VLAN 99.",
+  "steps": [
+    "Open SW1 CLI -> `interface Fa0/1` -> `switchport port-security` -> `switchport port-security maximum 1`.",
+    "Shut down unused jack `Fa0/4` (`shutdown`). Set trunk native VLAN to unused VLAN 99."
+  ],
+  "hints": [
+    "Always quarantine unused physical switch ports so attackers cannot patch in undetected.",
+    "Check `show running-config` on SW1."
+  ],
+  "walkthrough": [
+    "SW1: `int Fa0/1` -> `switchport port-security` -> `switchport port-security maximum 1` -> `int Fa0/4` -> `shutdown` -> `vlan 99` -> `name BLACKHOLE` -> `int fa0/24` -> `switchport mode trunk` -> `switchport trunk native vlan 99`"
+  ],
+  "commandChips": [
+    {
+      "command": "switchport port-security",
+      "syntax": "switchport port-security [maximum <n>]",
+      "mode": "Interface Config",
+      "description": "Locks switchport access to verified MAC addresses to deter rogue jack spoofing.",
+      "example": "SW1(config-if)# switchport port-security maximum 1"
+    },
+    {
+      "command": "switchport access vlan",
+      "syntax": "switchport access vlan <id>",
+      "mode": "Interface Config",
+      "description": "Assigns an untagged L2 access port to the specified VLAN.",
+      "example": "SW1(config-if)# switchport access vlan 10"
+    },
+    {
+      "command": "switchport mode trunk",
+      "syntax": "switchport mode trunk",
+      "mode": "Interface Config",
+      "description": "Enables 802.1Q VLAN tagging across inter-switch or router links.",
+      "example": "SW1(config-if)# switchport mode trunk"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "Trusted-PC",
+        "type": "pc",
+        "x": 180,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 460,
+        "y": 185
+      },
+      {
+        "id": "SW2",
+        "name": "Core_SW",
+        "type": "l2switch",
+        "x": 730,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "SW2",
+          "Fa0/24"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.50.0.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SW1": {
+      "interfaces": {
+        "Fa0/4": {
+          "adminUp": true
+        },
+        "Fa0/24": {
+          "switchportMode": "trunk",
+          "nativeVlan": 1
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "port_security",
+      "label": "Port-Security enforced on SW1:Fa0/1 (max 1)",
+      "device": "SW1",
+      "interface": "Fa0/1",
+      "maxMac": 1
+    },
+    {
+      "id": "c2",
+      "type": "admin_down",
+      "label": "Unused port SW1:Fa0/4 quarantined (shutdown)",
+      "device": "SW1",
+      "interface": "Fa0/4"
+    },
+    {
+      "id": "c4",
+      "type": "native_vlan",
+      "label": "Trunk Fa0/24 hardened with Native VLAN 99",
+      "device": "SW1",
+      "interface": "Fa0/24",
+      "vlanId": 99
+    }
+  ],
+  "id": "139-anti-vlan-hopping-native-vlan-99",
+  "order": 139,
+  "moduleTitle": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Switching access edges and encrypted WAN tunnels remain exposed unless unused ports are quarantined, port-security bounds MACs, native VLANs shift off VLAN 1, and VPN peer paths converge. In this scenario involving Trusted-PC, SW1, Core_SW, your objective is straightforward: Enable `switchport port-security maximum 1` on Fa0/1, shut down Fa0/4, set native VLAN 99. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Enable `switchport port-security maximum 1` on Fa0/1, shut down Fa0/4, set native VLAN 99.",
+      "Confirm: Port-Security enforced on SW1:Fa0/1 (max 1)",
+      "Confirm: Unused port SW1:Fa0/4 quarantined (shutdown)",
+      "Confirm: Trunk Fa0/24 hardened with Native VLAN 99"
+    ],
+    "addressingGuide": [
+      {
+        "device": "Trusted-PC",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.10/24",
+        "vlanOrZone": "LAN Host",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/4",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "Unplugged / Optional"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "Trunk (All) · Native 1",
+        "cableHint": "patch -> SW2:Fa0/24"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Core_SW",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> SW1:Fa0/24"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Port-Security enforced on SW1:Fa0/1 (max 1)",
+        "instruction": "Enable switchport port-security on SW1:Fa0/1 with maximum 1."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "Unused port SW1:Fa0/4 quarantined (shutdown)",
+        "instruction": "Quarantine SW1:Fa0/4 via Ports tab (Admin Down) or CLI shutdown to isolate unused/rogue links."
+      },
+      {
+        "step": 3,
+        "checkId": "c4",
+        "title": "Trunk Fa0/24 hardened with Native VLAN 99",
+        "instruction": "Set 802.1Q native VLAN on SW1:Fa0/24 to VLAN 99 (switchport trunk native vlan 99)."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 138: Migrate Access Ports Off VLAN 1 + Lockdown (or toggle Review Mode in Settings).",
+      "Review Module 17: L2 Security, Spoofing & IPsec VPN Paths theory (Port-security, unused port quarantine, native VLAN, VPN peer transit)."
+    ],
+    "learnModuleLink": {
+      "module": 17,
+      "title": "Module 17: L2 Security, Spoofing & IPsec VPN Paths",
+      "conceptSummary": "Port-security, unused port quarantine, native VLAN, VPN peer transit"
+    }
+  }
+}

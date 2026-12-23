@@ -1,0 +1,280 @@
+{
+  "module": 13,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Enterprise Hub-Core Return Route Alignment",
+  "summary": "Add missing return path on Standby/Edge Core_R2 back to 10.120.1.0/24.",
+  "objective": "Configure `ip route 10.120.1.0 255.255.255.0 10.0.55.1` on R2.",
+  "steps": [
+    "Inspect link LEDs and routing tables across Core_R1 and Standby_R2.",
+    "Install return route 10.120.1.0/24 via 10.0.55.1 on R2."
+  ],
+  "hints": [
+    "Use Live Simulation to inspect forward vs return path behavior.",
+    "Check `show ip route` on R2."
+  ],
+  "walkthrough": [
+    "R2: `ip route 10.120.1.0 255.255.255.0 10.0.55.1`"
+  ],
+  "commandChips": [
+    {
+      "command": "ip route",
+      "syntax": "ip route <prefix> <mask> <next-hop>",
+      "mode": "Global Config",
+      "description": "Installs a persistent static Layer 3 route toward a remote subnet.",
+      "example": "R1(config)# ip route 10.20.0.0 255.255.255.0 10.0.12.2"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables an interface so Layer 1 link comes up.",
+      "example": "R1(config-if)# no shutdown"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "Core_R1",
+        "type": "router",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "R2",
+        "name": "Standby_R2",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "R2",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R2",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "10.120.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.120.1.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.220.1.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.220.1.100",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.120.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.0.55.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "10.220.1.0",
+          "mask": "255.255.255.0",
+          "nextHop": "10.0.55.2"
+        }
+      ]
+    },
+    "R2": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "10.0.55.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.220.1.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": []
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "Standby_R2 Gi0/0 is up/up",
+      "device": "R2",
+      "interface": "Gi0/0"
+    },
+    {
+      "id": "c2",
+      "type": "route_exists",
+      "label": "R2 knows route back to 10.120.1.0/24",
+      "device": "R2",
+      "prefix": "10.120.1.0",
+      "mask": "255.255.255.0"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 across redundant core",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "102-enterprise-hub-return-route-fix",
+  "order": 102,
+  "moduleTitle": "Module 13: Redundant Gateways & Core Transit",
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Dual-homed enterprise core topologies eliminate single points of failure with standby gateway transit and non-stop L2/L3 forwarding paths. In this scenario involving PC1, Core_R1, Standby_R2, and 1 more node(s), your objective is straightforward: Configure `ip route 10.120.1.0 255.255.255.0 10.0.55.1` on R2. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip route 10.120.1.0 255.255.255.0 10.0.55.1` on R2.",
+      "Confirm: Standby_R2 Gi0/0 is up/up",
+      "Confirm: R2 knows route back to 10.120.1.0/24",
+      "Confirm: PC1 reaches SRV1 across redundant core"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.120.1.10/24",
+        "vlanOrZone": "GW 10.120.1.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.120.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Core_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.0.55.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R2:Gi0/0"
+      },
+      {
+        "device": "Standby_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "10.0.55.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "Standby_R2",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.220.1.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.220.1.100/24",
+        "vlanOrZone": "GW 10.220.1.1",
+        "cableHint": "patch -> R2:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Standby_R2 Gi0/0 is up/up",
+        "instruction": "Select R2, open Ports tab or CLI interface Gi0/0, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R2 knows route back to 10.120.1.0/24",
+        "instruction": "Ensure R2 routing table contains 10.120.1.0/24."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 across redundant core",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 101: WAN Primary Down -> Bring Standby Online (or toggle Review Mode in Settings).",
+      "Review Module 13: Redundant Gateways & Core Transit theory (HSRP/VRRP core gateway resilience, SVI+router transit, failover)."
+    ],
+    "learnModuleLink": {
+      "module": 13,
+      "title": "Module 13: Redundant Gateways & Core Transit",
+      "conceptSummary": "HSRP/VRRP core gateway resilience, SVI+router transit, failover"
+    }
+  }
+}

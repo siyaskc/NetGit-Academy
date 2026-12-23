@@ -1344,6 +1344,58 @@ pushDhcpLab({
   },
 });
 
+pushLab(
+  {
+    slug: 'dhcp-dns-edge-lease-verification',
+    module: 6,
+    difficulty: 'Beginner',
+    estimatedMinutes: 7,
+    title: 'DHCP & DNS Edge Discovery Check',
+    summary: 'Configure DHCP pool + excluded reservations on R1 and verify leased clients reach the DNS server over UDP port 53.',
+    objective: 'Reserve 10.62.0.1–10.62.0.10, lease 10.62.0.0/24 addresses with DNS 10.92.0.53, and verify UDP/53 reachability to DNS-SRV.',
+    steps: [
+      'Exclude 10.62.0.1 through 10.62.0.10 on DHCP-RTR (`ip dhcp excluded-address 10.62.0.1 10.62.0.10`).',
+      'Create `ip dhcp pool EDGE_USERS`, set `network 10.62.0.0 255.255.255.0`, `default-router 10.62.0.1`, and `dns-server 10.92.0.53`.',
+      'Run `ip dhcp` on PC1 and verify UDP:53 reachability to DNS-SRV (`10.92.0.53`).',
+    ],
+    hints: [
+      'Always exclude the router interface IP before creating DHCP pools to prevent IP conflicts.',
+      'Check `show ip dhcp binding` on DHCP-RTR and `ipconfig` on PC1 to verify DNS Option 6 (`10.92.0.53`).',
+    ],
+    walkthrough: [
+      'R1: `ip dhcp excluded-address 10.62.0.1 10.62.0.10` -> `ip dhcp pool EDGE_USERS` -> `network 10.62.0.0 255.255.255.0` -> `default-router 10.62.0.1` -> `dns-server 10.92.0.53`',
+      'PC1: `ip dhcp`',
+    ],
+    commandChips: [CHIPS.pcGui, CHIPS.ping],
+    topology: {
+      devices: [
+        { id: 'PC1', name: 'PC1', type: 'pc', x: 150, y: 185 },
+        { id: 'SW1', name: 'SW1', type: 'l2switch', x: 380, y: 185 },
+        { id: 'R1', name: 'DHCP-RTR', type: 'router', x: 600, y: 185 },
+        { id: 'SRV1', name: 'DNS-SRV', type: 'server', catalogId: 'ad-dns-dhcp', x: 785, y: 185 },
+      ],
+      links: [
+        { from: ['PC1', 'Eth0'], to: ['SW1', 'Fa0/1'] },
+        { from: ['SW1', 'Fa0/24'], to: ['R1', 'Gi0/0'] },
+        { from: ['R1', 'Gi0/1'], to: ['SRV1', 'Eth0'] },
+      ],
+    },
+    initialConfig: {
+      R1: { interfaces: { 'Gi0/0': { ipAddress: '10.62.0.1', subnetMask: '255.255.255.0', adminUp: true }, 'Gi0/1': { ipAddress: '10.92.0.1', subnetMask: '255.255.255.0', adminUp: true } } },
+      SRV1: { defaultGateway: '10.92.0.1', interfaces: { Eth0: { ipAddress: '10.92.0.53', subnetMask: '255.255.255.0', adminUp: true } } },
+    },
+    checks: [
+      { id: 'c1', type: 'dhcp_lease', label: 'PC1 leased dynamic IP in 10.62.0.0/24', device: 'PC1', interface: 'Eth0', network: '10.62.0.0', mask: '255.255.255.0' },
+      { id: 'c2', type: 'ip_matches', label: 'PC1 default gateway set to 10.62.0.1', device: 'PC1', field: 'defaultGateway', ip: '10.62.0.1' },
+      { id: 'c3', type: 'must_reach', label: 'PC1 reaches DNS-SRV (UDP:53) cleanly', fromDevice: 'PC1', toTarget: 'SRV1', protocol: 'udp', destPort: 53 },
+    ],
+  },
+  [
+    { op: 'cli', dev: 'R1', cmds: ['en', 'conf t', 'ip dhcp excluded-address 10.62.0.1 10.62.0.10', 'ip dhcp pool EDGE_USERS', 'network 10.62.0.0 255.255.255.0', 'default-router 10.62.0.1', 'dns-server 10.92.0.53', 'end'] },
+    { op: 'cli', dev: 'PC1', cmds: ['ip dhcp'] },
+  ]
+);
+
 // ============================================================================
 // TIER 2 — SWITCHING & ROUTING / CCNA (M7:8, M8:8, M9:8, M10:9, M11:9 => Total 42, orders 45..86)
 // ============================================================================
@@ -2443,6 +2495,7 @@ pushNatLab({ slug: 'wan-edge-static-nat-dmz-publish', title: 'Publish DMZ Portal
 pushNatLab({ slug: 'branch-pat-with-default-route', title: 'WAN Branch PAT & Default Route Gate', lanPrefix: '10.86.1', wanIp: '203.0.118.1', srvIp: '198.51.100.86' });
 pushNatLab({ slug: 'enterprise-edge-pat-verification', title: 'Enterprise Edge PAT Verification', lanPrefix: '172.22.1', wanIp: '203.0.119.1', srvIp: '198.51.100.87' });
 pushNatLab({ slug: 'wan-nat-outage-triage-drill', title: 'WAN NAT Inside/Outside Triage Drill', lanPrefix: '10.88.1', wanIp: '203.0.120.1', srvIp: '198.51.100.88', invertedInit: true });
+pushNatLab({ slug: 'nat-overload-multi-subnet-audit', title: 'Dual-Subnet NAT Overload Verification', lanPrefix: '10.94.10', wanIp: '203.0.121.1', srvIp: '198.51.100.90' });
 
 // ============================================================================
 // TIER 4 — HARD SECURITY TRACK (M15:9, M16:10, M17:10, M18:9 => Total 38, orders 113..150)
@@ -2615,6 +2668,139 @@ pushFirewallAclLab({
 pushFirewallAclLab({ slug: 'protect-dmz-ssh-port-22', title: 'Block Untrusted SSH (TCP:22) to DMZ Server', proto: 'tcp', port: 22 });
 pushFirewallAclLab({ slug: 'protect-dmz-https-port-443', title: 'Filter Unauthorized HTTPS (TCP:443) Access', proto: 'tcp', port: 443 });
 pushFirewallAclLab({ slug: 'zero-trust-dmz-microsegmentation', title: 'Zero-Trust DMZ Micro-Segmentation Policy', proto: 'icmp' });
+
+pushLab(
+  {
+    slug: 'inter-vlan-acl-asymmetric-block',
+    module: 16,
+    difficulty: 'Advanced',
+    estimatedMinutes: 9,
+    title: 'Inter-VLAN Extended ACL Return-Path Triage',
+    summary: 'Repair an over-restrictive Router-on-a-Stick ACL blocking VLAN 10 HTTP/80 while enforcing a Telnet TCP/23 deny rule toward VLAN 20.',
+    objective: 'Rebuild ACL 110 on ROAS-R1 Gi0/0.10 to permit TCP/80 between VLAN 10 and VLAN 20 while dropping unauthorized TCP/23 Telnet.',
+    steps: [
+      'Inspect `show access-lists` and `show running-config` on ROAS-R1 to see why VLAN 10 -> VLAN 20 web access fails.',
+      'Reset ACL 110 (`no access-list 110`), deny Telnet (`deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23`), and permit authorized IP (`permit ip any any`).',
+    ],
+    hints: [
+      'Use `no access-list 110` in config mode to clear the broken rule order before adding clean rules.',
+      'Verify both HTTP (`TCP:80`) pass and Telnet (`TCP:23`) block using Check or Live Simulation.',
+    ],
+    walkthrough: [
+      'R1: `no access-list 110` -> `access-list 110 deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23` -> `access-list 110 permit ip any any`',
+    ],
+    commandChips: [CHIPS.acl, CHIPS.vlan, CHIPS.ping],
+    topology: {
+      devices: [
+        { id: 'HR_PC', name: 'HR-PC', type: 'pc', x: 145, y: 110 },
+        { id: 'ENG_PC', name: 'ENG-Web', type: 'server', catalogId: 'web-server', x: 145, y: 265 },
+        { id: 'SW1', name: 'SW1', type: 'l2switch', x: 410, y: 185 },
+        { id: 'R1', name: 'ROAS-R1', type: 'router', x: 675, y: 185 },
+      ],
+      links: [
+        { from: ['HR_PC', 'Eth0'], to: ['SW1', 'Fa0/1'] },
+        { from: ['ENG_PC', 'Eth0'], to: ['SW1', 'Fa0/2'] },
+        { from: ['SW1', 'Fa0/24'], to: ['R1', 'Gi0/0'] },
+      ],
+    },
+    initialConfig: {
+      HR_PC: { defaultGateway: '172.16.10.1', interfaces: { Eth0: { ipAddress: '172.16.10.10', subnetMask: '255.255.255.0', adminUp: true } } },
+      ENG_PC: { defaultGateway: '172.16.20.1', interfaces: { Eth0: { ipAddress: '172.16.20.10', subnetMask: '255.255.255.0', adminUp: true } } },
+      SW1: {
+        vlans: [{ id: 10, name: 'HR' }, { id: 20, name: 'ENG' }],
+        interfaces: {
+          'Fa0/1': { switchportMode: 'access', accessVlan: 10 },
+          'Fa0/2': { switchportMode: 'access', accessVlan: 20 },
+          'Fa0/24': { switchportMode: 'trunk', trunkAllowedVlans: [10, 20] },
+        },
+      },
+      R1: {
+        interfaces: {
+          'Gi0/0': { adminUp: true },
+          'Gi0/0.10': { encapsulationDot1q: 10, ipAddress: '172.16.10.1', subnetMask: '255.255.255.0', adminUp: true, aclIn: '110' },
+          'Gi0/0.20': { encapsulationDot1q: 20, ipAddress: '172.16.20.1', subnetMask: '255.255.255.0', adminUp: true },
+        },
+        acls: {
+          '110': {
+            id: '110',
+            type: 'extended',
+            rules: [{ action: 'deny', protocol: 'ip', source: 'any', destination: 'any' }],
+          },
+        },
+      },
+    },
+    checks: [
+      { id: 'c1', type: 'must_not_reach', label: 'ROAS-R1 blocks HR-PC Telnet (TCP:23) to ENG-Web', fromDevice: 'HR_PC', toTarget: 'ENG_PC', protocol: 'tcp', destPort: 23 },
+      { id: 'c2', type: 'must_reach', label: 'HR-PC reaches ENG-Web over HTTP (TCP:80)', fromDevice: 'HR_PC', toTarget: 'ENG_PC', protocol: 'tcp', destPort: 80 },
+    ],
+  },
+  [{ op: 'cli', dev: 'R1', cmds: ['en', 'conf t', 'no access-list 110', 'access-list 110 deny tcp 172.16.10.0 0.0.0.255 172.16.20.0 0.0.0.255 eq 23', 'access-list 110 permit ip any any', 'end'] }]
+);
+
+pushLab(
+  {
+    slug: 'firewall-policy-rule-order-shadow',
+    module: 16,
+    difficulty: 'Advanced',
+    estimatedMinutes: 8,
+    title: 'Firewall Policy Order & Shadowed Rule Fix',
+    summary: 'An early broad deny entry inside ACL 100 shadows valid HTTPS permit rules below it, cutting off DMZ portal users.',
+    objective: 'Fix rule ordering in FW1 ACL 100 so Corp-PC reaches DMZ-SRV on HTTPS TCP:443 while Untrusted-PC remains denied.',
+    steps: [
+      'Run `show access-lists` on FW1 and spot which line shadows HTTPS traffic from Corp-PC.',
+      'Replace ACL 100 in proper specific-to-general order (`deny host Untrusted-PC`, then `permit ip any any`).',
+    ],
+    hints: [
+      'Firewall ACLs stop evaluating on the first match — remove any broad `deny ip any any` at the top.',
+      'Run `no access-list 100` before adding the ordered `deny` and `permit` rules.',
+    ],
+    walkthrough: [
+      'FW1: `no access-list 100` -> `access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 443` -> `access-list 100 permit ip any any`',
+    ],
+    commandChips: [CHIPS.acl, CHIPS.ping],
+    topology: {
+      devices: [
+        { id: 'GOOD_PC', name: 'Corp-PC', type: 'pc', x: 145, y: 105 },
+        { id: 'BAD_PC', name: 'Untrusted-PC', type: 'laptop', x: 145, y: 265 },
+        { id: 'SW1', name: 'SW1', type: 'l2switch', x: 375, y: 185 },
+        { id: 'FW1', name: 'FW-EDGE', type: 'firewall', catalogId: 'firewall-fortigate', x: 565, y: 185 },
+        { id: 'SRV1', name: 'DMZ-Portal', type: 'server', catalogId: 'web-server', x: 765, y: 185 },
+      ],
+      links: [
+        { from: ['GOOD_PC', 'Eth0'], to: ['SW1', 'Fa0/1'] },
+        { from: ['BAD_PC', 'Eth0'], to: ['SW1', 'Fa0/2'] },
+        { from: ['SW1', 'Fa0/24'], to: ['FW1', 'Gi0/0'] },
+        { from: ['FW1', 'Gi0/1'], to: ['SRV1', 'Eth0'] },
+      ],
+    },
+    initialConfig: {
+      GOOD_PC: { defaultGateway: '192.168.10.1', interfaces: { Eth0: { ipAddress: '192.168.10.10', subnetMask: '255.255.255.0', adminUp: true } } },
+      BAD_PC: { defaultGateway: '192.168.10.1', interfaces: { Eth0: { ipAddress: '192.168.10.20', subnetMask: '255.255.255.0', adminUp: true } } },
+      SRV1: { defaultGateway: '10.10.10.1', interfaces: { Eth0: { ipAddress: '10.10.10.100', subnetMask: '255.255.255.0', adminUp: true } } },
+      FW1: {
+        interfaces: {
+          'Gi0/0': { ipAddress: '192.168.10.1', subnetMask: '255.255.255.0', adminUp: true, aclIn: '100' },
+          'Gi0/1': { ipAddress: '10.10.10.1', subnetMask: '255.255.255.0', adminUp: true },
+        },
+        acls: {
+          '100': {
+            id: '100',
+            type: 'extended',
+            rules: [
+              { action: 'deny', protocol: 'ip', source: 'any', destination: 'any' },
+              { action: 'permit', protocol: 'tcp', source: '192.168.10.10', wildcard: '0.0.0.0', destination: '10.10.10.100', destWildcard: '0.0.0.0', destPort: 443 },
+            ],
+          },
+        },
+      },
+    },
+    checks: [
+      { id: 'c1', type: 'must_not_reach', label: 'FW-EDGE blocks Untrusted-PC HTTPS (TCP:443)', fromDevice: 'BAD_PC', toTarget: 'SRV1', protocol: 'tcp', destPort: 443 },
+      { id: 'c2', type: 'must_reach', label: 'Corp-PC reaches DMZ-Portal HTTPS (TCP:443)', fromDevice: 'GOOD_PC', toTarget: 'SRV1', protocol: 'tcp', destPort: 443 },
+    ],
+  },
+  [{ op: 'cli', dev: 'FW1', cmds: ['en', 'conf t', 'no access-list 100', 'access-list 100 deny tcp host 192.168.10.20 host 10.10.10.100 eq 443', 'access-list 100 permit ip any any', 'end'] }]
+);
 
 // M17 (132..141): L2 Security, Spoofing Defense & IPsec VPN Concepts (10 labs)
 function pushPortSecLab({ slug, title, ifaceCheck = 'Fa0/1', unusedIface = 'Fa0/4', maxMac = 1, migrateVlan = false, native99 = false }) {
@@ -3027,6 +3213,132 @@ pushHardFaultDrill({
     { id: 'c3', type: 'interface_up', label: 'Core-R1 Gi0/1 up/up', device: 'R1', interface: 'Gi0/1' },
     { id: 'c4', type: 'ssh_configured', label: 'Edge-FW1 SSHv2 management verified', device: 'FW1' },
     { id: 'c5', type: 'must_reach', label: 'Sec-Client reaches Vault-SRV across all 4 layers', fromDevice: 'PC1', toTarget: 'SRV1' },
+  ],
+});
+
+pushLab(
+  {
+    slug: 'siem-syslog-alert-and-scan-triage',
+    module: 18,
+    difficulty: 'Advanced',
+    estimatedMinutes: 10,
+    title: 'SIEM Syslog Alert & Unauthorized Scan Triage',
+    summary: 'SOC alert triage reveals Audit-Kali scanning Vault-DB while NGFW-1 mistakenly drops Sec-Admin syslog streams headed to SIEM-01.',
+    objective: 'Reconfigure NGFW-1 ACL 105 to block Audit-Kali TCP:443 probes toward Vault-DB while restoring Sec-Admin UDP:514 telemetry to SIEM-01.',
+    steps: [
+      'Inspect `show access-lists` on NGFW-1 to spot the dropped UDP/514 rule and missing Kali quarantine.',
+      'Reset ACL 105 (`no access-list 105`), deny Audit-Kali (`10.40.0.99`) -> Vault-DB (`10.50.0.200`) TCP:443, and permit `ip any any`.',
+    ],
+    hints: [
+      'Syslog telemetry relies on UDP port 514; verify Sec-Admin -> SIEM-01 succeeds while Audit-Kali -> Vault-DB drops.',
+      'Use `diagnose sys status` and `show access-lists` on NGFW-1.',
+    ],
+    walkthrough: [
+      'NGFW-1: `no access-list 105` -> `access-list 105 deny tcp host 10.40.0.99 host 10.50.0.200 eq 443` -> `access-list 105 permit ip any any`',
+    ],
+    commandChips: [CHIPS.acl, CHIPS.ping],
+    topology: {
+      devices: [
+        { id: 'SEC_PC', name: 'Sec-Admin', type: 'pc', x: 135, y: 110 },
+        { id: 'KALI1', name: 'Audit-Kali', type: 'pc', catalogId: 'kali-auditor', x: 135, y: 265 },
+        { id: 'SW1', name: 'SW-SOC', type: 'l2switch', x: 350, y: 185 },
+        { id: 'FW1', name: 'NGFW-1', type: 'firewall', catalogId: 'firewall-ngfw', x: 555, y: 185 },
+        { id: 'SIEM1', name: 'SIEM-01', type: 'server', catalogId: 'siem-node', x: 775, y: 110 },
+        { id: 'DB1', name: 'Vault-DB', type: 'server', catalogId: 'db-server', x: 775, y: 265 },
+      ],
+      links: [
+        { from: ['SEC_PC', 'Eth0'], to: ['SW1', 'Fa0/1'] },
+        { from: ['KALI1', 'Eth0'], to: ['SW1', 'Fa0/2'] },
+        { from: ['SW1', 'Fa0/24'], to: ['FW1', 'Gi0/0'] },
+        { from: ['FW1', 'Gi0/1'], to: ['SIEM1', 'Eth0'] },
+        { from: ['FW1', 'Gi0/2'], to: ['DB1', 'Eth0'] },
+      ],
+    },
+    initialConfig: {
+      SEC_PC: { defaultGateway: '10.40.0.1', interfaces: { Eth0: { ipAddress: '10.40.0.10', subnetMask: '255.255.255.0', adminUp: true } } },
+      KALI1: { defaultGateway: '10.40.0.1', interfaces: { Eth0: { ipAddress: '10.40.0.99', subnetMask: '255.255.255.0', adminUp: true } } },
+      SIEM1: { defaultGateway: '10.50.0.1', interfaces: { Eth0: { ipAddress: '10.50.0.100', subnetMask: '255.255.255.0', adminUp: true } } },
+      DB1: { defaultGateway: '10.60.0.1', interfaces: { Eth0: { ipAddress: '10.60.0.200', subnetMask: '255.255.255.0', adminUp: true } } },
+      FW1: {
+        interfaces: {
+          'Gi0/0': { ipAddress: '10.40.0.1', subnetMask: '255.255.255.0', adminUp: true, aclIn: '105' },
+          'Gi0/1': { ipAddress: '10.50.0.1', subnetMask: '255.255.255.0', adminUp: true },
+          'Gi0/2': { ipAddress: '10.60.0.1', subnetMask: '255.255.255.0', adminUp: true },
+        },
+        acls: {
+          '105': {
+            id: '105',
+            type: 'extended',
+            rules: [
+              { action: 'deny', protocol: 'udp', source: '10.40.0.10', wildcard: '0.0.0.0', destination: '10.50.0.100', destWildcard: '0.0.0.0', destPort: 514 },
+              { action: 'permit', protocol: 'ip', source: 'any', destination: 'any' },
+            ],
+          },
+        },
+      },
+    },
+    checks: [
+      { id: 'c1', type: 'must_reach', label: 'Sec-Admin streams syslog UDP:514 to SIEM-01', fromDevice: 'SEC_PC', toTarget: 'SIEM1', protocol: 'udp', destPort: 514 },
+      { id: 'c2', type: 'must_not_reach', label: 'Audit-Kali TCP:443 pivot to Vault-DB is blocked', fromDevice: 'KALI1', toTarget: 'DB1', protocol: 'tcp', destPort: 443 },
+    ],
+  },
+  [{ op: 'cli', dev: 'FW1', cmds: ['en', 'conf t', 'no access-list 105', 'access-list 105 deny tcp host 10.40.0.99 host 10.60.0.200 eq 443', 'access-list 105 permit ip any any', 'end'] }]
+);
+
+pushHardFaultDrill({
+  slug: 'hard-drill-9-edge-nat-acl-outage',
+  title: 'Hard Drill 9: Edge NAT & Firewall Policy Outage',
+  baseDevices: [
+    { id: 'PC1', name: 'Branch-PC', type: 'pc', x: 135, y: 185 },
+    { id: 'FW1', name: 'Edge-FW', type: 'firewall', catalogId: 'firewall-fortigate', x: 350, y: 185 },
+    { id: 'R1', name: 'WAN-Core', type: 'router', x: 565, y: 185 },
+    { id: 'SRV1', name: 'Cloud-API', type: 'server', catalogId: 'web-server', x: 775, y: 185 },
+  ],
+  baseLinks: [
+    { from: ['PC1', 'Eth0'], to: ['FW1', 'Gi0/0'] },
+    { from: ['FW1', 'Gi0/1'], to: ['R1', 'Gi0/0'] },
+    { from: ['R1', 'Gi0/1'], to: ['SRV1', 'Eth0'] },
+  ],
+  baseInitial: {
+    PC1: { defaultGateway: '192.168.55.1', interfaces: { Eth0: { ipAddress: '192.168.55.10', subnetMask: '255.255.255.0', adminUp: true } } },
+    SRV1: { defaultGateway: '198.51.100.1', interfaces: { Eth0: { ipAddress: '198.51.100.55', subnetMask: '255.255.255.0', adminUp: true } } },
+    FW1: {
+      interfaces: {
+        'Gi0/0': { ipAddress: '192.168.55.1', subnetMask: '255.255.255.0', adminUp: true, natRole: 'inside', aclIn: '100' },
+        'Gi0/1': { ipAddress: '203.0.125.1', subnetMask: '255.255.255.252', adminUp: true, natRole: 'outside' },
+      },
+      staticRoutes: [{ prefix: '0.0.0.0', mask: '0.0.0.0', nextHop: '203.0.125.2' }],
+      acls: {
+        '1': { id: '1', type: 'standard', rules: [{ action: 'permit', source: '192.168.55.0', wildcard: '0.0.0.255' }] },
+        '100': { id: '100', type: 'extended', rules: [{ action: 'permit', protocol: 'ip', source: 'any', destination: 'any' }] },
+      },
+      natOverload: [{ aclId: '1', interfaceName: 'Gi0/1' }],
+    },
+    R1: {
+      interfaces: {
+        'Gi0/0': { ipAddress: '203.0.125.2', subnetMask: '255.255.255.252', adminUp: true },
+        'Gi0/1': { ipAddress: '198.51.100.1', subnetMask: '255.255.255.0', adminUp: true },
+      },
+    },
+  },
+  faults: [
+    {
+      id: 'hd9-wan-acl',
+      title: 'Edge Firewall WAN Down & Prepended Deny',
+      difficulty: 'SECURITY',
+      symptom: 'Branch-PC cannot reach Cloud-API; Edge-FW Gi0/1 is down or ACL 100 drops branch traffic.',
+      rootCause: 'Edge-FW Gi0/1 was shut down and ACL 100 received a top deny for 192.168.55.10.',
+      fixHint: 'Run `no shutdown` on Edge-FW Gi0/1 and clear the rogue top deny in ACL 100.',
+      mutations: [
+        { type: 'shutdown_interface', device: 'FW1', interface: 'Gi0/1' },
+        { type: 'add_acl_rule', device: 'FW1', aclId: '100', action: 'deny', source: '192.168.55.10', wildcard: '0.0.0.0', prepend: true },
+      ],
+    },
+  ],
+  checks: [
+    { id: 'c1', type: 'interface_up', label: 'Edge-FW Gi0/1 up/up', device: 'FW1', interface: 'Gi0/1' },
+    { id: 'c2', type: 'nat_configured', label: 'Edge-FW NAT roles & PAT overload configured', device: 'FW1', insideInterface: 'Gi0/0', outsideInterface: 'Gi0/1' },
+    { id: 'c3', type: 'must_reach', label: 'Branch-PC reaches Cloud-API over PAT', fromDevice: 'PC1', toTarget: 'SRV1' },
   ],
 });
 

@@ -1,0 +1,265 @@
+{
+  "module": 14,
+  "difficulty": "Advanced",
+  "estimatedMinutes": 7,
+  "title": "Publish DMZ Portal via Static NAT",
+  "summary": "Publish internal DMZ host 192.168.85.10 via 1:1 Static NAT (209.165.200.50) on Gi0/1 outside interface.",
+  "objective": "Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.85.",
+  "steps": [
+    "Verify NAT interface roles (`Gi0/0 = inside`, `Gi0/1 = outside`).",
+    "Configure `ip nat inside source static 192.168.85.10 209.165.200.50`."
+  ],
+  "hints": [
+    "Remember ISP router only knows how to reply to public WAN subnet IPs, NOT private LAN prefixes.",
+    "Inspect NAT translations with `show ip nat translations`."
+  ],
+  "walkthrough": [
+    "R1: `int g0/0` -> `ip nat inside` -> `int g0/1` -> `ip nat outside` -> `exit` -> `ip nat inside source static 192.168.85.10 209.165.200.50`"
+  ],
+  "commandChips": [
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Summarizes interface IPs, admin/link status (up, notconnect, down), and line protocol.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "ping",
+      "syntax": "ping <target-ip>",
+      "mode": "Privileged EXEC",
+      "description": "Tests bidirectional ICMP Echo reachability across connected subnets.",
+      "example": "PC1# ping 192.168.10.1"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "DMZ_Web",
+        "type": "server",
+        "x": 135,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "Edge_R1",
+        "type": "router",
+        "x": 350,
+        "y": 185
+      },
+      {
+        "id": "ISP",
+        "name": "ISP",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "Ext_Client",
+        "type": "server",
+        "x": 765,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "ISP",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "ISP",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.85.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.85.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "198.51.100.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "198.51.100.85",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.85.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "203.0.117.1",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "0.0.0.0",
+          "mask": "0.0.0.0",
+          "nextHop": "203.0.117.2"
+        }
+      ]
+    },
+    "ISP": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "203.0.117.2",
+          "subnetMask": "255.255.255.252",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "198.51.100.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      },
+      "staticRoutes": [
+        {
+          "prefix": "209.165.200.0",
+          "mask": "255.255.255.0",
+          "nextHop": "203.0.117.1"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "type": "nat_configured",
+      "label": "Edge_R1 NAT roles and translation rule configured",
+      "device": "R1",
+      "insideInterface": "Gi0/0",
+      "outsideInterface": "Gi0/1"
+    },
+    {
+      "id": "c2",
+      "type": "must_reach",
+      "label": "DMZ_Web reaches Ext_Client via NAT",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "id": "110-wan-edge-static-nat-dmz-publish",
+  "order": 110,
+  "moduleTitle": "Module 14: WAN Edge, Static NAT & PAT Overload",
+  "track": "CCNP",
+  "briefing": {
+    "scenario": "Private RFC1918 LAN addresses cannot route publicly without inside/outside NAT roles, PAT overload translation, or 1:1 DMZ static bindings. In this scenario involving DMZ_Web, Edge_R1, ISP, and 1 more node(s), your objective is straightforward: Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.85. Completing every verification check guarantees deterministic L1–L3 forwarding before handing the topology over to live production traffic.",
+    "objectives": [
+      "Configure `ip nat inside` on Gi0/0, `ip nat outside` on Gi0/1, and translation rules so traffic reaches ISP 198.51.100.85.",
+      "Confirm: Edge_R1 NAT roles and translation rule configured",
+      "Confirm: DMZ_Web reaches Ext_Client via NAT"
+    ],
+    "addressingGuide": [
+      {
+        "device": "DMZ_Web",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.85.10/24",
+        "vlanOrZone": "GW 192.168.85.1",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "Edge_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.85.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "Edge_R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "203.0.117.1/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> ISP:Gi0/0"
+      },
+      {
+        "device": "ISP",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "203.0.117.2/30",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> R1:Gi0/1"
+      },
+      {
+        "device": "ISP",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "198.51.100.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "Ext_Client",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "198.51.100.85/24",
+        "vlanOrZone": "GW 198.51.100.1",
+        "cableHint": "patch -> ISP:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "Edge_R1 NAT roles and translation rule configured",
+        "instruction": "Verify R1 marks Gi0/0 as ip nat inside and Gi0/1 as ip nat outside with translation rules."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "DMZ_Web reaches Ext_Client via NAT",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 109: Corporate Branch PAT Overload Egress (or toggle Review Mode in Settings).",
+      "Review Module 14: WAN Edge, Static NAT & PAT Overload theory (NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT)."
+    ],
+    "learnModuleLink": {
+      "module": 14,
+      "title": "Module 14: WAN Edge, Static NAT & PAT Overload",
+      "conceptSummary": "NAT inside/outside roles, PAT overload ACLs, 1:1 DMZ web NAT"
+    }
+  }
+}

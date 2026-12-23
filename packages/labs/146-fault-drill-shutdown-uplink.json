@@ -1,0 +1,290 @@
+{
+  "id": "146-fault-drill-shutdown-uplink",
+  "module": 18,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 7,
+  "title": "Fault Drill: Shutdown Uplink",
+  "summary": "Randomly disables a critical switch or router uplink port. Inspect port LEDs and interface tables to restore traffic.",
+  "objective": "Locate the administratively disabled interface and bring it back up so PC1 reaches SRV1 (10.50.0.50).",
+  "steps": [
+    "Inspect hardware LEDs and red cables on the topology canvas.",
+    "Check the Ports tab or run `show ip interface brief` on R1 and SW1.",
+    "Bring the disabled port back to Admin Up (`no shutdown`).",
+    "Click Check Lab to verify and unlock the root-cause breakdown."
+  ],
+  "hints": [
+    "Look closely at every chassis port LED — dark/red links indicate which end was shut down."
+  ],
+  "commandChips": [
+    {
+      "command": "Ports Tab",
+      "syntax": "Click Device -> Ports Tab",
+      "mode": "Visual Inspector",
+      "description": "Inspects port speeds, LED states, VLAN membership, and toggles Admin Up / Shutdown.",
+      "example": "R1 Gi0/0 -> Admin Up"
+    },
+    {
+      "command": "show ip interface brief",
+      "syntax": "show ip interface brief",
+      "mode": "Privileged EXEC",
+      "description": "Prints every interface IP, physical status, and line protocol state.",
+      "example": "R1# show ip interface brief"
+    },
+    {
+      "command": "no shutdown",
+      "syntax": "no shutdown",
+      "mode": "Interface Config",
+      "description": "Administratively enables the interface so link LEDs go green when cabled to an active peer.",
+      "example": "R1(config-if)# no shutdown"
+    }
+  ],
+  "topology": {
+    "devices": [
+      {
+        "id": "PC1",
+        "name": "PC1",
+        "type": "pc",
+        "x": 120,
+        "y": 185
+      },
+      {
+        "id": "SW1",
+        "name": "SW1",
+        "type": "l2switch",
+        "x": 340,
+        "y": 185
+      },
+      {
+        "id": "R1",
+        "name": "R1",
+        "type": "router",
+        "x": 560,
+        "y": 185
+      },
+      {
+        "id": "SRV1",
+        "name": "SRV1",
+        "type": "server",
+        "x": 780,
+        "y": 185
+      }
+    ],
+    "links": [
+      {
+        "from": [
+          "PC1",
+          "Eth0"
+        ],
+        "to": [
+          "SW1",
+          "Fa0/1"
+        ]
+      },
+      {
+        "from": [
+          "SW1",
+          "Fa0/24"
+        ],
+        "to": [
+          "R1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "from": [
+          "R1",
+          "Gi0/1"
+        ],
+        "to": [
+          "SRV1",
+          "Eth0"
+        ]
+      }
+    ]
+  },
+  "initialConfig": {
+    "PC1": {
+      "defaultGateway": "192.168.50.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "192.168.50.10",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "R1": {
+      "interfaces": {
+        "Gi0/0": {
+          "ipAddress": "192.168.50.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        },
+        "Gi0/1": {
+          "ipAddress": "10.50.0.1",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    },
+    "SRV1": {
+      "defaultGateway": "10.50.0.1",
+      "interfaces": {
+        "Eth0": {
+          "ipAddress": "10.50.0.50",
+          "subnetMask": "255.255.255.0",
+          "adminUp": true
+        }
+      }
+    }
+  },
+  "faults": [
+    {
+      "id": "m10-shut-r1-gi01",
+      "title": "R1 Server Uplink Administratively Down",
+      "difficulty": "CCENT",
+      "symptom": "PC1 reaches R1 (192.168.50.1), but fails to reach SRV1 (10.50.0.50).",
+      "rootCause": "R1 Gi0/1 was left administratively shut down.",
+      "fixHint": "Enable Gi0/1 in R1 Ports tab or via `no shutdown`.",
+      "mutations": [
+        {
+          "type": "shutdown_interface",
+          "device": "R1",
+          "interface": "Gi0/1"
+        }
+      ]
+    },
+    {
+      "id": "m10-shut-sw1-fa24",
+      "title": "Switch Uplink Fa0/24 Disabled",
+      "difficulty": "CCENT",
+      "symptom": "PC1 cannot reach its default gateway 192.168.50.1 across SW1.",
+      "rootCause": "SW1 uplink Fa0/24 to R1 was shut down.",
+      "fixHint": "Enable Fa0/24 on SW1.",
+      "mutations": [
+        {
+          "type": "shutdown_interface",
+          "device": "SW1",
+          "interface": "Fa0/24"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "c1",
+      "type": "interface_up",
+      "label": "SW1 Fa0/24 is up/up",
+      "device": "SW1",
+      "interface": "Fa0/24"
+    },
+    {
+      "id": "c2",
+      "type": "interface_up",
+      "label": "R1 Gi0/1 is up/up",
+      "device": "R1",
+      "interface": "Gi0/1"
+    },
+    {
+      "id": "c3",
+      "type": "must_reach",
+      "label": "PC1 reaches SRV1 (10.50.0.50)",
+      "fromDevice": "PC1",
+      "toTarget": "SRV1"
+    }
+  ],
+  "walkthrough": [
+    "Inspect red links / Ports tab on SW1 (Fa0/24) and R1 (Gi0/1) -> toggle disabled port to Admin Up"
+  ],
+  "order": 146,
+  "moduleTitle": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+  "track": "SECURITY",
+  "briefing": {
+    "scenario": "Real-world severity-1 outages combine simultaneous physical, VLAN, routing, NAT, and firewall failures that must be isolated methodically layer by layer. Across PC1, SW1, R1, and 1 more node(s), an unplanned configuration drift or link disruption just triggered an active incident: \"PC1 reaches R1 (192.168.50.1), but fails to reach SRV1 (10.50.0.50).\" Without methodical bottom-up verification, downstream hosts fail silently or bypass intended policies. Your task is to inspect live device state, pinpoint the root cause, and restore verified behavior while keeping security controls intact.",
+    "objectives": [
+      "Locate the administratively disabled interface and bring it back up so PC1 reaches SRV1 (10.50.0.50).",
+      "Confirm: SW1 Fa0/24 is up/up",
+      "Confirm: R1 Gi0/1 is up/up",
+      "Confirm: PC1 reaches SRV1 (10.50.0.50)"
+    ],
+    "addressingGuide": [
+      {
+        "device": "PC1",
+        "role": "Workstation",
+        "interfaceName": "Eth0",
+        "ipOrMask": "192.168.50.10/24",
+        "vlanOrZone": "GW 192.168.50.1",
+        "cableHint": "patch -> SW1:Fa0/1"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/1",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> PC1:Eth0"
+      },
+      {
+        "device": "SW1",
+        "role": "L2 Switch",
+        "interfaceName": "Fa0/24",
+        "ipOrMask": "L2 Switchport",
+        "vlanOrZone": "VLAN 1 Default",
+        "cableHint": "patch -> R1:Gi0/0"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/0",
+        "ipOrMask": "192.168.50.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SW1:Fa0/24"
+      },
+      {
+        "device": "R1",
+        "role": "Router",
+        "interfaceName": "Gi0/1",
+        "ipOrMask": "10.50.0.1/24",
+        "vlanOrZone": "L3 Routed",
+        "cableHint": "patch -> SRV1:Eth0"
+      },
+      {
+        "device": "SRV1",
+        "role": "Server",
+        "interfaceName": "Eth0",
+        "ipOrMask": "10.50.0.50/24",
+        "vlanOrZone": "GW 10.50.0.1",
+        "cableHint": "patch -> R1:Gi0/1"
+      }
+    ],
+    "stepTasks": [
+      {
+        "step": 1,
+        "checkId": "c1",
+        "title": "SW1 Fa0/24 is up/up",
+        "instruction": "Select SW1, open Ports tab or CLI interface Fa0/24, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 2,
+        "checkId": "c2",
+        "title": "R1 Gi0/1 is up/up",
+        "instruction": "Select R1, open Ports tab or CLI interface Gi0/1, and ensure administrative state is up (no shutdown) with a connected peer link."
+      },
+      {
+        "step": 3,
+        "checkId": "c3",
+        "title": "PC1 reaches SRV1 (10.50.0.50)",
+        "instruction": "Send PDU or ping from PC1 to SRV1 and verify bidirectional reply."
+      }
+    ],
+    "prerequisites": [
+      "Pass Lab 145: Multi-Site Encrypted Tunnel Verification (or toggle Review Mode in Settings).",
+      "Review Module 18: Hard Red/Blue Fault Drills & Capstones theory (Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills)."
+    ],
+    "learnModuleLink": {
+      "module": 18,
+      "title": "Module 18: Hard Red/Blue Fault Drills & Capstones",
+      "conceptSummary": "Multi-fault L1/L2/L3 outages, SIEM/ACL triage, capstone drills"
+    }
+  }
+}

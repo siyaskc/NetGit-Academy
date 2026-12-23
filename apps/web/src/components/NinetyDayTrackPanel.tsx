@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { LabDefinition, LabLockStatus } from '@netgit/engine';
-import { AuthSession, FREE_TRIAL_LAB_LIMIT, canAccessLabWithTrial } from '../auth/trialGate';
+import { AuthSession, canAccessLabWithTrial } from '../auth/trialGate';
 import { NINETY_DAY_PHASES, buildNinetyDayRoadmap, getActiveSprintWeek } from '../tracks/ninetyDayTrack';
 
 interface NinetyDayTrackPanelProps {
@@ -197,7 +197,6 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                       const done = completedSet.has(lab.id);
                       const trialAccess = canAccessLabWithTrial(lab, session);
                       const seqUnlocked = Boolean(lockMap[lab.id]?.unlocked);
-                      const isFreeLab = lab.order <= FREE_TRIAL_LAB_LIMIT;
                       const isFault = Boolean(lab.faults && lab.faults.length > 0);
 
                       return (
@@ -232,11 +231,6 @@ export const NinetyDayTrackPanel: React.FC<NinetyDayTrackPanelProps> = ({
                                 <span>Lab {String(lab.order).padStart(3, '0')}</span>
                                 <span>·</span>
                                 <span>M{lab.module}</span>
-                                {!session.signedIn && isFreeLab && (
-                                  <span className="px-1.5 py-0.2 rounded bg-[#059669]/10 text-[#059669]">
-                                    Free Trial
-                                  </span>
-                                )}
                                 {!trialAccess.allowed && (
                                   <span className="px-1.5 py-0.2 rounded bg-[var(--ng-accent-soft)] text-[var(--ng-accent)]">
                                     Sign In
