@@ -1,4 +1,4 @@
-eac444cb8f99d1eb8ac982c148794a4223a645b30c7d9cb139a44f9b021563d3  dist-pack/netgit-academy-offline-pack.json
+9701d92c25b252455136ac317f0051570f167f7a2337f5e73a2fb6e68cbbd603  dist-pack/netgit-academy-offline-pack.json
 06f978164542d6bbc6669e19050ef46242ded10d4b86fa179909c1270275cf47  launcher.py
 22f2cd36770057073efd3cc09bc73f6babb1cab15eb0adf1c3d604fa35d25e5c  main.js
-3f0483508c571bade457c3cd8035042ca66dd660a9f52df9f12bbab428be98d5  ../dist/index.html
+7ce236a7a7ff7e100f4e67b1c161602300e6f81036c8cfdbc38f44a9e0756421  ../dist/index.html

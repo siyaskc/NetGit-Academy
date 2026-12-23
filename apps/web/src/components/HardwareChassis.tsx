@@ -346,14 +346,14 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
       />
       <rect x="-56" y="-36" width="3.5" height="68" rx="1.5" fill={accent} />
 
-      {/* Bundled / GitHub-Hosted Device SVG Artwork */}
+      {/* Self-Hosted 3D Device SVG Artwork (centered with badge clearance) */}
       {imgFallbackIdx < assetUrls.length ? (
         <image
           href={assetUrls[imgFallbackIdx]}
-          x="-28"
-          y="-34"
-          width="56"
-          height="42"
+          x="-27"
+          y="-32"
+          width="54"
+          height="39"
           preserveAspectRatio="xMidYMid meet"
           onError={() => setImgFallbackIdx((prev) => prev + 1)}
         />
@@ -382,18 +382,20 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
         </g>
       )}
 
-      {/* Top-right Role / STP Root Badge */}
-      <text
-        x="49"
-        y="-25"
-        textAnchor="end"
-        fill={isStpRoot ? 'var(--ng-accent)' : 'var(--ng-muted)'}
-        fontSize="5.2"
-        fontWeight="700"
-        fontFamily="JetBrains Mono, monospace"
-      >
-        {isStpRoot ? 'ROOT' : spec?.shortCode ?? 'DEV'}
-      </text>
+      {/* Top-right Role / STP Root Pill (clear of artwork & edge accent) */}
+      <g transform="translate(51, -30)">
+        <text
+          x="0"
+          y="4"
+          textAnchor="end"
+          fill={isStpRoot ? 'var(--ng-accent)' : 'var(--ng-muted)'}
+          fontSize="5"
+          fontWeight="700"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          {isStpRoot ? 'ROOT' : spec?.shortCode ?? 'DEV'}
+        </text>
+      </g>
 
       {/* Recessed Bottom RJ-45 / SFP / WLAN Port Strip */}
       <rect
@@ -408,8 +410,8 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
       />
       {layouts.map(renderPortSocket)}
 
-      {/* Hostname & Vendor/IP Caption Pill */}
-      <g transform="translate(0, 42)">
+      {/* Hostname & Vendor/IP Caption Pill (clean clearance below frame/ports) */}
+      <g transform="translate(0, 44)">
         <rect
           x="-54"
           y="-7.5"

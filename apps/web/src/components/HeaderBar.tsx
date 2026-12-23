@@ -78,24 +78,24 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenSettings,
 }) => {
   return (
-    <header className="h-12 shrink-0 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 sm:px-4 flex items-center justify-between gap-2 z-20">
+    <header className="h-12 shrink-0 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 flex items-center justify-between gap-2 z-20 overflow-hidden">
       {/* Left: Brand + Slim Track / Lab Selector */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1">
         <div className="flex items-center gap-2 shrink-0">
-          <NetGitLogo className="w-6 h-6" />
-          <span className="hidden xl:inline font-semibold tracking-tight text-sm text-[var(--ng-text)]">
+          <NetGitLogo className="w-6 h-6 shrink-0" />
+          <span className="hidden sm:inline font-semibold tracking-tight text-sm text-[var(--ng-text)] whitespace-nowrap">
             NetGit Academy
           </span>
         </div>
 
-        <span className="hidden xl:inline-block h-4 w-px bg-[var(--ng-border)]" />
+        <span className="hidden md:inline-block h-4 w-px bg-[var(--ng-border)] shrink-0" />
 
         <button
           type="button"
           onClick={onToggleCurriculum}
           aria-expanded={curriculumOpen}
           title="Select Track, Module, or Lab (18 Modules · 150 Labs)"
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors min-w-0 max-w-[180px] md:max-w-[240px] xl:max-w-[300px] ${
+          className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs border transition-colors min-w-0 max-w-[165px] lg:max-w-[215px] 2xl:max-w-[280px] whitespace-nowrap ${
             curriculumOpen
               ? 'bg-[var(--ng-accent)]/15 border-[var(--ng-accent)] text-[var(--ng-text)]'
               : 'bg-[var(--ng-bg)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
@@ -139,24 +139,24 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       </div>
 
       {/* Right Controls: Mode Switch, Live Sim, Check Lab, Auth Status/Sign Out, Theme Switcher, Desktop, Focus, Settings */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
         <div
           role="tablist"
           aria-label="Workspace Mode"
-          className="inline-flex rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5"
+          className="inline-flex items-center h-8 rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5 shrink-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={!sandboxMode && workspaceSection === 'learn'}
             onClick={() => onSectionChange('learn')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors whitespace-nowrap ${
               !sandboxMode && workspaceSection === 'learn'
                 ? 'bg-[var(--ng-accent)] text-white'
                 : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
           >
-            <BookOpen className="w-3 h-3" />
+            <BookOpen className="w-3 h-3 shrink-0" />
             <span>Learn</span>
           </button>
           <button
@@ -164,13 +164,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             role="tab"
             aria-selected={!sandboxMode && workspaceSection === 'lab'}
             onClick={() => onSectionChange('lab')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors whitespace-nowrap ${
               !sandboxMode && workspaceSection === 'lab'
                 ? 'bg-[var(--ng-accent)] text-white'
                 : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
           >
-            <Cpu className="w-3 h-3" />
+            <Cpu className="w-3 h-3 shrink-0" />
             <span>Lab</span>
           </button>
           <button
@@ -178,28 +178,28 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             role="tab"
             aria-selected={!sandboxMode && workspaceSection === 'track'}
             onClick={() => onSectionChange('track')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors whitespace-nowrap ${
               !sandboxMode && workspaceSection === 'track'
                 ? 'bg-[var(--ng-accent)] text-white'
                 : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
           >
-            <Calendar className="w-3 h-3" />
-            <span className="hidden sm:inline">90-Day</span>
+            <Calendar className="w-3 h-3 shrink-0" />
+            <span className="hidden md:inline">90-Day</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={sandboxMode || workspaceSection === 'sandbox'}
             onClick={() => onSectionChange('sandbox')}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors whitespace-nowrap ${
               sandboxMode || workspaceSection === 'sandbox'
                 ? 'bg-[var(--ng-accent)] text-white'
                 : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
             title="Custom Sandbox Topology Builder"
           >
-            <Boxes className="w-3 h-3" />
+            <Boxes className="w-3 h-3 shrink-0" />
             <span>Sandbox</span>
           </button>
         </div>
@@ -209,14 +209,14 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             onClick={onToggleSimMode}
             title="Toggle Live Simulation (Hop-by-Hop Packet Trace)"
-            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+            className={`inline-flex items-center gap-1 h-8 px-2 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
               simMode === 'simulation'
                 ? 'bg-[#10B981]/15 border-[#10B981] text-[#10B981]'
                 : 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
             }`}
           >
-            <Activity className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Live Sim</span>
+            <Activity className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">Live Sim</span>
           </button>
         )}
 
@@ -224,33 +224,33 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onCheckLab}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors"
+            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors whitespace-nowrap shrink-0"
           >
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>Check Lab</span>
           </button>
         )}
 
         {/* Auth Status & Email Sign-In / Sign-Out */}
         {session.signedIn ? (
-          <div className="inline-flex items-center rounded-md border border-[#10B981]/40 bg-[#10B981]/10 overflow-hidden">
+          <div className="inline-flex items-center h-8 rounded-md border border-[#10B981]/40 bg-[#10B981]/10 overflow-hidden shrink-0">
             <button
               type="button"
               onClick={onOpenSignIn}
               title={`Signed in as ${session.email}`}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-[#10B981]"
+              className="inline-flex items-center gap-1 h-full px-2 text-xs font-medium text-[#10B981] whitespace-nowrap"
             >
               <UserCheck className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline max-w-[100px] truncate">{session.displayName}</span>
+              <span className="hidden lg:inline max-w-[96px] truncate">{session.displayName}</span>
             </button>
             <button
               type="button"
               onClick={onSignOut}
               title="Sign Out"
-              className="inline-flex items-center gap-1 px-1.5 py-1.5 border-l border-[#10B981]/30 text-[11px] font-medium text-[var(--ng-muted)] hover:text-[#EF4444] transition-colors"
+              className="inline-flex items-center gap-1 h-full px-2 border-l border-[#10B981]/30 text-[11px] font-medium text-[var(--ng-muted)] hover:text-[#EF4444] transition-colors whitespace-nowrap"
             >
-              <LogOut className="w-3 h-3" />
-              <span className="hidden xl:inline">Sign Out</span>
+              <LogOut className="w-3 h-3 shrink-0" />
+              <span className="hidden 2xl:inline">Sign Out</span>
             </button>
           </div>
         ) : (
@@ -258,31 +258,31 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             onClick={onOpenSignIn}
             title="Free Guest Trial (Labs 1–4) · Click to Sign In with Email"
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium border bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B] hover:bg-[#F59E0B]/20 transition-colors"
+            className="inline-flex items-center gap-1 h-8 px-2 rounded-md text-xs font-medium border bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B] hover:bg-[#F59E0B]/20 transition-colors whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden md:inline">{trialStatus.label}</span>
-            <span className="md:hidden">Sign In</span>
+            <span className="hidden lg:inline">{trialStatus.label}</span>
+            <span className="lg:hidden">Sign In</span>
           </button>
         )}
 
-        {/* Dual Theme Switcher (Dark / Light) */}
+        {/* Dual Theme Switcher (Light / Dark) */}
         <button
           type="button"
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
+          className="inline-flex items-center justify-center gap-1 h-8 px-2 rounded-md text-xs font-medium bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors whitespace-nowrap shrink-0"
         >
           {theme === 'dark' ? (
             <>
-              <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
-              <span className="hidden xl:inline">Light</span>
+              <Sun className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+              <span className="hidden 2xl:inline">Light</span>
             </>
           ) : (
             <>
-              <Moon className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
-              <span className="hidden xl:inline">Dark</span>
+              <Moon className="w-3.5 h-3.5 text-[var(--ng-accent)] shrink-0" />
+              <span className="hidden 2xl:inline">Dark</span>
             </>
           )}
         </button>
@@ -292,10 +292,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           type="button"
           onClick={onOpenDesktop}
           title="Download Desktop App (GitHub Releases /releases/latest) & Offline Lab Pack"
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
+          aria-label="Desktop Download"
+          className="inline-flex items-center justify-center gap-1 h-8 px-2 rounded-md text-xs font-medium bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5 text-[#10B981]" />
-          <span className="hidden xl:inline">Desktop</span>
+          <Download className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+          <span className="hidden 2xl:inline">Desktop</span>
         </button>
 
         <button
@@ -303,7 +304,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           onClick={onToggleFocusMode}
           title="Focus Mode (Hide chrome for maximum canvas space)"
           aria-label="Focus Mode"
-          className="p-1.5 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors"
+          className="inline-flex items-center justify-center h-8 w-8 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors shrink-0"
         >
           <Maximize2 className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
         </button>
@@ -314,7 +315,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             onClick={onToggleInspector}
             title="Open Docked Inspector Drawer"
             aria-label="Open Inspector Drawer"
-            className="p-1.5 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors"
+            className="inline-flex items-center justify-center h-8 w-8 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors shrink-0"
           >
             <PanelRightOpen className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
           </button>
@@ -325,7 +326,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           onClick={onOpenSettings}
           title="Settings (Reset, Diagnostics, Review Mode, Export/Import JSON, Desktop & SHA-256)"
           aria-label="Settings"
-          className="p-1.5 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors"
+          className="inline-flex items-center justify-center h-8 w-8 rounded-md text-[var(--ng-muted)] hover:text-[var(--ng-text)] bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] transition-colors shrink-0"
         >
           <Settings className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
         </button>

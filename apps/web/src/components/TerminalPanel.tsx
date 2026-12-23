@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Copy,
   Eraser,
+  HelpCircle,
   Network,
   Play,
   Sliders,
@@ -22,6 +23,9 @@ interface TerminalPanelProps {
   state: NetworkState;
   selectedDeviceId: string;
   draftCommand: string | null;
+  hideDeviceTabs?: boolean;
+  focusSignal?: number;
+  quickCommands?: string[];
   onConsumeDraftCommand: () => void;
   onSelectDevice: (deviceId: string) => void;
   onRunCommand: (deviceId: string, command: string) => void;
@@ -37,10 +41,35 @@ interface TerminalPanelProps {
   onAppendInfoLines: (deviceId: string, lines: string[]) => void;
 }
 
+export function getRoleQuickCommands(device: DeviceState, extraLabCmds: string[] = []): string[] {
+  const roleDefaults: string[] =
+    device.type === 'firewall' || device.catalogId?.startsWith('firewall') || device.catalogId === 'waf'
+      ? ['diagnose sys status', 'get system interface', 'show access-lists', 'ping ']
+      : device.type === 'pc' || device.type === 'laptop' || device.type === 'server'
+        ? ['ipconfig', 'ip addr', 'ping ', 'traceroute ']
+        : device.type === 'l2switch'
+          ? ['show vlan brief', 'show ip int brief', 'show spanning-tree', 'ping ']
+          : ['show ip int brief', 'show ip route', 'show running-config', 'ping '];
+
+  const merged: string[] = [];
+  for (const cmd of [...extraLabCmds, ...roleDefaults]) {
+    const clean = cmd.trimEnd();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!merged.some((m) => m.trimEnd().toLowerCase() === key)) {
+      merged.push(cmd);
+    }
+  }
+  return merged.slice(0, 6);
+}
+
 export const TerminalPanel: React.FC<TerminalPanelProps> = ({
   state,
   selectedDeviceId,
   draftCommand,
+  hideDeviceTabs = false,
+  focusSignal,
+  quickCommands = [],
   onConsumeDraftCommand,
   onSelectDevice,
   onRunCommand,
@@ -53,7 +82,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
   const [input, setInput] = useState('');
   const [historyIdx, setHistoryIdx] = useState(-1);
   const [candidates, setCandidates] = useState<string[]>([]);
-  const [showPcForm, setShowPcForm] = useState(true);
+  const [showPcForm, setShowPcForm] = useState(false);
   const [pcIp, setPcIp] = useState('');
   const [pcMask, setPcMask] = useState('255.255.255.0');
   const [pcGw, setPcGw] = useState('');
@@ -124,6 +153,13 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [device?.terminalLines.length, device?.id]);
+
+  // Focus input when clicking a canvas node
+  useEffect(() => {
+    if (focusSignal && focusSignal > 0) {
+      inputRef.current?.focus();
+    }
+  }, [focusSignal]);
 
   if (!device) {
     return (
@@ -196,12 +232,30 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
       return;
     }
 
+    if (e.ctrlKey && (e.key === 'l' || e.key === 'L')) {
+      e.preventDefault();
+      onRunCommand(device.id, 'clear');
+      setCandidates([]);
+      return;
+    }
+
     if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) {
       e.preventDefault();
       setInput('');
       setCandidates([]);
     }
   };
+
+  const handleInsertQuickCmd = (cmd: string) => {
+    setCandidates([]);
+    const needsArg =
+      cmd.endsWith(' ') ||
+      /^(ping|traceroute|interface|execute ping)$/i.test(cmd.trim());
+    setInput(needsArg ? `${cmd.trim()} ` : cmd);
+    inputRef.current?.focus();
+  };
+
+  const roleQuickChips = getRoleQuickCommands(device, quickCommands);
 
   const handlePcSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,35 +298,51 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Device Selector Strip */}
-      <div className="px-3 py-2 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {devices.map((d) => {
-            const active = d.id === device.id;
-            const anyUp = Object.keys(d.interfaces).some((iname) =>
-              isInterfaceUp(state, d.id, iname)
-            );
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => onSelectDevice(d.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors shrink-0 ${
-                  active
-                    ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
-                    : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    anyUp ? 'bg-[#10B981]' : 'bg-[#EF4444]'
+      {/* Device Selector / Utility Strip */}
+      <div className="px-3 py-1.5 border-b border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between gap-2 shrink-0">
+        {!hideDeviceTabs ? (
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto pb-0.5">
+            {devices.map((d) => {
+              const active = d.id === device.id;
+              const anyUp = Object.keys(d.interfaces).some((iname) =>
+                isInterfaceUp(state, d.id, iname)
+              );
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => onSelectDevice(d.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors shrink-0 ${
+                    active
+                      ? 'bg-[var(--ng-accent-soft)] border-[var(--ng-accent)] text-[var(--ng-text)]'
+                      : 'bg-[var(--ng-surface-elevated)] border-[var(--ng-border)] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)]'
                   }`}
-                />
-                <span>{d.name}</span>
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      anyUp ? 'bg-[#10B981]' : 'bg-[#EF4444]'
+                    }`}
+                  />
+                  <span>{d.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto">
+            {roleQuickChips.map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => handleInsertQuickCmd(cmd)}
+                title={`Insert "${cmd.trim()}" into prompt`}
+                className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text)] shrink-0 transition-colors"
+              >
+                {cmd.trim()}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] text-[var(--ng-accent)]">
@@ -280,23 +350,54 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
           </span>
           <button
             type="button"
-            onClick={handleCopyTerminal}
-            title="Copy terminal log"
-            className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
+            onClick={() => {
+              const helpLines = getContextualHelp(device, input.trim());
+              onAppendInfoLines(device.id, [`${prompt} ?`, ...helpLines]);
+              inputRef.current?.focus();
+            }}
+            title="Show available commands for active device (?)"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)] border border-transparent hover:border-[var(--ng-border)]"
           >
-            <Copy className="w-3.5 h-3.5" />
+            <HelpCircle className="w-3 h-3 text-[var(--ng-accent)]" />
+            <span className="hidden sm:inline">Help</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyTerminal}
+            title="Copy terminal output"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
+          >
+            <Copy className="w-3 h-3" />
+            <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </button>
           <button
             type="button"
             onClick={() => onRunCommand(device.id, 'clear')}
-            title="Clear terminal screen"
-            className="p-1 rounded text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
+            title="Clear terminal screen (Ctrl+L)"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-[var(--ng-text-muted)] hover:text-[var(--ng-text)] hover:bg-[var(--ng-surface-elevated)]"
           >
-            <Eraser className="w-3.5 h-3.5" />
+            <Eraser className="w-3 h-3" />
+            <span className="hidden sm:inline">Clear</span>
           </button>
-          {copied && <span className="text-[10px] text-[#10B981]">Copied</span>}
         </div>
       </div>
+
+      {/* Quick-Insert Command Strip when Device Tabs occupy top strip */}
+      {!hideDeviceTabs && (
+        <div className="px-3 py-1 border-b border-[var(--ng-border)] bg-[var(--ng-bg)] flex items-center gap-1.5 overflow-x-auto shrink-0">
+          <span className="text-[10px] font-mono text-[var(--ng-text-muted)] shrink-0">Quick:</span>
+          {roleQuickChips.map((cmd) => (
+            <button
+              key={cmd}
+              type="button"
+              onClick={() => handleInsertQuickCmd(cmd)}
+              className="px-2 py-0.5 rounded text-[10px] font-mono bg-[var(--ng-surface)] border border-[var(--ng-border)] hover:border-[var(--ng-accent)] text-[var(--ng-text)] shrink-0 transition-colors"
+            >
+              {cmd.trim()}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Beginner-Friendly PC / Server Network Settings Form */}
       {isEndHost && (
@@ -389,22 +490,22 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
         </div>
       )}
 
-      {/* Interactive CLI Output + Prompt */}
+      {/* Interactive CLI Output + Prompt (High contrast in Light & Dark modes) */}
       <div
         ref={scrollRef}
         onClick={() => inputRef.current?.focus()}
-        className="flex-1 overflow-y-auto bg-[var(--ng-terminal-bg)] p-3 font-mono text-xs leading-relaxed cursor-text space-y-0.5 min-h-[180px]"
+        className="flex-1 min-h-0 overflow-y-auto bg-[var(--ng-terminal-bg)] p-3 font-mono text-xs leading-[1.55] cursor-text space-y-0.5"
       >
         {device.terminalLines.map((line) => {
           const colorClass =
             line.kind === 'error'
-              ? 'text-[#EF4444]'
+              ? 'text-[var(--ng-term-error)]'
               : line.kind === 'success'
-                ? 'text-[#10B981]'
+                ? 'text-[var(--ng-term-success)]'
                 : line.kind === 'info'
-                  ? 'text-[#F59E0B]'
+                  ? 'text-[var(--ng-term-info)]'
                   : line.kind === 'system'
-                    ? 'text-[#8B5CF6]'
+                    ? 'text-[var(--ng-term-system)]'
                     : line.kind === 'command'
                       ? 'text-[var(--ng-terminal-text)] font-medium'
                       : 'text-[var(--ng-terminal-muted)]';
@@ -416,14 +517,14 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
         })}
 
         {candidates.length > 0 && (
-          <div className="text-[11px] text-[#8B5CF6] pt-1">
+          <div className="text-[11px] text-[var(--ng-term-prompt)] pt-1">
             Matches: {candidates.join('   ')}
           </div>
         )}
 
         {/* Active Prompt Input */}
         <div className="flex items-center gap-1.5 pt-1">
-          <span className="text-[#8B5CF6] font-semibold shrink-0">{prompt}</span>
+          <span className="text-[var(--ng-term-prompt)] font-semibold shrink-0">{prompt}</span>
           <input
             ref={inputRef}
             type="text"
@@ -436,16 +537,16 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"
-            placeholder="Type IOS command (Tab = complete, ? = help)..."
+            placeholder="Type command (Tab = complete, ? = help, Ctrl+L = clear)..."
             className="flex-1 bg-transparent border-none outline-none text-[var(--ng-terminal-text)] placeholder:text-[var(--ng-terminal-muted)]/60 font-mono text-xs"
           />
         </div>
       </div>
 
       {/* Subtle Keyboard Shortcut Bar */}
-      <div className="px-3 py-1 border-t border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between text-[10px] font-mono text-[var(--ng-text-muted)]">
-        <span>Tab: Auto-complete · ?: Context Help · ↑/↓: History · Ctrl+Z: End</span>
-        <span>{deviceTypeLabel(device.type)}</span>
+      <div className="px-3 py-1 border-t border-[var(--ng-border)] bg-[var(--ng-surface)] flex items-center justify-between text-[10px] font-mono text-[var(--ng-text-muted)] shrink-0">
+        <span className="truncate">Tab: Complete · ?: Help · ↑/↓: History · Ctrl+L: Clear</span>
+        <span className="shrink-0">{deviceTypeLabel(device.type)}</span>
       </div>
     </div>
   );

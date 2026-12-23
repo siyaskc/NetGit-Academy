@@ -22,6 +22,11 @@
   --ng-terminal-bg: #f3f1fa;
   --ng-terminal-text: #14141f;
   --ng-terminal-muted: #52526b;
+  --ng-term-prompt: #6d28d9;
+  --ng-term-success: #047857;
+  --ng-term-info: #b45309;
+  --ng-term-error: #dc2626;
+  --ng-term-system: #5b21b6;
   --ng-node-fill: #ffffff;
   --ng-node-inner: #f4f2fc;
   --ng-grid-dot: rgba(109, 40, 217, 0.14);
@@ -47,6 +52,11 @@
   --ng-terminal-bg: #0b0b10;
   --ng-terminal-text: #e4e4f0;
   --ng-terminal-muted: #9898ad;
+  --ng-term-prompt: #a78bfa;
+  --ng-term-success: #34d399;
+  --ng-term-info: #fbbf24;
+  --ng-term-error: #f87171;
+  --ng-term-system: #c4b5fd;
   --ng-node-fill: #181822;
   --ng-node-inner: #101118;
   --ng-grid-dot: rgba(255, 255, 255, 0.065);

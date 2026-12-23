@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Lock, LogOut, Mail, X } from 'lucide-react';
 import {
   AuthSession,
@@ -30,6 +30,15 @@ export const SignInModal: React.FC<SignInModalProps> = ({
   const [email, setEmail] = useState(session.email || '');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -44,9 +53,14 @@ export const SignInModal: React.FC<SignInModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col">
-        <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md max-h-[85vh] rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col">
+        <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <NetGitLogo className="w-6 h-6" />
             <div>
@@ -70,7 +84,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
           {reason && !session.signedIn && (
             <div className="rounded-lg p-3 bg-[var(--ng-elevated)] border border-[var(--ng-accent)]/40 flex items-start gap-2.5 text-xs">
               <Lock className="w-4 h-4 text-[var(--ng-accent)] shrink-0 mt-0.5" />

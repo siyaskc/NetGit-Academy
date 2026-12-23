@@ -80,6 +80,15 @@ export const LearningPathSidebar: React.FC<LearningPathSidebarProps> = ({
     }
   }, [activeLab?.module]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   const moduleGroups = useMemo(() => {
     const filtered = labs.filter((lab) => {
       if (filter === 'All') return true;

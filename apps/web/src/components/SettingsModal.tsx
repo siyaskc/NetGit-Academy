@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Boxes,
@@ -87,6 +87,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [packSha, setPackSha] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const isDesktop =
@@ -127,9 +136,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-2xl rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-2xl rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div className="px-5 py-3.5 border-b border-[var(--ng-border)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <Settings className="w-4 h-4 text-[var(--ng-accent)]" />
             <div>
@@ -153,7 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div className="p-5 flex-1 min-h-0 overflow-y-auto space-y-4">
           {/* Desktop / Offline Pack prioritized first when opened from Top Bar Desktop button */}
           <div
             className={`rounded-lg p-4 bg-[var(--ng-surface-elevated)] border space-y-3 ${

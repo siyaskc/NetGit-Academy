@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Lock,
   Minimize2,
   Unlock,
@@ -73,7 +74,7 @@ import { LearnPanel } from './components/LearnPanel';
 import { NinetyDayTrackPanel } from './components/NinetyDayTrackPanel';
 import { TopologyCanvas } from './components/TopologyCanvas';
 import { InspectorDrawer, InspectorTab } from './components/InspectorDrawer';
-import { CliBottomSheet } from './components/CliBottomSheet';
+import { CliBottomSheet, CliHeightPreset } from './components/CliBottomSheet';
 import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
 import { SettingsModal, SettingsSectionFocus } from './components/SettingsModal';
@@ -225,9 +226,13 @@ export function App() {
   const [visualTab, setVisualTab] = useState<VisualTabMode>('ports');
   const [focusMode, setFocusMode] = useState<boolean>(false);
 
-  const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(false);
+  const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(true);
   const [cliPoppedOut, setCliPoppedOut] = useState<boolean>(false);
-  const [cliHeight, setCliHeight] = useState<number>(240);
+  const [cliHeightPreset, setCliHeightPreset] = useState<CliHeightPreset | null>('comfort');
+  const [cliCustomHeightPx, setCliCustomHeightPx] = useState<number>(265);
+  const [terminalFocusSignal, setTerminalFocusSignal] = useState<number>(0);
+  const [cliVerifiedNotice, setCliVerifiedNotice] = useState<string | null>(null);
+  const cliNoticeTimerRef = useRef<number | null>(null);
 
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('All');
   const [completedLabIds, setCompletedLabIds] = useState<string[]>(() => loadSavedProgress());
@@ -268,7 +273,16 @@ export function App() {
     setTaskResults({});
     setLastGrade(null);
     setGradeModalReport(null);
+    setCliVerifiedNotice(null);
   }, [activeLab]);
+
+  useEffect(() => {
+    return () => {
+      if (cliNoticeTimerRef.current !== null) {
+        window.clearTimeout(cliNoticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const [sandboxMode, setSandboxMode] = useState<boolean>(false);
   const [activeSandboxPreset, setActiveSandboxPreset] = useState<SandboxPresetId | 'custom'>(() =>
@@ -535,6 +549,8 @@ export function App() {
       setSelectedDeviceId(deviceId);
     }
     setSelectedPortName(portName);
+    setCliSheetOpen(true);
+    setTerminalFocusSignal((n) => n + 1);
     if (portName) {
       setVisualTab('ports');
       setInspectorTab('cli');
@@ -581,8 +597,52 @@ export function App() {
     updateCurrentNetwork((prev) => disconnectCable(prev, linkId));
   };
 
+  const syncCliVerificationProgress = useCallback(
+    (prevNet: NetworkState, nextNet: NetworkState) => {
+      if (sandboxMode || !activeLab || !activeLabUnlocked) return;
+      const before = computeLabProgress(activeLab, prevNet, taskResults);
+      const after = computeLabProgress(activeLab, nextNet, taskResults);
+      const liveReport = gradeLab(nextNet, activeLab.checks);
+
+      if (after.verifiedTasks > before.verifiedTasks) {
+        const nextMap: Record<string, CheckResult> = { ...taskResults };
+        for (const r of liveReport.results) {
+          if (r.passed) nextMap[r.id] = r;
+        }
+        setTaskResults(nextMap);
+
+        if (liveReport.passed) {
+          setCompletedLabIds((ids) =>
+            ids.includes(activeLab.id) ? ids : [...ids, activeLab.id]
+          );
+        }
+
+        const gained = after.verifiedTasks - before.verifiedTasks;
+        setCliVerifiedNotice(
+          gained > 1
+            ? `Task verified via CLI (${gained} checks passed)`
+            : 'Task verified via CLI'
+        );
+        if (cliNoticeTimerRef.current !== null) {
+          window.clearTimeout(cliNoticeTimerRef.current);
+        }
+        cliNoticeTimerRef.current = window.setTimeout(() => {
+          setCliVerifiedNotice(null);
+        }, 3500);
+      }
+    },
+    [sandboxMode, activeLab, activeLabUnlocked, taskResults]
+  );
+
   const handleRunCommand = (deviceId: string, command: string) => {
-    updateCurrentNetwork((prev) => executeCliCommand(prev, deviceId, command).state);
+    const prevNet = currentNetwork;
+    const nextNet = executeCliCommand(prevNet, deviceId, command).state;
+    if (sandboxMode) {
+      setSandboxState(nextNet);
+    } else {
+      setLabState(nextNet);
+    }
+    syncCliVerificationProgress(prevNet, nextNet);
   };
 
   const handleAppendInfoLines = (deviceId: string, lines: string[]) => {
@@ -606,7 +666,14 @@ export function App() {
       dnsServer?: string;
     }
   ) => {
-    updateCurrentNetwork((prev) => applyPcSettingsViaCli(prev, deviceId, settings));
+    const prevNet = currentNetwork;
+    const nextNet = applyPcSettingsViaCli(prevNet, deviceId, settings);
+    if (sandboxMode) {
+      setSandboxState(nextNet);
+    } else {
+      setLabState(nextNet);
+    }
+    syncCliVerificationProgress(prevNet, nextNet);
   };
 
   // Visual Config Drawer callbacks
@@ -1465,6 +1532,12 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
+                    {cliVerifiedNotice && (
+                      <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981]">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>{cliVerifiedNotice}</span>
+                      </span>
+                    )}
                     <div className="w-24 sm:w-32 h-1.5 rounded-full bg-[var(--ng-surface-elevated)] overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
@@ -1533,13 +1606,27 @@ export function App() {
                 selectedDeviceId={currentSelectedDevice}
                 open={cliSheetOpen}
                 poppedOut={cliPoppedOut}
-                height={cliHeight}
+                heightPreset={cliHeightPreset}
+                customHeightPx={cliCustomHeightPx}
                 draftCommand={draftCommand}
+                focusSignal={terminalFocusSignal}
+                quickCommands={sandboxMode ? undefined : activeLab?.commandChips?.map((c) => c.command)}
+                cliVerifiedNotice={cliVerifiedNotice}
                 onToggleOpen={() => setCliSheetOpen((o) => !o)}
                 onSetPoppedOut={setCliPoppedOut}
-                onChangeHeight={setCliHeight}
+                onSelectPreset={(preset) => {
+                  setCliHeightPreset(preset);
+                  setCliSheetOpen(true);
+                }}
+                onChangeCustomHeight={(px) => {
+                  setCliHeightPreset(null);
+                  setCliCustomHeightPx(px);
+                }}
                 onConsumeDraftCommand={() => setDraftCommand(null)}
-                onSelectDevice={handleSelectDeviceInDrawer}
+                onSelectDevice={(devId) => {
+                  handleSelectDeviceInDrawer(devId);
+                  setTerminalFocusSignal((n) => n + 1);
+                }}
                 onRunCommand={handleRunCommand}
                 onApplyPcSettings={handleApplyPcSettings}
                 onAppendInfoLines={handleAppendInfoLines}

@@ -864,7 +864,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           </div>
 
           {/* Horizontal Scrollable Hardware Cards */}
-          <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1">
+          <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
             {filteredCatalog.map((item) => (
               <button
                 key={item.id}
@@ -878,7 +878,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   if (nextHostnameInput.trim()) setNextHostnameInput('');
                 }}
                 title={`${item.name} (${item.vendorVariant}) — ${item.roleSummary}`}
-                className="min-w-[118px] max-w-[136px] shrink-0 rounded-lg px-2 py-1.5 bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] flex flex-col items-center gap-1 text-center cursor-grab active:cursor-grabbing transition-colors group"
+                className="w-[116px] shrink-0 rounded-lg p-2 bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] flex flex-col items-center gap-1 text-center cursor-grab active:cursor-grabbing transition-colors group"
               >
                 <DeviceArtwork catalogId={item.id} alt={item.name} className="w-11 h-8" />
                 <div className="text-[10px] font-semibold text-[var(--ng-text)] truncate w-full group-hover:text-[var(--ng-accent)]">
@@ -937,9 +937,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </form>
       )}
 
-      {/* Unobstructed Airy Hardware SVG Stage */}
+      {/* Unobstructed Airy Hardware SVG Stage (scales cleanly alongside split/max CLI sheet) */}
       <div
-        className="relative flex-1 min-h-[260px] w-full bg-[var(--ng-bg)] select-none"
+        className="relative flex-1 min-h-[88px] w-full bg-[var(--ng-bg)] select-none overflow-hidden"
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) {
             e.preventDefault();

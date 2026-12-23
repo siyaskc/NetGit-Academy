@@ -326,8 +326,8 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
                       : 'bg-[var(--ng-surface)] border-[var(--ng-border)]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     {liveState === 'verified' ? (
                       <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                     ) : liveState === 'in_progress' ? (
@@ -335,13 +335,13 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
                     ) : (
                       <Circle className="w-4 h-4 text-[var(--ng-muted)]/60 shrink-0 mt-0.5" />
                     )}
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-[var(--ng-text)]">
+                    <div className="min-w-0 space-y-1 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-[var(--ng-text)] leading-snug">
                           Task {task.step}: {task.title}
                         </span>
                         <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+                          className={`inline-flex items-center text-[10px] font-mono px-2 py-0.5 rounded-full border leading-none whitespace-nowrap ${
                             liveState === 'verified'
                               ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
                               : liveState === 'in_progress'
@@ -374,7 +374,7 @@ export const LabBriefPanel: React.FC<LabBriefPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onCheckTask(task.checkId)}
-                    className="px-2 py-1 rounded text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:border-[var(--ng-accent)] text-[var(--ng-text)] shrink-0"
+                    className="px-2.5 py-1 rounded-md text-[10px] font-medium border border-[var(--ng-border)] bg-[var(--ng-soft-bg)] hover:border-[var(--ng-accent)] text-[var(--ng-text)] shrink-0 self-start transition-colors"
                   >
                     Check
                   </button>

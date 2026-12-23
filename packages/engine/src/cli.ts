@@ -62,16 +62,41 @@ export function getCliPrompt(device: DeviceState): string {
 
 function getModeHelpEntries(device: DeviceState): HelpEntry[] {
   const isEndHost = device.type === 'pc' || device.type === 'laptop' || device.type === 'server';
+  const isFirewall =
+    device.type === 'firewall' ||
+    Boolean(device.catalogId?.startsWith('firewall')) ||
+    device.catalogId === 'waf';
+
   switch (device.cliMode) {
-    case 'user':
-      return [
+    case 'user': {
+      const base: HelpEntry[] = [
         { cmd: 'enable', desc: 'Turn on privileged commands' },
         { cmd: 'ping', desc: 'Send echo messages to an IP address' },
         { cmd: 'traceroute', desc: 'Trace route to destination IP' },
+        { cmd: 'show ip interface brief', desc: 'Brief summary of IP interfaces' },
         { cmd: 'show', desc: 'Show running system information' },
         { cmd: 'clear', desc: 'Clear terminal display' },
         { cmd: 'exit', desc: 'Exit current mode' },
       ];
+      if (isEndHost) {
+        base.unshift(
+          { cmd: 'ip', desc: 'Set host IP: ip <ip> <mask> [gateway]' },
+          { cmd: 'ipconfig', desc: 'Show host IPv4 configuration summary' },
+          { cmd: 'ifconfig', desc: 'Show Linux/BSD interface configuration' },
+          { cmd: 'ip addr', desc: 'Show IPv4 interface addresses and link status' },
+          { cmd: 'route -n', desc: 'Display kernel IP routing table' }
+        );
+      }
+      if (isFirewall) {
+        base.unshift(
+          { cmd: 'diagnose sys status', desc: 'FortiGate system & HA health diagnostics' },
+          { cmd: 'get system status', desc: 'Show firewall firmware, serial, and mode' },
+          { cmd: 'get system interface', desc: 'Show firewall interface zones and IPs' },
+          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' }
+        );
+      }
+      return base;
+    }
     case 'privileged': {
       const base: HelpEntry[] = [
         { cmd: 'configure terminal', desc: 'Enter global configuration mode' },
@@ -96,7 +121,18 @@ function getModeHelpEntries(device: DeviceState): HelpEntry[] {
       if (isEndHost) {
         base.unshift(
           { cmd: 'ip', desc: 'Set host IP: ip <ip> <mask> [gateway]' },
-          { cmd: 'ipconfig', desc: 'Show host IP configuration summary' }
+          { cmd: 'ipconfig', desc: 'Show host IPv4 configuration summary' },
+          { cmd: 'ifconfig', desc: 'Show Linux/BSD interface configuration' },
+          { cmd: 'ip addr', desc: 'Show IPv4 interface addresses and link status' },
+          { cmd: 'route -n', desc: 'Display kernel IP routing table' }
+        );
+      }
+      if (isFirewall) {
+        base.unshift(
+          { cmd: 'diagnose sys status', desc: 'FortiGate system & HA health diagnostics' },
+          { cmd: 'get system status', desc: 'Show firewall firmware, serial, and mode' },
+          { cmd: 'get system interface', desc: 'Show firewall interface zones and IPs' },
+          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' }
         );
       }
       return base;
@@ -872,21 +908,69 @@ function executePrivilegedOrUser(
     return { lines: [] };
   }
 
-  // PC/Laptop/Server beginner-friendly shorthand: `ip <addr> <mask> [gw]` & `ipconfig`
+  // PC/Laptop/Server beginner-friendly shorthand: `ip <addr> <mask> [gw]`, `ipconfig`, `ifconfig`, `ip addr`, `route -n`
   if (
     (dev.type === 'pc' || dev.type === 'laptop' || dev.type === 'server') &&
-    (c0 === 'ipconfig' || c0 === 'ifconfig')
+    (c0 === 'ipconfig' || c0 === 'ifconfig' || (c0 === 'ip' && (c1 === 'addr' || c1 === 'a' || c1 === 'address')))
   ) {
     const eth = dev.interfaces['Eth0'] ?? Object.values(dev.interfaces)[0];
+    const ifaceStatus = eth ? getInterfaceStatus(state, dev.id, eth.name) : null;
     return {
       lines: [
         { text: `Host Configuration (${dev.name}):`, kind: 'info' },
+        { text: `  Interface       : ${eth?.name ?? 'Eth0'} (${ifaceStatus?.statusText ?? 'down'})` },
         { text: `  IPv4 Address    : ${eth?.ipAddress ?? 'Not configured'}` },
         { text: `  Subnet Mask     : ${eth?.subnetMask ?? 'Not configured'}` },
         { text: `  Default Gateway : ${dev.defaultGateway ?? 'Not configured'}` },
         { text: `  DNS Server      : ${dev.dnsServer ?? 'Not configured'}` },
       ],
     };
+  }
+
+  if (
+    (dev.type === 'pc' || dev.type === 'laptop' || dev.type === 'server') &&
+    c0 === 'route' &&
+    (c1 === '-n' || !c1)
+  ) {
+    return { lines: formatShowIpRoute(state, dev).map((t) => ({ text: t })) };
+  }
+
+  // Firewall (FortiGate-style) operational & diagnostic commands
+  if (
+    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
+    ((c0 === 'diagnose' && matchKeyword(c1, 'sys') && (!tokens[2] || matchKeyword(tokens[2].toLowerCase(), 'status'))) ||
+      (c0 === 'get' && matchKeyword(c1, 'system') && tokens[2]?.toLowerCase() === 'status'))
+  ) {
+    const upCount = Object.keys(dev.interfaces).filter((i) => isInterfaceUp(state, dev.id, i)).length;
+    const totalCount = Object.keys(dev.interfaces).length;
+    return {
+      lines: [
+        { text: `Version: ${dev.vendorVariant || 'FortiGate'} Virtual Firewall v7.4`, kind: 'info' },
+        { text: `Hostname: ${dev.name} · Operation Mode: NAT/Route` },
+        { text: `System time: up 00:42:10 · Interfaces UP: ${upCount}/${totalCount}` },
+        { text: `ACL policies active: ${Object.keys(dev.acls).length} · Inspection: Enabled`, kind: 'success' },
+      ],
+    };
+  }
+
+  if (
+    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
+    c0 === 'get' &&
+    matchKeyword(c1, 'system') &&
+    matchKeyword(tokens[2]?.toLowerCase() ?? '', 'interface')
+  ) {
+    return { lines: formatShowIpIntBrief(state, dev).map((t) => ({ text: t })) };
+  }
+
+  if (
+    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
+    matchKeyword(c0, 'execute') &&
+    matchKeyword(c1, 'ping')
+  ) {
+    if (!tokens[2]) {
+      return { lines: [{ text: '% Incomplete command. Usage: execute ping <ip-or-host>', kind: 'error' }] };
+    }
+    return executePrivilegedOrUser(state, dev, ['ping', ...tokens.slice(2)]);
   }
 
   if (

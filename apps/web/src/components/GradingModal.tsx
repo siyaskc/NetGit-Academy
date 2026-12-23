@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowRight, CheckCircle2, X, XCircle, Zap } from 'lucide-react';
 import { GradeReport, LabFault } from '@netgit/engine';
 
@@ -19,10 +19,24 @@ export const GradingModal: React.FC<GradingModalProps> = ({
   onNextLab,
   hasNextLab,
 }) => {
+  useEffect(() => {
+    if (!report) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [report, onClose]);
+
   if (!report) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="w-full max-w-xl rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         <div className="px-5 py-4 border-b border-[var(--ng-border)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -50,7 +64,7 @@ export const GradingModal: React.FC<GradingModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-3">
+        <div className="p-5 flex-1 min-h-0 overflow-y-auto space-y-3">
           {report.passed && activeFault && (
             <div className="rounded-lg p-3.5 bg-[#10B981]/10 border border-[#10B981]/30 space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#10B981]">

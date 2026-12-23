@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Cable, CheckCircle2, Compass, Sliders, Terminal, X } from 'lucide-react';
 import { NetGitLogo } from './NetGitLogo';
 
@@ -36,15 +36,29 @@ const TOUR_STEPS = [
 
 export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
   const [stepIdx, setStepIdx] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const step = TOUR_STEPS[stepIdx];
   const Icon = step.icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-lg rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--ng-border)] flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-lg max-h-[85vh] rounded-xl bg-[var(--ng-surface)] border border-[var(--ng-border)] shadow-2xl overflow-hidden flex flex-col">
+        <div className="px-5 py-4 border-b border-[var(--ng-border)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <NetGitLogo className="w-6 h-6" />
             <div>
@@ -64,7 +78,7 @@ export const TourModal: React.FC<TourModalProps> = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
           <div className="flex items-center gap-2">
             {TOUR_STEPS.map((_, idx) => (
               <button

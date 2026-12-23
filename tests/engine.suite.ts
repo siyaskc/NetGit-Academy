@@ -13,8 +13,10 @@ import {
   disconnectCable,
   executeCliCommand,
   findNextUnlockedLab,
+  getContextualHelp,
   getInterfaceStatus,
   getLabLockState,
+  getTabCompletion,
   gradeLab,
   injectRandomFault,
   isModuleUnlocked,
@@ -526,6 +528,34 @@ for (const lab of labs) {
   );
   assert.equal(clientMl.language, 'ml');
   assert.ok(/[\u0D00-\u0D7F]/.test(clientMl.reply));
+
+  // Verify Terminal-First FortiGate & Linux commands, Tab autocomplete, and ? contextual help
+  const fwSandbox = buildSandboxPreset('branch-fortigate');
+  const fwHelp = getContextualHelp(fwSandbox.devices['FW1'], '');
+  assert.ok(fwHelp.some((line) => line.includes('diagnose sys status')));
+  const fwTab = getTabCompletion(fwSandbox.devices['FW1'], 'diagn');
+  assert.equal(fwTab.completed.trim(), 'diagnose sys status');
+  const fwDiag = executeCliCommand(fwSandbox, 'FW1', 'diagnose sys status');
+  assert.ok(
+    fwDiag.state.devices['FW1'].terminalLines.some((l) => l.text.includes('Virtual Firewall')),
+    'Firewall must execute diagnose sys status cleanly'
+  );
+  const fwPing = executeCliCommand(fwSandbox, 'FW1', 'execute ping 203.0.113.1');
+  assert.ok(
+    fwPing.state.devices['FW1'].terminalLines.some((l) => l.text.includes('Success rate')),
+    'Firewall execute ping alias must output ICMP reachability'
+  );
+
+  const pcHost = fwSandbox.devices['PC1'];
+  assert.ok(getContextualHelp(pcHost, '').some((line) => line.includes('ip addr')));
+  const pcIpAddr = executeCliCommand(fwSandbox, 'PC1', 'ip addr');
+  assert.ok(
+    pcIpAddr.state.devices['PC1'].terminalLines.some((l) => l.text.includes('Host Configuration'))
+  );
+  const pcRoute = executeCliCommand(fwSandbox, 'PC1', 'route -n');
+  assert.ok(
+    pcRoute.state.devices['PC1'].terminalLines.some((l) => l.text.includes('Gateway of last resort') || l.text.includes('Codes:'))
+  );
 }
 
 async function runAsyncEndpointTests() {
