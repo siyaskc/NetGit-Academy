@@ -67,7 +67,10 @@ import {
   inferCatalogIdFromDevice,
   listCatalogDevices,
 } from '../apps/web/src/devices/deviceCatalog';
-import { resolveDeviceAssetUrls } from '../apps/web/src/devices/assetResolver';
+import {
+  CORE_DEVICE_ASSET_IDS,
+  resolveDeviceAssetUrls,
+} from '../apps/web/src/devices/assetResolver';
 import {
   buildSandboxPreset,
   parseSandboxTopology,
@@ -300,12 +303,16 @@ for (const lab of labs) {
 
   const localUrls = resolveDeviceAssetUrls('kali-auditor');
   assert.deepEqual(localUrls, [
-    '/assets/devices/kali-auditor.svg',
-    './assets/devices/kali-auditor.svg',
+    '/assets/devices/kali-auditor.webp',
+    './assets/devices/kali-auditor.webp',
   ]);
+  for (const coreId of CORE_DEVICE_ASSET_IDS) {
+    const resolved = resolveDeviceAssetUrls(coreId);
+    assert.equal(resolved[0], `/assets/devices/${coreId}.webp`);
+  }
   for (const catItem of DEVICE_CATALOG) {
     const resolved = resolveDeviceAssetUrls(catItem.id);
-    assert.equal(resolved[0], `/assets/devices/${catItem.id}.svg`);
+    assert.equal(resolved[0], `/assets/devices/${catItem.id}.webp`);
     assert.equal(
       resolved.some((u) => u.startsWith('http://') || u.startsWith('https://')),
       false,
@@ -772,6 +779,14 @@ async function runAsyncEndpointTests() {
 
   const badOtp = await verifyEmailOtp('student@netgit.dev', '000000');
   assert.equal(badOtp.ok, false);
+  if (!badOtp.ok) {
+    assert.equal(badOtp.error.includes('123456'), false, 'Error message must not leak dev OTP code');
+    assert.equal(
+      badOtp.error.toLowerCase().includes('local-dev'),
+      false,
+      'Error message must not leak local-dev implementation copy'
+    );
+  }
 
   const goodOtp = await verifyEmailOtp('student@netgit.dev', LOCAL_DEV_OTP_CODE);
   assert.equal(goodOtp.ok, true);

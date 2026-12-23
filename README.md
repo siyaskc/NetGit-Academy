@@ -37,7 +37,7 @@ NetGit-Academy/
 
 Each module includes:
 - **Learn (Info & Quiz):** Scannable engineering fundamentals with client-side check-your-answer prompts.
-- **Lab (Hands-On + 0–100% Tracker):** 27 categorized hardware assets (`/assets/devices/<id>.svg` with GitHub fallback), RJ-45 Ethernet default cabling, custom hostnames, Phase breakdown (`Topology`, `Cabling`, `CLI & Security Config`), XP Ranks & non-intrusive `Gotcha!` / `Congrats!` coaching feedback, interactive IOS CLI (`Tab`, `?`, `↑`/`↓`), and secret hints.
+- **Lab (Hands-On + 0–100% Tracker):** 27 categorized DSLR hardware assets (`/assets/devices/<id>.webp`), RJ-45 Ethernet default cabling, custom hostnames, Phase breakdown (`Topology`, `Cabling`, `CLI & Security Config`), XP Ranks & non-intrusive `Gotcha!` / `Congrats!` coaching feedback, interactive IOS CLI (`Tab`, `?`, `↑`/`↓`), and secret hints.
 - **Custom Sandbox Mode (Open Access):** Dedicated **Sandbox** workbench accessible immediately without sign-in, with starter presets (`Empty Canvas`, `Branch + FortiGate Edge`, `VLAN + Core Switch`, `SOC + SIEM Lab`), quick IP/VLAN/zone fields, **Ping / Run Simulation** hop-by-hop trace, and local Save / Export / Import JSON.
 
 ---
@@ -71,7 +71,7 @@ npm run build          # Type-check & build dist/ (also exposed as npm run build
 npm run build:web      # Explicit web production bundle into dist/
 ```
 
-Optional Supabase Email OTP environment variables (see `.env.example`; falls back cleanly to local-dev 6-digit OTP `123456` when omitted):
+Optional Supabase Email OTP environment variables (see `.env.example`):
 - `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY`
 
 ### 2. Regenerate Dynamic Labs & Build Desktop Offline Pack

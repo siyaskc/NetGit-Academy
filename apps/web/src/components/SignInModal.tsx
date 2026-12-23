@@ -33,7 +33,6 @@ export const SignInModal: React.FC<SignInModalProps> = ({
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [email, setEmail] = useState(session.email || '');
   const [otpToken, setOtpToken] = useState('');
-  const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +77,6 @@ export const SignInModal: React.FC<SignInModalProps> = ({
       return;
     }
 
-    setDevCodeHint(res.mode === 'local-dev' ? res.devCodeHint ?? null : null);
     setStep('otp');
     setCooldown(RESEND_COOLDOWN_SECONDS);
   };
@@ -156,8 +154,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                   <span>Signed in as {session.email}</span>
                 </div>
                 <p className="text-[11px] text-[var(--ng-muted)]">
-                  All {totalLabs} guided labs, 90-Day Study Plan, and full AI Tutor features are unlocked
-                  ({session.provider === 'supabase' ? 'Supabase OTP verified' : 'Local-dev session'}).
+                  All {totalLabs} guided labs, 90-Day Study Plan, and AI Tutor features are unlocked.
                 </p>
               </div>
 
@@ -226,13 +223,6 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                 </button>
               </div>
 
-              {devCodeHint && (
-                <div className="rounded-md px-3 py-2 bg-[var(--ng-elevated)] border border-[var(--ng-border)] text-[11px] text-[var(--ng-muted)]">
-                  Supabase env not configured &mdash; local-dev fallback OTP:{' '}
-                  <code className="font-mono font-semibold text-[var(--ng-accent)]">{devCodeHint}</code>
-                </div>
-              )}
-
               <label className="block space-y-1.5">
                 <span className="block text-xs font-medium text-[var(--ng-text)]">
                   6-Digit Verification Code
@@ -248,7 +238,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
                       setOtpToken(e.target.value.replace(/\D/g, '').slice(0, 6));
                       if (error) setError(null);
                     }}
-                    placeholder="123456"
+                    placeholder="••••••"
                     autoFocus
                     className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--ng-input-bg)] border border-[var(--ng-border)] focus:border-[var(--ng-accent)] focus:outline-none text-sm font-mono tracking-[0.25em] text-[var(--ng-text)] placeholder:text-[var(--ng-muted)]/60"
                   />

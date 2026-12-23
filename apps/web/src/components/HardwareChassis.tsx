@@ -177,7 +177,6 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
 }) => {
   const effectiveShowConsole = showConsolePorts || hasConnectedConsolePort(state, device);
   const layouts = getPortSocketLayouts(device, effectiveShowConsole);
-  const primaryIp = Object.values(device.interfaces).find((i) => i.ipAddress)?.ipAddress;
   const isStpRoot =
     stp.rootBridgeId === device.id && (device.type === 'l2switch' || device.type === 'l3switch');
   const nodeStatusColor = getDeviceNodeDotColor(state, stp, device);
@@ -191,7 +190,6 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
     setImgFallbackIdx(0);
   }, [catalogId]);
 
-  const accent = spec?.accentColor ?? 'var(--ng-accent)';
   const strokeFrame = selected ? 'var(--ng-accent)' : 'var(--ng-border)';
 
   const renderPortSocket = (layout: PortSocketLayout) => {
@@ -306,24 +304,24 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
     >
       {selected && (
         <rect
-          x="-62"
-          y="-41"
-          width="124"
-          height="78"
+          x="-61"
+          y="-46"
+          width="122"
+          height="82"
           rx="10"
           fill="none"
           stroke="var(--ng-accent)"
-          strokeOpacity="0.6"
-          strokeWidth="1.9"
+          strokeOpacity="0.55"
+          strokeWidth="1.8"
         />
       )}
 
       {compareMismatch && (
         <rect
-          x="-66"
-          y="-45"
-          width="132"
-          height="86"
+          x="-65"
+          y="-50"
+          width="130"
+          height="90"
           rx="12"
           fill="none"
           stroke="#F59E0B"
@@ -332,32 +330,35 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
         />
       )}
 
-      {/* Uniform High-Contrast Hardware Frame */}
+      {/* Clean Studio Hardware Container */}
       <rect
         x="-56"
-        y="-36"
+        y="-41"
         width="112"
-        height="68"
-        rx="7"
+        height="72"
+        rx="8"
         fill="var(--ng-node-fill)"
         stroke={strokeFrame}
-        strokeWidth={selected ? 1.8 : 1.15}
+        strokeWidth={selected ? 1.6 : 1}
       />
-      <rect x="-56" y="-36" width="3.5" height="68" rx="1.5" fill={accent} />
 
-      {/* Self-Hosted 3D Device SVG Artwork (centered with badge clearance) */}
+      {/* Subtle Grounded Contact Shadow Under Hardware */}
+      <ellipse cx="0" cy="6" rx="34" ry="3.8" fill="#0F172A" fillOpacity="0.16" />
+
+      {/* Local DSLR Hardware Cutout Photo */}
       {imgFallbackIdx < assetUrls.length ? (
         <image
           href={assetUrls[imgFallbackIdx]}
-          x="-27"
-          y="-32"
-          width="54"
-          height="39"
+          x="-43"
+          y="-39"
+          width="86"
+          height="49"
           preserveAspectRatio="xMidYMid meet"
+          filter="url(#ng-hardware-shadow)"
           onError={() => setImgFallbackIdx((prev) => prev + 1)}
         />
       ) : (
-        <g transform="translate(0, -14)">
+        <g transform="translate(0, -16)">
           <rect
             x="-24"
             y="-14"
@@ -365,8 +366,8 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
             height="28"
             rx="4"
             fill="var(--ng-node-inner)"
-            stroke={accent}
-            strokeWidth="1.3"
+            stroke="var(--ng-border)"
+            strokeWidth="1.2"
           />
           <text
             y="3"
@@ -381,69 +382,59 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
         </g>
       )}
 
-      {/* Top-right Role / STP Root Pill (clear of artwork & edge accent) */}
-      <g transform="translate(51, -30)">
-        <text
-          x="0"
-          y="4"
-          textAnchor="end"
-          fill={isStpRoot ? 'var(--ng-accent)' : 'var(--ng-muted)'}
-          fontSize="5"
-          fontWeight="700"
-          fontFamily="JetBrains Mono, monospace"
-        >
-          {isStpRoot ? 'ROOT' : spec?.shortCode ?? 'DEV'}
-        </text>
-      </g>
+      {isStpRoot && (
+        <g transform="translate(50, -33)">
+          <text
+            x="0"
+            y="3"
+            textAnchor="end"
+            fill="var(--ng-accent)"
+            fontSize="5"
+            fontWeight="700"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            ROOT
+          </text>
+        </g>
+      )}
 
       {/* Recessed Bottom RJ-45 / SFP / WLAN Port Strip */}
       <rect
         x="-50"
         y="9"
         width="100"
-        height="21"
+        height="20"
         rx="3"
         fill="var(--ng-node-inner)"
         stroke="var(--ng-border)"
-        strokeWidth="0.8"
+        strokeWidth="0.75"
       />
       {layouts.map(renderPortSocket)}
 
-      {/* Hostname & Vendor/IP Caption Pill (clean clearance below frame/ports) */}
-      <g transform="translate(0, 44)">
+      {/* Minimal Node Label (Link Status Indicator + Hostname for Zoomed-Out Readability) */}
+      <g transform="translate(0, 42)">
         <rect
-          x="-54"
+          x="-52"
           y="-7.5"
-          width="108"
+          width="104"
           height="16.5"
           rx="4"
           fill="var(--ng-surface)"
           stroke={selected ? 'var(--ng-accent)' : 'var(--ng-border)'}
           strokeWidth="1"
         />
-        <circle cx="-44" cy="0.7" r="2.6" fill={nodeStatusColor} />
+        <circle cx="-42" cy="0.8" r="2.7" fill={nodeStatusColor} />
         <text
-          x="3"
-          y="3.5"
+          x="4"
+          y="3.8"
           textAnchor="middle"
           fill="var(--ng-text)"
-          fontSize="9"
+          fontSize="9.5"
           fontWeight="600"
           fontFamily="Inter, sans-serif"
         >
           {device.name.length > 13 ? `${device.name.slice(0, 12)}…` : device.name}
         </text>
-        {primaryIp && (
-          <text
-            y="18.5"
-            textAnchor="middle"
-            fill="var(--ng-muted)"
-            fontSize="8"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            {primaryIp}
-          </text>
-        )}
       </g>
     </g>
   );

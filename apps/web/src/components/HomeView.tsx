@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -9,6 +9,8 @@ import {
   Terminal,
 } from 'lucide-react';
 import { LabDefinition, XpProgressSummary } from '@netgit/engine';
+import { inferCatalogIdFromDevice } from '../devices/deviceCatalog';
+import { DeviceArtwork } from './DeviceArtwork';
 
 interface HomeViewProps {
   labs: LabDefinition[];
@@ -41,6 +43,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const totalLabs = labs.length;
   const pct = totalLabs > 0 ? Math.round((completedCount / totalLabs) * 100) : 0;
+
+  const nextLabHardware = useMemo(() => {
+    const ids = nextLab.topology.devices
+      .slice(0, 3)
+      .map((d) => inferCatalogIdFromDevice({ id: d.id, name: d.name, type: d.type, catalogId: d.catalogId }));
+    const unique = Array.from(new Set(ids));
+    return unique.length > 0 ? unique : ['switch', 'router'];
+  }, [nextLab]);
 
   return (
     <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-10 sm:py-16">
@@ -80,6 +90,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Lab {nextLab.order} of {totalLabs} &middot; {nextLab.title}
                 </p>
               </div>
+              <div className="rounded-md bg-[var(--ng-elevated)]/70 border border-[var(--ng-border)] px-3 py-2 flex items-center justify-center gap-3">
+                {nextLabHardware.map((cid) => (
+                  <DeviceArtwork
+                    key={cid}
+                    catalogId={cid}
+                    alt={cid}
+                    className="w-14 h-10"
+                    groundedShadow
+                  />
+                ))}
+              </div>
               <div className="space-y-1">
                 <div className="h-1.5 w-full rounded-full bg-[var(--ng-elevated)] overflow-hidden">
                   <div
@@ -113,6 +134,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Build your own network topology from scratch.
                 </p>
               </div>
+              <div className="rounded-md bg-[var(--ng-elevated)]/70 border border-[var(--ng-border)] px-3 py-2 flex items-center justify-center gap-3">
+                {['firewall', 'switch', 'server'].map((cid) => (
+                  <DeviceArtwork
+                    key={cid}
+                    catalogId={cid}
+                    alt={cid}
+                    className="w-14 h-10"
+                    groundedShadow
+                  />
+                ))}
+              </div>
               <p className="text-[11px] text-[var(--ng-muted)]">
                 Switches, routers, FortiGate firewalls, Linux/SOC hosts, and hop-by-hop trace.
               </p>
@@ -145,6 +177,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <p className="text-xs text-[var(--ng-muted)] leading-relaxed">
                   Structured weekly sprints across Foundations, CCNA switching/routing, and Security.
                 </p>
+              </div>
+              <div className="rounded-md bg-[var(--ng-elevated)]/70 border border-[var(--ng-border)] px-3 py-2 flex items-center justify-center gap-3">
+                {['pc', 'router', 'ap'].map((cid) => (
+                  <DeviceArtwork
+                    key={cid}
+                    catalogId={cid}
+                    alt={cid}
+                    className="w-14 h-10"
+                    groundedShadow
+                  />
+                ))}
               </div>
               <p className="text-[11px] text-[var(--ng-muted)]">
                 4 phases &middot; 18 modules &middot; 12 weekly milestones

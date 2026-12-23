@@ -21,7 +21,7 @@ export interface TrialStatus {
 }
 
 export type OtpRequestResult =
-  | { ok: true; mode: 'supabase' | 'local-dev'; devCodeHint?: string }
+  | { ok: true; mode: 'supabase' | 'local-dev' }
   | { ok: false; error: string };
 
 export type OtpVerifyResult =
@@ -162,7 +162,6 @@ export async function requestEmailOtp(email: string): Promise<OtpRequestResult> 
     return {
       ok: true,
       mode: 'local-dev',
-      devCodeHint: LOCAL_DEV_OTP_CODE,
     };
   }
 
@@ -203,7 +202,7 @@ export async function verifyEmailOtp(email: string, token: string): Promise<OtpV
     if (cleanToken !== LOCAL_DEV_OTP_CODE) {
       return {
         ok: false,
-        error: `Invalid code. Use local-dev code ${LOCAL_DEV_OTP_CODE} when Supabase is unconfigured.`,
+        error: 'Invalid or expired 6-digit verification code.',
       };
     }
     const session = buildAuthenticatedSession(cleanEmail, 'local-dev');
