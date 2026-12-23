@@ -37,7 +37,8 @@ NetGit-Academy/
 
 Each module includes:
 - **Learn (Info & Quiz):** Scannable engineering fundamentals with client-side check-your-answer prompts.
-- **Lab (Hands-On + Locked Hints + Walkthrough):** Realistic hardware front panels, visual configuration tabs (`Ports`, `IP & VLANs`, `Firewall`, `Routing`, `Cables`), interactive IOS-style CLI terminal (`Tab`, `?`, `↑`/`↓`), secret hints locked by default, and step-by-step shortest walkthroughs.
+- **Lab (Hands-On + 0–100% Tracker):** 27 categorized hardware assets (`/assets/devices/<id>.svg` with GitHub fallback), RJ-45 Ethernet default cabling, custom hostnames, Phase breakdown (`Topology`, `Cabling`, `CLI & Security Config`), Remaining/Completed checklist, interactive IOS CLI (`Tab`, `?`, `↑`/`↓`), and secret hints.
+- **Custom Sandbox Mode:** Dedicated **Sandbox** workbench tab in the top header with starter presets (`Empty Canvas`, `Branch + FortiGate Edge`, `VLAN + Core Switch`, `SOC + SIEM Lab`), quick IP/VLAN/zone fields, **Ping / Run Simulation** hop-by-hop trace, and local Save / Export / Import JSON.
 
 ---
 
@@ -101,10 +102,12 @@ pyinstaller desktop/netgit-academy.spec
 ```
 
 **Publishing Desktop Installers on GitHub Releases:**
-1. Run `npm run build:desktop`, then `cd desktop && npm run dist:win` (and/or `npm run dist:linux`).
-2. Create a new tag & release in `siyaskc/NetGit-Academy` (e.g., `v2.1.0`).
-3. Upload the generated installers from `release/` (`NetGit-Academy-Setup-x64.exe`, `NetGit-Academy-x64.AppImage`, `NetGit-Academy-x64.tar.gz`) along with `desktop/SHA256SUMS.txt` and `desktop/dist-pack/netgit-academy-offline-pack.json`.
-4. Verify checksums:
+1. Trigger the automated `.github/workflows/release-desktop.yml` pipeline via a version tag push (or manual `workflow_dispatch`):
+   ```bash
+   git tag v5.3.0 && git push origin v5.3.0
+   ```
+2. The Windows runner builds the web bundle (`npm run build:web`), offline pack (`npm run build:desktop`), NSIS installer & Portable executable in `release/`, computes `release/SHA256SUMS.txt`, and publishes `/releases/latest`.
+3. Verify checksums locally:
    - Windows PowerShell: `Get-FileHash NetGit-Academy-Setup-x64.exe -Algorithm SHA256`
    - Linux / macOS: `sha256sum -c desktop/SHA256SUMS.txt`
 

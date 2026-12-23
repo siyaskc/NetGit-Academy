@@ -44,6 +44,11 @@ import {
   listCatalogDevices,
 } from '../apps/web/src/devices/deviceCatalog';
 import { resolveDeviceAssetUrls } from '../apps/web/src/devices/assetResolver';
+import {
+  buildSandboxPreset,
+  parseSandboxTopology,
+  serializeSandboxTopology,
+} from '../apps/web/src/sandbox/sandboxPresets';
 import { LabDefinition, NetworkState } from '../packages/engine/src/types';
 
 function loadLabsFromDisk(): LabDefinition[] {
@@ -446,6 +451,35 @@ for (const lab of labs) {
     assert.equal(script.segments[2].key, 'verify');
     assert.equal(script.segments[2].requiresFullAccess, true);
   }
+
+  // Verify Custom Sandbox Presets, Reachability, Policy Blocking & JSON Save/Import Roundtrip
+  const emptyPreset = buildSandboxPreset('empty');
+  assert.equal(Object.keys(emptyPreset.devices).length, 0);
+  assert.equal(emptyPreset.links.length, 0);
+
+  const edgePreset = buildSandboxPreset('branch-fortigate');
+  assert.equal(Object.keys(edgePreset.devices).length, 4);
+  const edgeTrace = tracePduSimulation(edgePreset, 'PC1', 'ISP1');
+  assert.equal(edgeTrace.success, true, `FortiGate Edge reachability failed: ${edgeTrace.failureReason ?? ''}`);
+
+  const vlanPreset = buildSandboxPreset('vlan-core-switch');
+  const vlanTrace = tracePduSimulation(vlanPreset, 'PC1', 'SRV1');
+  assert.equal(vlanTrace.success, true, `VLAN + Core Switch routing failed: ${vlanTrace.failureReason ?? ''}`);
+
+  const socPreset = buildSandboxPreset('soc-siem-lab');
+  assert.equal(tracePduSimulation(socPreset, 'KALI1', 'SIEM1').success, true, 'Kali -> SIEM telemetry allowed');
+  const blockedSoc = tracePduSimulation(socPreset, 'KALI1', 'DC1');
+  assert.equal(blockedSoc.success, false, 'NGFW policy must block Kali -> DC-01');
+  assert.ok(blockedSoc.hops.some((h) => h.dropCategory === 'ACL deny'));
+
+  const exportedSandbox = serializeSandboxTopology(socPreset, 'Test SOC Topo');
+  const importedSandbox = parseSandboxTopology(exportedSandbox);
+  assert.equal(importedSandbox.ok, true);
+  if (importedSandbox.ok) {
+    assert.equal(importedSandbox.name, 'Test SOC Topo');
+    assert.equal(Object.keys(importedSandbox.state.devices).length, 5);
+  }
+  assert.equal(parseSandboxTopology('{"bad":true}').ok, false);
 }
 
 console.log(

@@ -16,7 +16,10 @@ win:
   target:
     - nsis
     - portable
+nsis:
   artifactName: NetGit-Academy-Setup-${arch}.${ext}
+portable:
+  artifactName: NetGit-Academy-Portable-${arch}.${ext}
 linux:
   target:
     - AppImage

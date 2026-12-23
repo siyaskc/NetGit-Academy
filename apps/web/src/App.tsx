@@ -55,6 +55,15 @@ import {
   CatalogDeviceId,
   getCatalogDevice,
 } from './devices/deviceCatalog';
+import {
+  SANDBOX_PRESETS,
+  SandboxPresetId,
+  buildSandboxPreset,
+  loadSandboxFromLocalStorage,
+  parseSandboxTopology,
+  saveSandboxToLocalStorage,
+  serializeSandboxTopology,
+} from './sandbox/sandboxPresets';
 import { HeaderBar, ThemeMode, WorkspaceSection } from './components/HeaderBar';
 import {
   LearningPathSidebar,
@@ -175,42 +184,6 @@ const SANDBOX_SLOTS: Array<[number, number]> = [
   [590, 195],
 ];
 
-function createInitialSandboxState(): NetworkState {
-  const r1 = createDeviceState('R1', 'R1', 'router', 170, 105, {
-    catalogId: 'router',
-    vendorVariant: 'Cisco IOS ISR',
-  });
-  const sw1 = createDeviceState('SW1', 'SW1', 'l2switch', 450, 105, {
-    catalogId: 'switch-l2',
-    vendorVariant: 'Cisco IOS L2',
-  });
-  const pc1 = createDeviceState('PC1', 'PC1', 'pc', 730, 105, {
-    catalogId: 'pc',
-    vendorVariant: 'Workstation',
-  });
-  return {
-    devices: { R1: r1, SW1: sw1, PC1: pc1 },
-    links: [
-      {
-        id: 'sb-1',
-        fromDevice: 'R1',
-        fromInterface: 'Gi0/0',
-        toDevice: 'SW1',
-        toInterface: 'Fa0/24',
-        cableType: 'ethernet',
-      },
-      {
-        id: 'sb-2',
-        fromDevice: 'SW1',
-        fromInterface: 'Fa0/1',
-        toDevice: 'PC1',
-        toInterface: 'Eth0',
-        cableType: 'ethernet',
-      },
-    ],
-  };
-}
-
 function initLabSession(lab: LabDefinition): {
   state: NetworkState;
   fault: LabFault | null;
@@ -298,10 +271,16 @@ export function App() {
   }, [activeLab]);
 
   const [sandboxMode, setSandboxMode] = useState<boolean>(false);
-  const [sandboxState, setSandboxState] = useState<NetworkState>(() =>
-    createInitialSandboxState()
+  const [activeSandboxPreset, setActiveSandboxPreset] = useState<SandboxPresetId | 'custom'>(() =>
+    loadSandboxFromLocalStorage() ? 'custom' : 'empty'
   );
-  const [sandboxSelectedId, setSandboxSelectedId] = useState<string>('R1');
+  const [sandboxState, setSandboxState] = useState<NetworkState>(
+    () => loadSandboxFromLocalStorage() ?? buildSandboxPreset('empty')
+  );
+  const [sandboxSelectedId, setSandboxSelectedId] = useState<string>(() => {
+    const saved = loadSandboxFromLocalStorage();
+    return saved ? Object.keys(saved.devices)[0] ?? '' : '';
+  });
 
   const [pduFrom, setPduFrom] = useState<string>('');
   const [pduTo, setPduTo] = useState<string>('');
@@ -820,8 +799,9 @@ export function App() {
 
   const handleResetLab = () => {
     if (sandboxMode) {
-      setSandboxState(createInitialSandboxState());
-      setSandboxSelectedId('R1');
+      const targetPreset: SandboxPresetId =
+        activeSandboxPreset === 'custom' ? 'empty' : activeSandboxPreset;
+      handleSelectSandboxPreset(targetPreset);
       return;
     }
     if (!activeLab) return;
@@ -920,11 +900,55 @@ export function App() {
     setSandboxMode((prev) => {
       const next = !prev;
       if (next) {
-        setInspectorTab('cli');
+        setWorkspaceSection('sandbox');
+        setInspectorTab('brief');
         setVisualTab('ports');
+      } else {
+        setWorkspaceSection('lab');
+        setInspectorTab('brief');
       }
       return next;
     });
+  };
+
+  const handleSelectSandboxPreset = (presetId: SandboxPresetId) => {
+    const next = buildSandboxPreset(presetId);
+    setSandboxState(next);
+    setActiveSandboxPreset(presetId);
+    const ids = Object.keys(next.devices);
+    setSandboxSelectedId(ids[0] ?? '');
+    setPduTrace(null);
+    setPduStepIdx(0);
+    setPduPlaying(false);
+  };
+
+  const handleExportSandboxJson = () => {
+    const json = serializeSandboxTopology(
+      sandboxState,
+      SANDBOX_PRESETS.find((p) => p.id === activeSandboxPreset)?.label ?? 'Custom NetGit Sandbox'
+    );
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'netgit-sandbox-topology.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportSandboxJson = (jsonText: string): { ok: boolean; message: string } => {
+    const parsed = parseSandboxTopology(jsonText);
+    if (!parsed.ok) return parsed;
+    setSandboxState(parsed.state);
+    setActiveSandboxPreset('custom');
+    const firstId = Object.keys(parsed.state.devices)[0] ?? '';
+    setSandboxSelectedId(firstId);
+    setPduTrace(null);
+    setPduStepIdx(0);
+    return {
+      ok: true,
+      message: `Loaded '${parsed.name}' (${Object.keys(parsed.state.devices).length} nodes, ${parsed.state.links.length} links).`,
+    };
   };
 
   const handleBlankCanvas = () => {
@@ -1029,6 +1053,9 @@ export function App() {
   const handleClearSandbox = () => {
     setSandboxState({ devices: {}, links: [] });
     setSandboxSelectedId('');
+    setActiveSandboxPreset('empty');
+    setPduTrace(null);
+    setPduStepIdx(0);
   };
 
   const handleExportProgress = () => {
@@ -1156,6 +1183,13 @@ export function App() {
           activeModule={activeLearnModule}
           workspaceSection={workspaceSection}
           onSectionChange={(sec) => {
+            if (sec === 'sandbox') {
+              setSandboxMode(true);
+              setWorkspaceSection('sandbox');
+              setInspectorTab('brief');
+              setInspectorOpen(true);
+              return;
+            }
             setSandboxMode(false);
             setWorkspaceSection(sec);
             if (sec === 'learn') {
@@ -1366,6 +1400,54 @@ export function App() {
           <>
             {/* Primary Stage (~72% unobstructed canvas + live lab progress bar + bottom CLI sheet) */}
             <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 sm:p-4 gap-2.5 overflow-hidden">
+              {sandboxMode && !focusMode && (
+                <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-[var(--ng-accent-soft)] border border-[var(--ng-accent)] text-[var(--ng-accent)]">
+                      SANDBOX
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--ng-muted)] hidden md:inline mr-1">
+                      Starters:
+                    </span>
+                    {SANDBOX_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectSandboxPreset(preset.id)}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
+                          activeSandboxPreset === preset.id
+                            ? 'bg-[var(--ng-accent)] border-[var(--ng-accent)] text-white'
+                            : 'bg-[var(--ng-elevated)] border-[var(--ng-border)] text-[var(--ng-text)] hover:border-[var(--ng-accent)]'
+                        }`}
+                      >
+                        {preset.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSimMode('simulation');
+                        handleStartTrace();
+                        setInspectorTab('brief');
+                        setInspectorOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#10B981] hover:bg-[#10B981]/90 text-white"
+                    >
+                      Run Simulation
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportSandboxJson}
+                      className="px-2 py-1 rounded text-[11px] font-medium border border-[var(--ng-border)] bg-[var(--ng-elevated)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
+                    >
+                      Export JSON
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {!sandboxMode && !focusMode && (
                 <div className="rounded-lg border border-[var(--ng-border)] bg-[var(--ng-surface)] px-3.5 py-2 flex items-center justify-between gap-4 shrink-0">
                   <div className="min-w-0 flex items-center gap-2.5">
@@ -1483,6 +1565,16 @@ export function App() {
                   if (nextLab) handleSelectLab(nextLab.id);
                 }}
                 onFocusChecklistItem={handleFocusChecklistItem}
+                activeSandboxPreset={activeSandboxPreset}
+                onSelectSandboxPreset={handleSelectSandboxPreset}
+                onClearSandbox={handleClearSandbox}
+                onSaveSandboxLocal={() => saveSandboxToLocalStorage(sandboxState)}
+                onExportSandboxJson={handleExportSandboxJson}
+                onImportSandboxJson={handleImportSandboxJson}
+                onSyncSandboxProfile={() => {
+                  saveSandboxToLocalStorage(sandboxState);
+                  void syncProgressWithProfile(authSession, completedLabIds);
+                }}
                 onRequireSignIn={(msg) => openSignInPrompt(msg)}
                 onCheckTask={handleCheckTask}
                 onCheckAll={handleCheckLab}

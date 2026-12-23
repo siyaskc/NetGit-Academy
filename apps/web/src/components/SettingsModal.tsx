@@ -170,7 +170,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
-                  Installers attached to GitHub Releases run this exact NetGit Academy interface offline for Windows (`.exe`) and Linux (`.AppImage`).
+                  Installers attached to GitHub Releases run this exact NetGit Academy interface offline on Windows (<code>.exe</code>) and Linux (<code>.AppImage</code>). Links open{' '}
+                  <code className="font-mono">/releases/latest</code> — if no release tag has been published yet, push a version tag (<code>git tag v5.3.0 &amp;&amp; git push origin v5.3.0</code>) or browse{' '}
+                  <a
+                    href="https://github.com/siyaskc/NetGit-Academy/releases"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--ng-accent)] hover:underline"
+                  >
+                    all releases
+                  </a>
+                  .
                 </p>
               </div>
               <button
@@ -190,7 +200,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <a
-                href="https://github.com/siyaskc/NetGit-Academy/releases"
+                href="https://github.com/siyaskc/NetGit-Academy/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors"
@@ -200,7 +210,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <ExternalLink className="w-3 h-3" />
               </a>
               <a
-                href="https://github.com/siyaskc/NetGit-Academy/releases"
+                href="https://github.com/siyaskc/NetGit-Academy/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)] transition-colors"

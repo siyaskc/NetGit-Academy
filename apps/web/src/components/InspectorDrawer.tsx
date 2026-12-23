@@ -28,10 +28,12 @@ import {
 } from '@netgit/engine';
 import { AuthSession } from '../auth/trialGate';
 import { LabBriefPanel } from './LabBriefPanel';
+import { SandboxPanel } from './SandboxPanel';
 import { PacketsPanel } from './PacketsPanel';
 import { HintsPanel } from './HintsPanel';
 import { VoiceMentorPanel } from './VoiceMentorPanel';
 import { VisualConfigPanel, VisualTabMode } from './VisualConfigPanel';
+import { SandboxPresetId } from '../sandbox/sandboxPresets';
 
 export type InspectorTab = 'brief' | 'cli' | 'packets' | 'mentor' | 'hints';
 
@@ -50,6 +52,13 @@ interface InspectorDrawerProps {
   hasNextLab?: boolean;
   onNextLab?: () => void;
   onFocusChecklistItem: (item: ProgressChecklistItem) => void;
+  activeSandboxPreset?: SandboxPresetId | 'custom';
+  onSelectSandboxPreset?: (presetId: SandboxPresetId) => void;
+  onClearSandbox?: () => void;
+  onSaveSandboxLocal?: () => boolean;
+  onExportSandboxJson?: () => void;
+  onImportSandboxJson?: (jsonText: string) => { ok: boolean; message: string };
+  onSyncSandboxProfile?: () => void;
   onRequireSignIn: (reason: string) => void;
   onCheckTask: (checkId: string) => void;
   onCheckAll: () => void;
@@ -160,6 +169,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   hasNextLab,
   onNextLab,
   onFocusChecklistItem,
+  activeSandboxPreset = 'empty',
+  onSelectSandboxPreset,
+  onClearSandbox,
+  onSaveSandboxLocal,
+  onExportSandboxJson,
+  onImportSandboxJson,
+  onSyncSandboxProfile,
   onRequireSignIn,
   onCheckTask,
   onCheckAll,
@@ -216,7 +232,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   if (!open) return null;
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.FC<{ className?: string }> }> = [
-    { id: 'brief', label: 'Brief', icon: FileText },
+    { id: 'brief', label: sandboxMode ? 'Build' : 'Brief', icon: FileText },
     { id: 'cli', label: 'CLI', icon: TerminalIcon },
     { id: 'packets', label: 'Packets', icon: Activity },
     { id: 'mentor', label: 'Mentor', icon: Volume2 },
@@ -230,7 +246,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
     >
       {/* Slim Inspector Tab Header */}
       <div className="px-2 py-2 border-b border-[var(--ng-border)] flex items-center justify-between gap-1 shrink-0">
-        <div role="tablist" aria-label="Inspector Tabs" className="flex items-center gap-0.5 flex-1 min-w-0">
+        <div
+          role="tablist"
+          aria-label="Inspector Tabs"
+          className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto"
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -277,21 +297,59 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
       {/* Active Inspector Body */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--ng-bg)]">
-        {activeTab === 'brief' && (
-          <LabBriefPanel
-            lab={lab}
-            progress={progress}
-            sandboxMode={sandboxMode}
-            activeFault={activeFault}
-            lastGrade={lastGrade}
-            taskResults={taskResults}
-            hasNextLab={hasNextLab}
-            onNextLab={onNextLab}
-            onFocusChecklistItem={onFocusChecklistItem}
-            onCheckTask={onCheckTask}
-            onCheckAll={onCheckAll}
-            onOpenLearn={onOpenLearn}
+        {activeTab === 'brief' && sandboxMode ? (
+          <SandboxPanel
+            state={state}
+            selectedDeviceId={selectedDeviceId}
+            activePresetId={activeSandboxPreset}
+            session={session}
+            pduFrom={pduFrom}
+            pduTo={pduTo}
+            pduProto={pduProto}
+            pduTrace={pduTrace}
+            onChangeFrom={onChangePduFrom}
+            onChangeTo={onChangePduTo}
+            onChangeProto={onChangePduProto}
+            onSelectPreset={(id) => onSelectSandboxPreset?.(id)}
+            onClearCanvas={() => onClearSandbox?.()}
+            onSaveLocal={() => (onSaveSandboxLocal ? onSaveSandboxLocal() : false)}
+            onExportJson={() => onExportSandboxJson?.()}
+            onImportJson={(txt) =>
+              onImportSandboxJson
+                ? onImportSandboxJson(txt)
+                : { ok: false, message: 'Import handler unavailable.' }
+            }
+            onSyncSandboxProfile={() => onSyncSandboxProfile?.()}
+            onRequireSignIn={onRequireSignIn}
+            onSelectDevice={(devId) => onSelectDevice(devId)}
+            onSetHostname={onSetHostname}
+            onUpdateInterfaceIp={onUpdateInterfaceIp}
+            onApplyPcSettings={onApplyPcSettings}
+            onUpdateSwitchport={onUpdateSwitchport}
+            onUpdateZoneDescription={onUpdatePortDescription}
+            onToggleInterfaceAdmin={onTogglePortAdmin}
+            onRunSimulation={() => {
+              onSimModeChange('simulation');
+              onStartTrace();
+            }}
           />
+        ) : (
+          activeTab === 'brief' && (
+            <LabBriefPanel
+              lab={lab}
+              progress={progress}
+              sandboxMode={sandboxMode}
+              activeFault={activeFault}
+              lastGrade={lastGrade}
+              taskResults={taskResults}
+              hasNextLab={hasNextLab}
+              onNextLab={onNextLab}
+              onFocusChecklistItem={onFocusChecklistItem}
+              onCheckTask={onCheckTask}
+              onCheckAll={onCheckAll}
+              onOpenLearn={onOpenLearn}
+            />
+          )
         )}
 
         {activeTab === 'cli' && (

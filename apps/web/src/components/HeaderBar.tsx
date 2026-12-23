@@ -23,7 +23,7 @@ import { NetGitLogo } from './NetGitLogo';
 import { LabDefinition, LabFault } from '@netgit/engine';
 import { AuthSession, TrialStatus } from '../auth/trialGate';
 
-export type WorkspaceSection = 'learn' | 'lab' | 'track';
+export type WorkspaceSection = 'learn' | 'lab' | 'track' | 'sandbox';
 export type ThemeMode = 'dark' | 'light';
 
 interface HeaderBarProps {
@@ -140,56 +140,69 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
       {/* Right Controls: Mode Switch, Live Sim, Check Lab, Auth Status/Sign Out, Theme Switcher, Desktop, Focus, Settings */}
       <div className="flex items-center gap-1.5 shrink-0">
-        {!sandboxMode && (
-          <div
-            role="tablist"
-            aria-label="Workspace Mode"
-            className="inline-flex rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5"
+        <div
+          role="tablist"
+          aria-label="Workspace Mode"
+          className="inline-flex rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!sandboxMode && workspaceSection === 'learn'}
+            onClick={() => onSectionChange('learn')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+              !sandboxMode && workspaceSection === 'learn'
+                ? 'bg-[var(--ng-accent)] text-white'
+                : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspaceSection === 'learn'}
-              onClick={() => onSectionChange('learn')}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                workspaceSection === 'learn'
-                  ? 'bg-[var(--ng-accent)] text-white'
-                  : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-              }`}
-            >
-              <BookOpen className="w-3 h-3" />
-              <span>Learn</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspaceSection === 'lab'}
-              onClick={() => onSectionChange('lab')}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                workspaceSection === 'lab'
-                  ? 'bg-[var(--ng-accent)] text-white'
-                  : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-              }`}
-            >
-              <Cpu className="w-3 h-3" />
-              <span>Lab</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={workspaceSection === 'track'}
-              onClick={() => onSectionChange('track')}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
-                workspaceSection === 'track'
-                  ? 'bg-[var(--ng-accent)] text-white'
-                  : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
-              }`}
-            >
-              <Calendar className="w-3 h-3" />
-              <span className="hidden sm:inline">90-Day</span>
-            </button>
-          </div>
-        )}
+            <BookOpen className="w-3 h-3" />
+            <span>Learn</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!sandboxMode && workspaceSection === 'lab'}
+            onClick={() => onSectionChange('lab')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+              !sandboxMode && workspaceSection === 'lab'
+                ? 'bg-[var(--ng-accent)] text-white'
+                : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+            }`}
+          >
+            <Cpu className="w-3 h-3" />
+            <span>Lab</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!sandboxMode && workspaceSection === 'track'}
+            onClick={() => onSectionChange('track')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+              !sandboxMode && workspaceSection === 'track'
+                ? 'bg-[var(--ng-accent)] text-white'
+                : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+            }`}
+          >
+            <Calendar className="w-3 h-3" />
+            <span className="hidden sm:inline">90-Day</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sandboxMode || workspaceSection === 'sandbox'}
+            onClick={() => onSectionChange('sandbox')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+              sandboxMode || workspaceSection === 'sandbox'
+                ? 'bg-[var(--ng-accent)] text-white'
+                : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+            }`}
+            title="Custom Sandbox Topology Builder"
+          >
+            <Boxes className="w-3 h-3" />
+            <span>Sandbox</span>
+          </button>
+        </div>
 
         {(sandboxMode || workspaceSection === 'lab') && (
           <button
@@ -278,7 +291,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <button
           type="button"
           onClick={onOpenDesktop}
-          title="Download Desktop App (Windows / Linux) & Offline Lab Pack"
+          title="Download Desktop App (GitHub Releases /releases/latest) & Offline Lab Pack"
           className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] hover:border-[var(--ng-accent)] transition-colors"
         >
           <Download className="w-3.5 h-3.5 text-[#10B981]" />
