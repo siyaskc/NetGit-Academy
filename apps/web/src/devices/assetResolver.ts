@@ -1,46 +1,24 @@
 import { DEVICE_CATALOG } from './deviceCatalog';
 
-export type DeviceAssetSourceMode = 'local' | 'github';
-
-const GITHUB_RAW_BASE =
-  'https://raw.githubusercontent.com/siyaskc/NetGit-Academy/main/apps/web/public/assets/devices';
-const JSDELIVR_CDN_BASE =
-  'https://cdn.jsdelivr.net/gh/siyaskc/NetGit-Academy@main/apps/web/public/assets/devices';
+export type DeviceAssetSourceMode = 'local';
 
 export function getDeviceAssetSourceMode(): DeviceAssetSourceMode {
-  const viteMode =
-    typeof import.meta !== 'undefined' && import.meta.env
-      ? import.meta.env.VITE_DEVICE_ASSET_SOURCE
-      : undefined;
-  const nodeMode =
-    typeof process !== 'undefined' && process.env
-      ? process.env.VITE_DEVICE_ASSET_SOURCE
-      : undefined;
-  const raw = String(viteMode ?? nodeMode ?? 'local').toLowerCase();
-  return raw === 'github' ? 'github' : 'local';
+  return 'local';
 }
 
-export function resolveDeviceAssetUrls(
-  deviceId: string,
-  modeOverride?: DeviceAssetSourceMode
-): string[] {
+/**
+ * Resolves self-hosted bundled 3D hardware assets in Vite dev, Cloudflare Pages,
+ * and Electron desktop builds without external third-party hotlinking.
+ */
+export function resolveDeviceAssetUrls(deviceId: string): string[] {
   const safeId = deviceId.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
-  const localUrl = `/assets/devices/${safeId}.svg`;
-  const githubRawUrl = `${GITHUB_RAW_BASE}/${safeId}.svg`;
-  const jsDelivrUrl = `${JSDELIVR_CDN_BASE}/${safeId}.svg`;
-
-  const mode = modeOverride ?? getDeviceAssetSourceMode();
-  if (mode === 'github') {
-    return [githubRawUrl, jsDelivrUrl, localUrl];
-  }
-  return [localUrl, githubRawUrl, jsDelivrUrl];
+  const primary = `/assets/devices/${safeId}.svg`;
+  const relativeFallback = `./assets/devices/${safeId}.svg`;
+  return [primary, relativeFallback];
 }
 
-export function resolveDevicePrimaryUrl(
-  deviceId: string,
-  modeOverride?: DeviceAssetSourceMode
-): string {
-  return resolveDeviceAssetUrls(deviceId, modeOverride)[0];
+export function resolveDevicePrimaryUrl(deviceId: string): string {
+  return resolveDeviceAssetUrls(deviceId)[0];
 }
 
 export function listAllExpectedAssetPaths(): Array<{ id: string; relativePath: string }> {

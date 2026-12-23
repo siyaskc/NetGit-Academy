@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Languages,
   Lock,
   Pause,
   Play,
+  Send,
+  Sparkles,
   Square,
   Terminal,
   Unlock,
@@ -11,6 +14,11 @@ import {
 } from 'lucide-react';
 import { LabDefinition, LabFault } from '@netgit/engine';
 import { AuthSession, canAccessFullVoiceMentor, canAccessLabWithTrial } from '../auth/trialGate';
+import {
+  TutorChatMessage,
+  TutorLanguagePref,
+  askAiTutor,
+} from '../voice/aiTutor';
 import {
   MentorSegmentKey,
   buildMentorScript,
@@ -39,6 +47,10 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1.0);
   const [activeKey, setActiveKey] = useState<MentorSegmentKey | null>(null);
+  const [tutorLanguage, setTutorLanguage] = useState<TutorLanguagePref>('auto');
+  const [tutorInput, setTutorInput] = useState('');
+  const [tutorBusy, setTutorBusy] = useState(false);
+  const [tutorMessages, setTutorMessages] = useState<TutorChatMessage[]>([]);
   const cancelSpeechRef = useRef<(() => void) | null>(null);
 
   const script = useMemo(() => buildMentorScript(lab, activeFault), [lab, activeFault]);
@@ -53,10 +65,55 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
     }
     setPlaying(false);
     setActiveKey(null);
+    setTutorMessages([]);
     return () => {
       stopSpeechPlayback();
     };
   }, [lab.id, activeFault?.id]);
+
+  const handleAskTutor = async (overrideQuestion?: string) => {
+    const raw = (overrideQuestion ?? tutorInput).trim();
+    if (!raw || tutorBusy) return;
+    if (!labTrialAllowed) {
+      onRequireSignIn('AI Tutor coaching on Labs 5–150 requires Sign In');
+      return;
+    }
+
+    const userMsg: TutorChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: raw,
+      language: tutorLanguage === 'ml' ? 'ml' : 'en',
+    };
+    const nextHistory = [...tutorMessages, userMsg];
+    setTutorMessages(nextHistory);
+    if (!overrideQuestion) {
+      setTutorInput('');
+    }
+    setTutorBusy(true);
+
+    try {
+      const result = await askAiTutor({
+        question: raw,
+        lab,
+        activeFault,
+        preferredLanguage: tutorLanguage,
+        history: nextHistory,
+      });
+      setTutorMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          content: result.reply,
+          language: result.language,
+          mode: result.mode,
+        },
+      ]);
+    } finally {
+      setTutorBusy(false);
+    }
+  };
 
   const handlePlay = (singleSegmentKey?: MentorSegmentKey) => {
     if (!labTrialAllowed) {
@@ -233,6 +290,133 @@ export const VoiceMentorPanel: React.FC<VoiceMentorPanelProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Bilingual AI Tutor Q&A (English & Malayalam) */}
+      <div className="rounded-xl p-3.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+            <span className="text-xs font-semibold text-[var(--ng-text)]">
+              AI Networking Tutor
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)]">
+              <Languages className="w-2.5 h-2.5" />
+              EN / മലയാളം
+            </span>
+          </div>
+
+          <div className="inline-flex items-center rounded-md border border-[var(--ng-border)] bg-[var(--ng-bg)] p-0.5">
+            {(
+              [
+                { id: 'auto', label: 'Auto' },
+                { id: 'en', label: 'EN' },
+                { id: 'ml', label: 'മലയാളം' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTutorLanguage(opt.id)}
+                className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                  tutorLanguage === opt.id
+                    ? 'bg-[var(--ng-accent)] text-white'
+                    : 'text-[var(--ng-muted)] hover:text-[var(--ng-text)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            'Why is connectivity failing here?',
+            'Which show command verifies this?',
+            'ഈ ലാബ് മലയാളത്തിൽ വിശദീകരിക്കാമോ?',
+          ].map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => void handleAskTutor(prompt)}
+              disabled={tutorBusy}
+              className="text-[10px] px-2 py-1 rounded-md bg-[var(--ng-soft-bg)] hover:border-[var(--ng-accent)] border border-[var(--ng-border)] text-[var(--ng-muted)] hover:text-[var(--ng-text)] transition-colors disabled:opacity-50"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+
+        {tutorMessages.length > 0 && (
+          <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+            {tutorMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`rounded-lg p-2.5 text-xs leading-relaxed border ${
+                  msg.role === 'user'
+                    ? 'bg-[var(--ng-soft-bg)] border-[var(--ng-border)] text-[var(--ng-text)]'
+                    : 'bg-[var(--ng-elevated)] border-[var(--ng-accent)]/30 text-[var(--ng-text)]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[10px] font-semibold text-[var(--ng-muted)]">
+                    {msg.role === 'user'
+                      ? 'You'
+                      : `Tutor · ${msg.language === 'ml' ? 'മലയാളം' : 'English'}`}
+                  </span>
+                  {msg.role === 'assistant' && msg.mode && (
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-muted)]">
+                      {msg.mode === 'cloud' ? 'Cloud AI' : 'Built-in'}
+                    </span>
+                  )}
+                </div>
+                <div className="whitespace-pre-wrap space-y-1">
+                  {msg.content.split(/(`[^`]+`)/g).map((part, idx) =>
+                    part.startsWith('`') && part.endsWith('`') ? (
+                      <code
+                        key={idx}
+                        className="font-mono text-[11px] px-1 py-0.5 rounded bg-[var(--ng-soft-bg)] border border-[var(--ng-border)] text-[var(--ng-accent)]"
+                      >
+                        {part.slice(1, -1)}
+                      </code>
+                    ) : (
+                      <span key={idx}>{part}</span>
+                    )
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAskTutor();
+          }}
+          className="flex items-center gap-2"
+        >
+          <input
+            type="text"
+            value={tutorInput}
+            onChange={(e) => setTutorInput(e.target.value)}
+            placeholder={
+              tutorLanguage === 'ml'
+                ? 'ഇംഗ്ലീഷിലോ മലയാളത്തിലോ ചോദിക്കൂ...'
+                : 'Ask in English or മലയാളം...'
+            }
+            className="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--ng-bg)] border border-[var(--ng-border)] text-[var(--ng-text)] placeholder:text-[var(--ng-muted)] focus:outline-none focus:border-[var(--ng-accent)]"
+          />
+          <button
+            type="submit"
+            disabled={tutorBusy || !tutorInput.trim()}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white text-xs font-semibold disabled:opacity-50"
+          >
+            <Send className="w-3 h-3" />
+            <span>{tutorBusy ? '...' : 'Ask'}</span>
+          </button>
+        </form>
       </div>
 
       {!fullMentorUnlocked && (

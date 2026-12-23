@@ -1,13 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
-  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#10B981" stroke-width="2" stroke-opacity="0.72"/>
-  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  <defs>
+    <linearGradient id="ng-metal-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#273145"/>
+    </linearGradient>
+    <linearGradient id="ng-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2538"/>
+      <stop offset="100%" stop-color="#111624"/>
+    </linearGradient>
+    <linearGradient id="ng-screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D2B4A"/>
+      <stop offset="100%" stop-color="#12172B"/>
+    </linearGradient>
+    <filter id="ng-sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+    
+  </defs>
   
-    <rect x="15" y="14" width="66" height="32" rx="4" fill="#132325" stroke="#10B981" stroke-width="1.5"/>
-    <circle cx="33" cy="30" r="10" stroke="#34D399" stroke-width="1.5"/>
-    <ellipse cx="33" cy="30" rx="4.5" ry="10" stroke="#34D399" stroke-width="1.1"/><path d="M23 30h20" stroke="#34D399" stroke-width="1.1"/>
-    <path d="M49 24h23M49 30h18M49 36h23" stroke="#38BDF8" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="48" cy="60" rx="34" ry="4.5" fill="#0F172A" fill-opacity="0.26"/>
+    <g filter="url(#ng-sh)">
+      <polygon points="20,13 76,13 84,21 12,21" fill="url(#ng-metal-top)" stroke="#10B981" stroke-width="1.2"/>
+      <rect x="12" y="21" width="72" height="34" rx="3" fill="url(#ng-face)" stroke="#10B981" stroke-width="1.4"/>
+      <circle cx="32" cy="38" r="10.5" stroke="#34D399" stroke-width="1.5"/>
+      <ellipse cx="32" cy="38" rx="4.5" ry="10.5" stroke="#34D399" stroke-width="1.1"/><path d="M21.5 38h21" stroke="#34D399" stroke-width="1.1"/>
+      <path d="M48 32h26M48 38h20M48 44h26" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
   
-  <rect x="10" y="51" width="32" height="11" rx="3" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-width="0.9" stroke-opacity="0.65"/>
-  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">WEB</text>
-  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
 </svg>

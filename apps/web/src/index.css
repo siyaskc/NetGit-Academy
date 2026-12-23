@@ -3,31 +3,6 @@
 @tailwind utilities;
 
 :root,
-[data-theme='dark'] {
-  color-scheme: dark;
-  --ng-bg: #0e0e12;
-  --ng-surface: #16161d;
-  --ng-elevated: #1d1d27;
-  --ng-surface-elevated: #1d1d27;
-  --ng-border: #262634;
-  --ng-accent: #7c3aed;
-  --ng-accent-hover: #8b5cf6;
-  --ng-accent-soft: rgba(124, 58, 237, 0.14);
-  --ng-text: #f4f4f8;
-  --ng-muted: #a1a1b5;
-  --ng-text-muted: #a1a1b5;
-  --ng-soft-bg: rgba(255, 255, 255, 0.03);
-  --ng-soft-hover: rgba(255, 255, 255, 0.06);
-  --ng-input-bg: #0b0b10;
-  --ng-terminal-bg: #0b0b10;
-  --ng-terminal-text: #e4e4f0;
-  --ng-terminal-muted: #9898ad;
-  --ng-node-fill: #181822;
-  --ng-node-inner: #101118;
-  --ng-grid-dot: rgba(255, 255, 255, 0.065);
-  --ng-cable-halo: rgba(124, 58, 237, 0.35);
-}
-
 [data-theme='light'] {
   color-scheme: light;
   --ng-bg: #f7f7fb;
@@ -51,6 +26,31 @@
   --ng-node-inner: #f4f2fc;
   --ng-grid-dot: rgba(109, 40, 217, 0.14);
   --ng-cable-halo: rgba(109, 40, 217, 0.25);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ng-bg: #0e0e12;
+  --ng-surface: #16161d;
+  --ng-elevated: #1d1d27;
+  --ng-surface-elevated: #1d1d27;
+  --ng-border: #262634;
+  --ng-accent: #7c3aed;
+  --ng-accent-hover: #8b5cf6;
+  --ng-accent-soft: rgba(124, 58, 237, 0.14);
+  --ng-text: #f4f4f8;
+  --ng-muted: #a1a1b5;
+  --ng-text-muted: #a1a1b5;
+  --ng-soft-bg: rgba(255, 255, 255, 0.03);
+  --ng-soft-hover: rgba(255, 255, 255, 0.06);
+  --ng-input-bg: #0b0b10;
+  --ng-terminal-bg: #0b0b10;
+  --ng-terminal-text: #e4e4f0;
+  --ng-terminal-muted: #9898ad;
+  --ng-node-fill: #181822;
+  --ng-node-inner: #101118;
+  --ng-grid-dot: rgba(255, 255, 255, 0.065);
+  --ng-cable-halo: rgba(124, 58, 237, 0.35);
 }
 
 @layer base {

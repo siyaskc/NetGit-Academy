@@ -39,6 +39,15 @@ import {
 import { buildNinetyDayRoadmap, getActiveSprintWeek } from '../apps/web/src/tracks/ninetyDayTrack';
 import { buildMentorScript } from '../apps/web/src/voice/voiceMentor';
 import {
+  buildClientOfflineTutorReply,
+  detectTutorLanguage,
+} from '../apps/web/src/voice/aiTutor';
+import {
+  BILINGUAL_SYSTEM_PROMPT,
+  buildOfflineTutorReply,
+  onRequest as handleChatRequest,
+} from '../functions/api/chat';
+import {
   DEVICE_CATALOG,
   inferCatalogIdFromDevice,
   listCatalogDevices,
@@ -256,14 +265,20 @@ for (const lab of labs) {
     'firewall-fortigate'
   );
 
-  const localUrls = resolveDeviceAssetUrls('kali-auditor', 'local');
-  assert.equal(localUrls[0], '/assets/devices/kali-auditor.svg');
-  assert.ok(localUrls[1].includes('raw.githubusercontent.com/siyaskc/NetGit-Academy/main/apps/web/public/assets/devices/kali-auditor.svg'));
-  assert.ok(localUrls[2].includes('cdn.jsdelivr.net'));
-
-  const ghUrls = resolveDeviceAssetUrls('firewall-fortigate', 'github');
-  assert.ok(ghUrls[0].startsWith('https://raw.githubusercontent.com/'));
-  assert.equal(ghUrls[2], '/assets/devices/firewall-fortigate.svg');
+  const localUrls = resolveDeviceAssetUrls('kali-auditor');
+  assert.deepEqual(localUrls, [
+    '/assets/devices/kali-auditor.svg',
+    './assets/devices/kali-auditor.svg',
+  ]);
+  for (const catItem of DEVICE_CATALOG) {
+    const resolved = resolveDeviceAssetUrls(catItem.id);
+    assert.equal(resolved[0], `/assets/devices/${catItem.id}.svg`);
+    assert.equal(
+      resolved.some((u) => u.startsWith('http://') || u.startsWith('https://')),
+      false,
+      `External hotlink forbidden for ${catItem.id}`
+    );
+  }
 }
 
 // Verify TryHackMe-style live lab progress percentage (0% -> 100%), phase breakdown, and Ethernet/Patch compatibility
@@ -480,8 +495,92 @@ for (const lab of labs) {
     assert.equal(Object.keys(importedSandbox.state.devices).length, 5);
   }
   assert.equal(parseSandboxTopology('{"bad":true}').ok, false);
+
+  // Verify Bilingual AI Tutor (English + Malayalam) prompt, offline rules, and /api/chat handler
+  assert.ok(BILINGUAL_SYSTEM_PROMPT.includes('Malayalam'));
+  assert.ok(BILINGUAL_SYSTEM_PROMPT.includes('English'));
+  assert.equal(detectTutorLanguage('VLAN എന്താണ്?', 'auto'), 'ml');
+  assert.equal(detectTutorLanguage('Why is Gi0/0 down?', 'auto'), 'en');
+  assert.equal(detectTutorLanguage('Explain OSPF', 'ml'), 'ml');
+
+  const mlOffline = buildOfflineTutorReply({
+    message: 'VLAN ട്രങ്ക് എങ്ങനെ ചെക്ക് ചെയ്യാം?',
+    labTitle: 'VLANs & 802.1Q Trunks',
+  });
+  assert.equal(mlOffline.language, 'ml');
+  assert.ok(/[\u0D00-\u0D7F]/.test(mlOffline.reply), 'Malayalam reply must contain Malayalam script');
+  assert.ok(mlOffline.reply.includes('`show vlan brief`'), 'Malayalam reply must keep CLI command accurate');
+
+  const enOffline = buildOfflineTutorReply({
+    message: 'Interface is shutdown, what command brings it up?',
+    labTitle: 'First Interface Bring-Up',
+  });
+  assert.equal(enOffline.language, 'en');
+  assert.ok(enOffline.reply.includes('`no shutdown`'));
+
+  const clientMl = buildClientOfflineTutorReply(
+    'ഈ ലാബ് മലയാളത്തിൽ വിശദീകരിക്കാമോ?',
+    labs[0],
+    null,
+    'auto'
+  );
+  assert.equal(clientMl.language, 'ml');
+  assert.ok(/[\u0D00-\u0D7F]/.test(clientMl.reply));
 }
 
-console.log(
-  '✓ All 150 labs, briefings, 90-Day Track, Guest Trial/Sign-In Gate, Voice Mentor, Offline Pack, and Live Sim verified!'
-);
+async function runAsyncEndpointTests() {
+  const optRes = await handleChatRequest({
+    request: new Request('https://netgit-academy.pages.dev/api/chat', { method: 'OPTIONS' }),
+  });
+  assert.equal(optRes.status, 204);
+
+  const emptyRes = await handleChatRequest({
+    request: new Request('https://netgit-academy.pages.dev/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: '   ' }),
+    }),
+  });
+  assert.equal(emptyRes.status, 400);
+
+  const mlRes = await handleChatRequest({
+    request: new Request('https://netgit-academy.pages.dev/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'OSPF neighbor FULL ആകുന്നില്ല, എന്തുകൊണ്ട്?',
+        labTitle: 'Single-Area OSPF',
+      }),
+    }),
+  });
+  assert.equal(mlRes.status, 200);
+  const mlJson = (await mlRes.json()) as { reply: string; language: string; mode: string };
+  assert.equal(mlJson.language, 'ml');
+  assert.equal(mlJson.mode, 'offline-fallback');
+  assert.ok(mlJson.reply.includes('`show ip route`'));
+
+  const enRes = await handleChatRequest({
+    request: new Request('https://netgit-academy.pages.dev/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'Why does ping fail on ACL lab?',
+        language: 'en',
+        labTitle: 'Standard ACL Filtering',
+      }),
+    }),
+  });
+  assert.equal(enRes.status, 200);
+  const enJson = (await enRes.json()) as { reply: string; language: string };
+  assert.equal(enJson.language, 'en');
+  assert.ok(enJson.reply.includes('`show access-lists`'));
+
+  console.log(
+    '✓ All 150 labs, briefings, 90-Day Track, Guest Trial/Sign-In Gate, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!'
+  );
+}
+
+void runAsyncEndpointTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

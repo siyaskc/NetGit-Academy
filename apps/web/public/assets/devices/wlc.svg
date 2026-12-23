@@ -1,13 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
-  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#8B5CF6" stroke-width="2" stroke-opacity="0.72"/>
-  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  <defs>
+    <linearGradient id="ng-metal-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#273145"/>
+    </linearGradient>
+    <linearGradient id="ng-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2538"/>
+      <stop offset="100%" stop-color="#111624"/>
+    </linearGradient>
+    <linearGradient id="ng-screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D2B4A"/>
+      <stop offset="100%" stop-color="#12172B"/>
+    </linearGradient>
+    <filter id="ng-sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+    
+  </defs>
   
-    <rect x="11" y="18" width="74" height="27" rx="4" fill="#1C1930" stroke="#8B5CF6" stroke-width="1.5"/>
-    <path d="M24 38a14 14 0 0 1 22-8M29 38a8 8 0 0 1 12-4" stroke="#A78BFA" stroke-width="1.7" stroke-linecap="round"/>
-    <rect x="54" y="25" width="24" height="14" rx="2" fill="#111322" stroke="#6366F1" stroke-width="1"/>
-    <circle cx="60" cy="32" r="2" fill="#10B981"/><circle cx="66" cy="32" r="2" fill="#10B981"/><circle cx="72" cy="32" r="2" fill="#38BDF8"/>
+    <ellipse cx="48" cy="57" rx="39" ry="4" fill="#0F172A" fill-opacity="0.26"/>
+    <g filter="url(#ng-sh)">
+      <polygon points="15,21 81,21 88,30 8,30" fill="url(#ng-metal-top)" stroke="#8B5CF6" stroke-width="1.2"/>
+      <rect x="8" y="30" width="80" height="21" rx="2.5" fill="url(#ng-face)" stroke="#8B5CF6" stroke-width="1.4"/>
+      <path d="M18 44a14 14 0 0 1 22-8M23 44a8 8 0 0 1 12-4" stroke="#A78BFA" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="50" y="35" width="30" height="11" rx="1.5" fill="#0F172A" stroke="#6366F1" stroke-width="1"/>
+      <circle cx="57" cy="40.5" r="2" fill="#10B981"/><circle cx="65" cy="40.5" r="2" fill="#10B981"/><circle cx="73" cy="40.5" r="2" fill="#38BDF8"/>
+    </g>
   
-  <rect x="10" y="51" width="32" height="11" rx="3" fill="#8B5CF6" fill-opacity="0.18" stroke="#8B5CF6" stroke-width="0.9" stroke-opacity="0.65"/>
-  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">WLC</text>
-  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
 </svg>

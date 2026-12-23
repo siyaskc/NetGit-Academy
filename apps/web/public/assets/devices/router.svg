@@ -1,11 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
-  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#7C3AED" stroke-width="2" stroke-opacity="0.72"/>
-  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  <defs>
+    <linearGradient id="ng-metal-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#273145"/>
+    </linearGradient>
+    <linearGradient id="ng-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2538"/>
+      <stop offset="100%" stop-color="#111624"/>
+    </linearGradient>
+    <linearGradient id="ng-screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D2B4A"/>
+      <stop offset="100%" stop-color="#12172B"/>
+    </linearGradient>
+    <filter id="ng-sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+    <linearGradient id="rtr-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B2F63"/><stop offset="100%" stop-color="#1E1938"/></linearGradient>
+  </defs>
   
-    <circle cx="48" cy="30" r="18" fill="#1D1933" stroke="#8B5CF6" stroke-width="2"/>
-    <path d="M35 30h26M48 17v26M35 30l4.5-3.5M35 30l4.5 3.5M61 30l-4.5-3.5M61 30l-4.5 3.5M48 17l-3.5 4.5M48 17l3.5 4.5M48 43l-3.5-4.5M48 43l3.5-4.5" stroke="#C4B5FD" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="48" cy="57" rx="33" ry="6" fill="#0F172A" fill-opacity="0.28"/>
+    <g filter="url(#ng-sh)">
+      <!-- 3D Cylindrical Cisco ISR-Style Router -->
+      <path d="M16 30v17c0 6.5 14.3 11.5 32 11.5s32-5 32-11.5V30" fill="#17142B" stroke="#7C3AED" stroke-width="1.6"/>
+      <ellipse cx="48" cy="30" rx="32" ry="12" fill="url(#rtr-top)" stroke="#8B5CF6" stroke-width="1.8"/>
+      <path d="M32 30h32M48 22v16M32 30l5-2.5M32 30l5 2.5M64 30l-5-2.5M64 30l-5 2.5M48 22l-3.5 3.5M48 22l3.5 3.5M48 38l-3.5-3.5M48 38l3.5-3.5" stroke="#DDD6FE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="34" cy="49" r="1.8" fill="#10B981"/><circle cx="42" cy="50" r="1.8" fill="#38BDF8"/><rect x="52" y="47" width="12" height="5" rx="1" fill="#0F172A" stroke="#7C3AED" stroke-width="0.9"/>
+    </g>
   
-  <rect x="10" y="51" width="32" height="11" rx="3" fill="#7C3AED" fill-opacity="0.18" stroke="#7C3AED" stroke-width="0.9" stroke-opacity="0.65"/>
-  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">RTR</text>
-  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
 </svg>

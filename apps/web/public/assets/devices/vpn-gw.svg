@@ -1,13 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" fill="none">
-  <rect x="3" y="4" width="90" height="64" rx="10" fill="#171B29" stroke="#6366F1" stroke-width="2" stroke-opacity="0.72"/>
-  <rect x="6" y="7" width="84" height="58" rx="7" fill="#111521"/>
+  <defs>
+    <linearGradient id="ng-metal-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#273145"/>
+    </linearGradient>
+    <linearGradient id="ng-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2538"/>
+      <stop offset="100%" stop-color="#111624"/>
+    </linearGradient>
+    <linearGradient id="ng-screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D2B4A"/>
+      <stop offset="100%" stop-color="#12172B"/>
+    </linearGradient>
+    <filter id="ng-sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.38"/>
+    </filter>
+    
+  </defs>
   
-    <rect x="13" y="18" width="70" height="27" rx="4" fill="#181B33" stroke="#6366F1" stroke-width="1.5"/>
-    <path d="M23 31h14l4-4 4 4h14" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="64" y="26" width="12" height="10" rx="2" fill="#6366F1"/>
-    <path d="M67 26v-3a3 3 0 0 1 6 0v3" stroke="#C7D2FE" stroke-width="1.5"/>
+    <ellipse cx="48" cy="57" rx="37" ry="4" fill="#0F172A" fill-opacity="0.26"/>
+    <g filter="url(#ng-sh)">
+      <polygon points="16,20 80,20 87,29 9,29" fill="url(#ng-metal-top)" stroke="#6366F1" stroke-width="1.2"/>
+      <rect x="9" y="29" width="78" height="22" rx="2.5" fill="url(#ng-face)" stroke="#6366F1" stroke-width="1.4"/>
+      <path d="M18 40h15l4-4 4 4h16" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="63" y="36" width="14" height="10" rx="2" fill="#6366F1"/>
+      <path d="M66.5 36v-3a3.5 3.5 0 0 1 7 0v3" stroke="#C7D2FE" stroke-width="1.6"/>
+    </g>
   
-  <rect x="10" y="51" width="32" height="11" rx="3" fill="#6366F1" fill-opacity="0.18" stroke="#6366F1" stroke-width="0.9" stroke-opacity="0.65"/>
-  <text x="26" y="59" text-anchor="middle" fill="#F4F4F8" font-family="ui-monospace,monospace" font-size="6.8" font-weight="700">VPN</text>
-  <circle cx="80" cy="14" r="2.3" fill="#10B981"/>
 </svg>
