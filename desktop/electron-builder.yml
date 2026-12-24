@@ -28,6 +28,7 @@ portable:
   artifactName: NetGit-Academy-${version}-win-${arch}-Portable.${ext}
 linux:
   icon: build/icon.png
+  executableName: netgit-academy
   target:
     - AppImage
     - deb
@@ -36,10 +37,15 @@ linux:
   synopsis: Offline Interactive Network Lab Simulator (CCENT, CCNA, CCNP & Security)
   description: Interactive offline network lab simulator and multi-track learning platform from NetGit Academy.
   maintainer: NetGit Academy <siyaskc@users.noreply.github.com>
+  vendor: NetGit Academy
   artifactName: NetGit-Academy-${version}-linux-x86_64.${ext}
 appImage:
   artifactName: NetGit-Academy-${version}-linux-x86_64.${ext}
 deb:
+  packageName: netgit-academy
+  maintainer: NetGit Academy <siyaskc@users.noreply.github.com>
+  vendor: NetGit Academy
+  priority: optional
   artifactName: NetGit-Academy-${version}-linux-amd64.${ext}
 asar: true
 generateUpdatesFilesForAllChannels: true

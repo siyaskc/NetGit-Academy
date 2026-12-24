@@ -3,7 +3,13 @@
   "version": "5.4.0",
   "private": true,
   "description": "Offline Electron + Python/PyInstaller Desktop wrapper for NetGit-Academy sharing the exact web interface.",
-  "author": "siyaskc (NetGit Academy) <siyaskc@users.noreply.github.com>",
+  "homepage": "https://github.com/siyaskc/NetGit-Academy",
+  "repository": "https://github.com/siyaskc/NetGit-Academy",
+  "author": {
+    "name": "NetGit Academy (siyaskc)",
+    "email": "siyaskc@users.noreply.github.com",
+    "url": "https://github.com/siyaskc/NetGit-Academy"
+  },
   "main": "main.js",
   "scripts": {
     "prepare:pack": "npm run build:web --prefix .. && node scripts/build-desktop.mjs",

@@ -994,7 +994,10 @@ async function runAsyncEndpointTests() {
     const webPkg = JSON.parse(fs.readFileSync(path.resolve('apps/web/package.json'), 'utf8')) as { version: string };
     const desktopPkg = JSON.parse(fs.readFileSync(path.resolve('desktop/package.json'), 'utf8')) as {
       version: string;
-      author?: string;
+      description?: string;
+      homepage?: string;
+      repository?: string | { url?: string };
+      author?: string | { name?: string; email?: string };
     };
     const enginePkg = JSON.parse(fs.readFileSync(path.resolve('packages/engine/package.json'), 'utf8')) as {
       version: string;
@@ -1013,13 +1016,18 @@ async function runAsyncEndpointTests() {
     assert.equal(enginePkg.version, expectedVersion, 'packages/engine/package.json version must match root');
     assert.equal(labsPkg.version, expectedVersion, 'packages/labs/package.json version must match root');
     assert.equal(manifest.version, expectedVersion, 'manifest.json version must match root');
-    assert.ok(desktopPkg.author && desktopPkg.author.includes('@'), 'desktop/package.json author required for Linux .deb');
+    const authorEmail = typeof desktopPkg.author === 'string' ? desktopPkg.author : desktopPkg.author?.email;
+    assert.ok(authorEmail && authorEmail.includes('@'), 'desktop/package.json author email required for Linux .deb');
+    assert.ok(desktopPkg.homepage && desktopPkg.homepage.startsWith('https://'), 'desktop/package.json homepage required for Linux .deb');
+    assert.ok(Boolean(desktopPkg.repository), 'desktop/package.json repository metadata required');
+    assert.ok(Boolean(desktopPkg.description), 'desktop/package.json description required for Linux .deb');
 
     const versionTs = fs.readFileSync(path.resolve('apps/web/src/version.ts'), 'utf8');
     assert.ok(versionTs.includes(`APP_VERSION = '${expectedVersion}'`), 'version.ts must match unified package version');
 
     const builderYml = fs.readFileSync(path.resolve('desktop/electron-builder.yml'), 'utf8');
     assert.ok(builderYml.includes('- AppImage') && builderYml.includes('- deb') && builderYml.includes('- tar.gz'));
+    assert.ok(builderYml.includes('packageName: netgit-academy') && builderYml.includes('executableName: netgit-academy'));
     assert.ok(builderYml.includes('- nsis') && builderYml.includes('- portable'));
     assert.ok(fs.existsSync(path.resolve('desktop/build/icon.png')), 'desktop/build/icon.png must exist');
     assert.ok(fs.existsSync(path.resolve('desktop/build/icon.ico')), 'desktop/build/icon.ico must exist');
