@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  DEFAULT_APPLIANCE_CATALOG,
+  DEFAULT_BRIDGE_ENDPOINT,
   RANK_TIERS,
   XP_PER_HARD_LAB,
   XP_PER_MILESTONE,
@@ -9,16 +11,21 @@ import {
   addAclRuleVisual,
   addOspfNetworkVisual,
   applyPcSettingsViaCli,
+  attachApplianceToDevice,
   bindInterfaceAclVisual,
   buildNetworkStateFromLab,
+  computeArpTable,
   computeLabProgress,
+  computeMacAddressTable,
   computeXpProgress,
   connectCable,
   createDeviceState,
+  detachApplianceFromDevice,
   detectNetworkingGotcha,
   disconnectCable,
   executeCliCommand,
   findNextUnlockedLab,
+  getCliPrompt,
   getContextualHelp,
   getInterfaceStatus,
   getLabLockState,
@@ -26,9 +33,13 @@ import {
   gradeLab,
   injectRandomFault,
   isModuleUnlocked,
+  parseApplianceManifestJson,
+  probeLocalBridge,
   removeDevice,
+  resolveNonOverlappingPosition,
   setInterfaceAdmin,
   setInterfaceIpConfig,
+  simulateReachability,
   tracePduSimulation,
 } from '../packages/engine/src';
 import { CURRICULUM_MODULES } from '../packages/labs/src/catalog';
@@ -836,8 +847,149 @@ async function runAsyncEndpointTests() {
     assert.equal(reqThrown429.error, RATE_LIMIT_ERROR_MESSAGE);
   }
 
+  // Verify live stateful FortiGate CLI (`config system interface`, `config firewall policy`, policy allow/deny, MAC/ARP, overlap prevention)
+  {
+    let liveNet: NetworkState = {
+      devices: {
+        PC1: createDeviceState('PC1', 'PC1', 'pc', 140, 185),
+        SW1: createDeviceState('SW1', 'SW1', 'l2switch', 320, 185),
+        FW1: createDeviceState('FW1', 'FW1', 'firewall', 520, 185),
+        ISP1: createDeviceState('ISP1', 'ISP1', 'router', 720, 185),
+      },
+      links: [],
+    };
+    liveNet = connectCable(liveNet, 'PC1', 'Eth0', 'SW1', 'Fa0/1', 'ethernet');
+    liveNet = connectCable(liveNet, 'SW1', 'Fa0/24', 'FW1', 'Gi0/0', 'ethernet');
+    liveNet = connectCable(liveNet, 'FW1', 'Gi0/1', 'ISP1', 'Gi0/0', 'ethernet');
+
+    // Configure PC1 & ISP1 via live CLI
+    liveNet = runCmds(liveNet, 'PC1', ['ip 192.168.10.10 255.255.255.0 192.168.10.1']);
+    liveNet = runCmds(liveNet, 'ISP1', [
+      'en',
+      'conf t',
+      'interface Gi0/0',
+      'ip address 203.0.113.2 255.255.255.252',
+      'no shutdown',
+      'end',
+      'conf t',
+      'ip route 192.168.10.0 255.255.255.0 203.0.113.1',
+      'end',
+    ]);
+
+    // Firewall opens directly in privileged FortiOS prompt (`FW1#`) and runs `config system interface`
+    assert.equal(getCliPrompt(liveNet.devices['FW1']), 'FW1#');
+    liveNet = runCmds(liveNet, 'FW1', [
+      'config system interface',
+      'edit port1',
+      'set alias lan',
+      'set ip 192.168.10.1 255.255.255.0',
+      'set status up',
+      'set allowaccess ping ssh',
+      'next',
+      'edit port2',
+      'set alias wan',
+      'set ip 203.0.113.1/30',
+      'set status up',
+      'next',
+      'end',
+    ]);
+    assert.equal(liveNet.devices['FW1'].interfaces['Gi0/0'].zone, 'lan');
+    assert.equal(liveNet.devices['FW1'].interfaces['Gi0/1'].ipAddress, '203.0.113.1');
+    assert.equal(liveNet.devices['FW1'].interfaces['Gi0/1'].subnetMask, '255.255.255.252');
+
+    // Check live MAC & ARP tables driven by live links
+    assert.ok(computeMacAddressTable(liveNet, 'SW1').some((m) => m.port === 'Fa0/1'));
+    assert.ok(computeArpTable(liveNet, 'PC1').some((a) => a.ip === '192.168.10.1'));
+    const macCli = executeCliCommand(liveNet, 'SW1', 'show mac address-table');
+    assert.ok(macCli.state.devices['SW1'].terminalLines.some((l) => l.text.includes('DYNAMIC')));
+    const arpCli = executeCliCommand(liveNet, 'PC1', 'arp -a');
+    assert.ok(arpCli.state.devices['PC1'].terminalLines.some((l) => l.text.includes('192.168.10.1')));
+
+    // Add DENY policy first via `config firewall policy` -> Ping & PDU simulation must drop!
+    liveNet = runCmds(liveNet, 'FW1', [
+      'config firewall policy',
+      'edit 1',
+      'set name Block-WAN',
+      'set srcintf port1',
+      'set dstintf port2',
+      'set srcaddr all',
+      'set dstaddr all',
+      'set action deny',
+      'set service PING',
+      'next',
+      'end',
+    ]);
+    assert.equal(simulateReachability(liveNet, 'PC1', '203.0.113.2').reachable, false);
+    const blockedFwTrace = tracePduSimulation(liveNet, 'PC1', 'ISP1');
+    assert.equal(blockedFwTrace.success, false);
+    assert.ok(blockedFwTrace.hops.some((h) => h.dropCategory === 'ACL deny'));
+
+    // Flip policy #1 to ACCEPT + enable NAT -> stateful Ping & PDU simulation succeed!
+    liveNet = runCmds(liveNet, 'FW1', [
+      'config firewall policy',
+      'edit 1',
+      'set action accept',
+      'set nat enable',
+      'next',
+      'end',
+    ]);
+    assert.equal(simulateReachability(liveNet, 'PC1', '203.0.113.2').reachable, true);
+    const allowedFwTrace = tracePduSimulation(liveNet, 'PC1', 'ISP1');
+    assert.equal(allowedFwTrace.success, true);
+
+    const policyShow = executeCliCommand(liveNet, 'FW1', 'get firewall policy');
+    assert.ok(policyShow.state.devices['FW1'].terminalLines.some((l) => l.text.includes('set action accept')));
+  }
+
+  // Verify non-overlapping placement guard (`PC1`, `L3SW1`, `LAP1`)
+  {
+    const overlapTestDevices = {
+      PC1: createDeviceState('PC1', 'PC1', 'pc', 180, 120),
+      L3SW1: createDeviceState('L3SW1', 'L3SW1', 'l3switch', 340, 120),
+    };
+    const placedLap = resolveNonOverlappingPosition(overlapTestDevices, 'LAP1', 185, 125);
+    const tooClose =
+      Math.abs(placedLap.x - overlapTestDevices.PC1.x) < 114 &&
+      Math.abs(placedLap.y - overlapTestDevices.PC1.y) < 104;
+    assert.equal(tooClose, false, 'resolveNonOverlappingPosition must separate close nodes');
+  }
+
+  // Verify Pluggable Device Image / Appliance Bridge layer (zero-dependency offline fallback)
+  {
+    assert.ok(DEFAULT_APPLIANCE_CATALOG.length >= 4);
+    const manifestCheck = parseApplianceManifestJson(
+      JSON.stringify({
+        profiles: [
+          {
+            id: 'custom-fgt',
+            vendor: 'Fortinet-compatible VM',
+            model: 'FortiGate Custom Lab VM',
+            role: 'firewall',
+            format: 'qcow2',
+            fileName: 'fgt-custom.qcow2',
+          },
+        ],
+      })
+    );
+    assert.equal(manifestCheck.ok, true);
+    const devFw = createDeviceState('FW1', 'FW1', 'firewall', 200, 150);
+    const attached = attachApplianceToDevice(devFw, DEFAULT_APPLIANCE_CATALOG[0]);
+    assert.equal(attached.applianceProfileId, DEFAULT_APPLIANCE_CATALOG[0].id);
+    const detached = detachApplianceFromDevice(attached);
+    assert.equal(detached.applianceProfileId, undefined);
+
+    const offlineProbe = await probeLocalBridge(
+      { ...DEFAULT_BRIDGE_ENDPOINT, mode: 'local-qemu-bridge' },
+      async () => {
+        throw new Error('ECONNREFUSED');
+      }
+    );
+    assert.equal(offlineProbe.connected, false);
+    assert.ok(offlineProbe.note?.toLowerCase().includes('browser simulator'));
+  }
+
   console.log(
-    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Open Sandbox / Email OTP Auth + 429 Rate-Limit Guard, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
+    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Stateful IOS/FortiGate CLI + Policies, Appliance Bridge, Email OTP + 429 Guard, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
   );
 }
 

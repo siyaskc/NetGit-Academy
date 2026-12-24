@@ -44,12 +44,18 @@ interface TerminalPanelProps {
 export function getRoleQuickCommands(device: DeviceState, extraLabCmds: string[] = []): string[] {
   const roleDefaults: string[] =
     device.type === 'firewall' || device.catalogId?.startsWith('firewall') || device.catalogId === 'waf'
-      ? ['diagnose sys status', 'get system interface', 'show access-lists', 'ping ']
+      ? [
+          'get firewall policy',
+          'get system interface',
+          'config firewall policy',
+          'diagnose sys status',
+          'execute ping ',
+        ]
       : device.type === 'pc' || device.type === 'laptop' || device.type === 'server'
-        ? ['ipconfig', 'ip addr', 'ping ', 'traceroute ']
+        ? ['ipconfig', 'arp -a', 'ping ', 'traceroute ']
         : device.type === 'l2switch'
-          ? ['show vlan brief', 'show ip int brief', 'show spanning-tree', 'ping ']
-          : ['show ip int brief', 'show ip route', 'show running-config', 'ping '];
+          ? ['show vlan brief', 'show mac address-table', 'show ip int brief', 'ping ']
+          : ['show ip int brief', 'show ip route', 'show arp', 'show running-config', 'ping '];
 
   const merged: string[] = [];
   for (const cmd of [...extraLabCmds, ...roleDefaults]) {

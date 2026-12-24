@@ -27,14 +27,19 @@ import {
   getLabLockState,
   isConsolePort,
   makeTerminalLine,
+  FirewallPolicy,
   removeAclRuleVisual,
   removeDevice,
+  removeFirewallPolicyVisual,
   removeOspfNetworkVisual,
+  resolveNonOverlappingPosition,
   saveDeviceStartupConfig,
   setInterfaceAdmin,
   setInterfaceIpConfig,
   setSwitchportConfig,
+  toggleFirewallPolicyVisual,
   tracePduSimulation,
+  upsertFirewallPolicyVisual,
   upsertVlan,
 } from '@netgit/engine';
 import { applyPcSettingsViaCli, executeCliCommand } from '@netgit/engine';
@@ -79,7 +84,7 @@ import { LearnPanel } from './components/LearnPanel';
 import { NinetyDayTrackPanel } from './components/NinetyDayTrackPanel';
 import { TopologyCanvas } from './components/TopologyCanvas';
 import { InspectorDrawer, InspectorTab } from './components/InspectorDrawer';
-import { CliBottomSheet } from './components/CliBottomSheet';
+import { CliBottomSheet, ConsoleLayoutMode } from './components/CliBottomSheet';
 import { VisualTabMode } from './components/VisualConfigPanel';
 import { GradingModal } from './components/GradingModal';
 import { SettingsModal, SettingsSectionFocus } from './components/SettingsModal';
@@ -200,14 +205,16 @@ function loadSavedLearnProgress(): string[] {
 }
 
 const SANDBOX_SLOTS: Array<[number, number]> = [
-  [170, 105],
-  [450, 105],
-  [730, 105],
-  [170, 275],
-  [450, 275],
-  [730, 275],
-  [310, 195],
-  [590, 195],
+  [165, 92],
+  [450, 92],
+  [735, 92],
+  [165, 290],
+  [450, 290],
+  [735, 290],
+  [310, 190],
+  [590, 190],
+  [165, 190],
+  [735, 190],
 ];
 
 function initLabSession(lab: LabDefinition): {
@@ -250,7 +257,9 @@ export function App() {
   const [focusMode, setFocusMode] = useState<boolean>(false);
 
   const [cliSheetOpen, setCliSheetOpen] = useState<boolean>(false);
-  const [cliCustomHeightPx, setCliCustomHeightPx] = useState<number>(210);
+  const [cliLayoutMode, setCliLayoutMode] = useState<ConsoleLayoutMode>('docked');
+  const [cliCustomHeightPx, setCliCustomHeightPx] = useState<number>(240);
+  const [cliSplitWidthPx, setCliSplitWidthPx] = useState<number>(430);
   const [cliMaximized, setCliMaximized] = useState<boolean>(false);
   const [terminalFocusSignal, setTerminalFocusSignal] = useState<number>(0);
   const [cliVerifiedNotice, setCliVerifiedNotice] = useState<string | null>(null);
@@ -612,7 +621,16 @@ export function App() {
       setVisualTab('ports');
       setInspectorTab('cli');
       setInspectorOpen(true);
+    } else if (currentNetwork.devices[deviceId]?.type === 'firewall') {
+      // Firewall interaction prioritizes live CLI console without stealing focus into form drawers
+      setInspectorOpen(false);
     }
+  };
+
+  const handleOpenDeviceConsole = (deviceId: string) => {
+    handleSelectDeviceInDrawer(deviceId);
+    setCliSheetOpen(true);
+    setTerminalFocusSignal((n) => n + 1);
   };
 
   const handleSelectDeviceInDrawer = (deviceId: string, portName?: string) => {
@@ -980,6 +998,24 @@ export function App() {
     );
   };
 
+  const handleUpsertFirewallPolicy = (deviceId: string, policy: FirewallPolicy) => {
+    applyConfigWithFeedback(deviceId, (prev) =>
+      upsertFirewallPolicyVisual(prev, deviceId, policy)
+    );
+  };
+
+  const handleRemoveFirewallPolicy = (deviceId: string, policyId: number) => {
+    applyConfigWithFeedback(deviceId, (prev) =>
+      removeFirewallPolicyVisual(prev, deviceId, policyId)
+    );
+  };
+
+  const handleToggleFirewallPolicy = (deviceId: string, policyId: number) => {
+    applyConfigWithFeedback(deviceId, (prev) =>
+      toggleFirewallPolicyVisual(prev, deviceId, policyId)
+    );
+  };
+
   const handleCheckTask = (checkId: string) => {
     if (!activeLab || sandboxMode || !activeLabUnlocked) return;
     const check = activeLab.checks.find((c) => c.id === checkId);
@@ -1239,14 +1275,18 @@ export function App() {
         ([sx, sy]) => !existing.some((d) => Math.hypot(d.x - sx, d.y - sy) < 120)
       );
       const count = existing.length;
-      const x =
+      const rawX =
         typeof dropX === 'number'
           ? dropX
-          : expectedMissing?.x ?? (freeSlot ? freeSlot[0] : 150 + ((count * 90) % 600));
-      const y =
+          : expectedMissing?.x ?? (freeSlot ? freeSlot[0] : 165 + ((count * 120) % 600));
+      const rawY =
         typeof dropY === 'number'
           ? dropY
           : expectedMissing?.y ?? (freeSlot ? freeSlot[1] : 275);
+      const { x, y } =
+        expectedMissing && typeof dropX !== 'number'
+          ? { x: rawX, y: rawY }
+          : resolveNonOverlappingPosition(prev.devices, id, rawX, rawY);
       const dev = createDeviceState(id, name, spec.baseType, x, y, {
         explicitInterfaces: expectedMissing?.interfaces ?? spec.defaultPorts,
         catalogId: spec.id,
@@ -1707,70 +1747,107 @@ export function App() {
           </main>
         ) : (
           <>
-            {/* Spacious Primary Stage: Slim Left Palette + Canvas (~80% viewport) + Compact Bottom CLI */}
-            <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-              <TopologyCanvas
-                state={currentNetwork}
-                lab={sandboxMode ? undefined : activeLab}
-                progress={sandboxMode ? undefined : labProgress}
-                selectedDeviceId={currentSelectedDevice}
-                selectedPortName={selectedPortName}
-                simMode={simMode}
-                sandboxMode={sandboxMode}
-                pduFrom={pduFrom}
-                pduTo={pduTo}
-                pduProto={pduProto}
-                pduTrace={pduTrace}
-                pduStepIdx={pduStepIdx}
-                onStartTrace={handleStartTrace}
-                onInspectPath={handleInspectPath}
-                onSimulateLinkFlap={handleSimulateLinkFlap}
-                onResetFault={handleResetLab}
-                onBlankCanvas={handleBlankCanvas}
-                onOpenPacketsTab={() => {
-                  setInspectorTab('packets');
-                  setInspectorOpen(true);
-                }}
-                onSelectDevice={handleSelectDeviceFromTopology}
-                onMoveDevice={handleMoveDevice}
-                onSetHostname={handleSetHostname}
-                onConnectPorts={handleConnectPorts}
-                onDisconnectLink={handleDisconnectLink}
-                onAddDevice={handleAddDevice}
-                onDeleteDevice={handleDeleteDevice}
-                onClearSandbox={handleClearSandbox}
-              />
+            {/* Spacious Primary Stage: Slim Left Palette + Canvas + Terminal-First Console (Docked / Side Split / Pop-Out) */}
+            {(() => {
+              const canvasNode = (
+                <TopologyCanvas
+                  state={currentNetwork}
+                  lab={sandboxMode ? undefined : activeLab}
+                  progress={sandboxMode ? undefined : labProgress}
+                  selectedDeviceId={currentSelectedDevice}
+                  selectedPortName={selectedPortName}
+                  simMode={simMode}
+                  sandboxMode={sandboxMode}
+                  pduFrom={pduFrom}
+                  pduTo={pduTo}
+                  pduProto={pduProto}
+                  pduTrace={pduTrace}
+                  pduStepIdx={pduStepIdx}
+                  onStartTrace={handleStartTrace}
+                  onInspectPath={handleInspectPath}
+                  onSimulateLinkFlap={handleSimulateLinkFlap}
+                  onResetFault={handleResetLab}
+                  onBlankCanvas={handleBlankCanvas}
+                  onOpenPacketsTab={() => {
+                    setInspectorTab('packets');
+                    setInspectorOpen(true);
+                  }}
+                  onSelectDevice={handleSelectDeviceFromTopology}
+                  onOpenDeviceConsole={handleOpenDeviceConsole}
+                  onMoveDevice={handleMoveDevice}
+                  onSetHostname={handleSetHostname}
+                  onConnectPorts={handleConnectPorts}
+                  onDisconnectLink={handleDisconnectLink}
+                  onAddDevice={handleAddDevice}
+                  onDeleteDevice={handleDeleteDevice}
+                  onClearSandbox={handleClearSandbox}
+                />
+              );
 
-              <CliBottomSheet
-                state={currentNetwork}
-                selectedDeviceId={currentSelectedDevice}
-                open={cliSheetOpen}
-                heightPx={cliCustomHeightPx}
-                maximized={cliMaximized}
-                draftCommand={draftCommand}
-                focusSignal={terminalFocusSignal}
-                quickCommands={sandboxMode ? undefined : activeLab?.commandChips?.map((c) => c.command)}
-                cliVerifiedNotice={cliVerifiedNotice}
-                onToggleOpen={() => setCliSheetOpen((o) => !o)}
-                onClose={() => {
-                  setCliSheetOpen(false);
-                  setCliMaximized(false);
-                }}
-                onToggleMaximized={() => setCliMaximized((m) => !m)}
-                onChangeHeight={(px) => {
-                  setCliMaximized(false);
-                  setCliCustomHeightPx(px);
-                }}
-                onConsumeDraftCommand={() => setDraftCommand(null)}
-                onSelectDevice={(devId) => {
-                  handleSelectDeviceInDrawer(devId);
-                  setTerminalFocusSignal((n) => n + 1);
-                }}
-                onRunCommand={handleRunCommand}
-                onApplyPcSettings={handleApplyPcSettings}
-                onAppendInfoLines={handleAppendInfoLines}
-              />
-            </main>
+              const consoleNode = (
+                <CliBottomSheet
+                  state={currentNetwork}
+                  selectedDeviceId={currentSelectedDevice}
+                  open={cliSheetOpen}
+                  layoutMode={cliLayoutMode}
+                  heightPx={cliCustomHeightPx}
+                  widthPx={cliSplitWidthPx}
+                  maximized={cliMaximized}
+                  draftCommand={draftCommand}
+                  focusSignal={terminalFocusSignal}
+                  quickCommands={sandboxMode ? undefined : activeLab?.commandChips?.map((c) => c.command)}
+                  cliVerifiedNotice={cliVerifiedNotice}
+                  onToggleOpen={() => setCliSheetOpen((o) => !o)}
+                  onClose={() => {
+                    setCliSheetOpen(false);
+                    setCliMaximized(false);
+                  }}
+                  onChangeLayoutMode={(mode) => {
+                    setCliLayoutMode(mode);
+                    setCliSheetOpen(true);
+                    setTerminalFocusSignal((n) => n + 1);
+                  }}
+                  onToggleMaximized={() => setCliMaximized((m) => !m)}
+                  onChangeHeight={(px) => {
+                    setCliMaximized(false);
+                    setCliCustomHeightPx(px);
+                  }}
+                  onChangeWidth={(px) => setCliSplitWidthPx(px)}
+                  onConsumeDraftCommand={() => setDraftCommand(null)}
+                  onSelectDevice={(devId) => {
+                    handleSelectDeviceInDrawer(devId);
+                    setTerminalFocusSignal((n) => n + 1);
+                  }}
+                  onOpenFirewallSummary={(devId) => {
+                    handleSelectDeviceInDrawer(devId);
+                    setVisualTab('firewall');
+                    setInspectorTab('cli');
+                    setInspectorOpen(true);
+                  }}
+                  onRunCommand={handleRunCommand}
+                  onApplyPcSettings={handleApplyPcSettings}
+                  onAppendInfoLines={handleAppendInfoLines}
+                />
+              );
+
+              return (
+                <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+                  {cliSheetOpen && cliLayoutMode === 'split' ? (
+                    <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden">
+                      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+                        {canvasNode}
+                      </div>
+                      {consoleNode}
+                    </div>
+                  ) : (
+                    <>
+                      {canvasNode}
+                      {consoleNode}
+                    </>
+                  )}
+                </main>
+              );
+            })()}
 
             {/* Right Slide-Over Inspector Drawer (max-w-[380px], opened only when needed) */}
             {!focusMode && (
@@ -1831,6 +1908,9 @@ export function App() {
                 onAddAclRule={handleAddAclRule}
                 onRemoveAclRule={handleRemoveAclRule}
                 onBindInterfaceAcl={handleBindInterfaceAcl}
+                onUpsertFirewallPolicy={handleUpsertFirewallPolicy}
+                onRemoveFirewallPolicy={handleRemoveFirewallPolicy}
+                onToggleFirewallPolicy={handleToggleFirewallPolicy}
                 onConnectPorts={handleConnectPorts}
                 onDisconnectLink={handleDisconnectLink}
                 onInsertCommand={(cmd) => {

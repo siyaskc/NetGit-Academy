@@ -53,14 +53,14 @@ export function getPortSocketLayouts(
 
   const count = ports.length;
   const maxSpan = 88;
-  const spacing = count <= 1 ? 0 : Math.min(22, Math.floor(maxSpan / (count - 1)));
+  const spacing = count <= 1 ? 0 : Math.min(21, Math.floor(maxSpan / (count - 1)));
   const startX = -((count - 1) * spacing) / 2;
 
   return ports.map((name, idx) => ({
     name,
     shortLabel: short(name),
     dx: Math.round(startX + idx * spacing),
-    dy: 20,
+    dy: 22,
     isConsole: isConsolePort(name),
     isWireless: name.startsWith('Wlan'),
   }));
@@ -151,6 +151,7 @@ interface HardwareChassisProps {
   compareMismatch?: boolean;
   onDevicePointerDown: (e: React.PointerEvent<SVGGElement>) => void;
   onDeviceClick: (e: React.MouseEvent<SVGGElement>) => void;
+  onDeviceDoubleClick?: (e: React.MouseEvent<SVGGElement>) => void;
   onPortPointerDown: (e: React.PointerEvent<SVGGElement>, portName: string) => void;
   onPortPointerUp: (e: React.PointerEvent<SVGGElement>, portName: string) => void;
   onPortClick: (e: React.MouseEvent<SVGGElement>, portName: string) => void;
@@ -170,6 +171,7 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
   compareMismatch,
   onDevicePointerDown,
   onDeviceClick,
+  onDeviceDoubleClick,
   onPortPointerDown,
   onPortPointerUp,
   onPortClick,
@@ -189,8 +191,6 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
   useEffect(() => {
     setImgFallbackIdx(0);
   }, [catalogId]);
-
-  const strokeFrame = selected ? 'var(--ng-accent)' : 'var(--ng-border)';
 
   const renderPortSocket = (layout: PortSocketLayout) => {
     const { led } = getPortLedColor(state, stp, device, layout.name);
@@ -216,37 +216,38 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
           e.stopPropagation();
           onPortClick(e, layout.name);
         }}
+        onDoubleClick={(e) => e.stopPropagation()}
         onMouseEnter={() => onPortHover(layout.name)}
         onMouseLeave={() => onPortHover(null)}
       >
-        <rect x="-10" y="-12" width="20" height="24" fill="transparent" />
+        <rect x="-10" y="-11" width="20" height="22" fill="transparent" />
 
         {isSnapped && (
           <circle
             cx="0"
             cy="0"
-            r="10.5"
+            r="9.5"
             fill="none"
             stroke="#10B981"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
             strokeDasharray="3 2"
           />
         )}
 
         <circle
           cx="0"
-          cy="-8.5"
+          cy="-7"
           r="2"
           fill={led}
         />
 
         <rect
-          x="-6"
-          y="-5"
-          width="12"
-          height="10"
+          x="-5.2"
+          y="-3.8"
+          width="10.4"
+          height="8.4"
           rx="1.8"
-          fill="var(--ng-node-inner)"
+          fill="var(--ng-surface)"
           stroke={
             isCableStart
               ? '#10B981'
@@ -260,14 +261,14 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
                       ? 'var(--ng-accent)'
                       : 'var(--ng-border)'
           }
-          strokeWidth={isCableStart || isPortSelected ? 1.5 : 1}
+          strokeWidth={isCableStart || isPortSelected ? 1.4 : 0.9}
         />
 
         {layout.isConsole ? (
-          <circle cx="0" cy="0" r="2" fill="#38BDF8" fillOpacity="0.7" />
+          <circle cx="0" cy="0.4" r="1.8" fill="#38BDF8" fillOpacity="0.7" />
         ) : layout.isWireless ? (
           <path
-            d="M-3 1.2a4.2 4.2 0 0 1 6 0M-1.5 2.7a2 2 0 0 1 3 0"
+            d="M-2.8 1.4a3.8 3.8 0 0 1 5.6 0M-1.3 2.8a1.8 1.8 0 0 1 2.6 0"
             stroke="var(--ng-accent)"
             strokeWidth="1"
             fill="none"
@@ -275,7 +276,7 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
           />
         ) : (
           <path
-            d="M-3 2.3v-2M-1 2.3v-2M1 2.3v-2M3 2.3v-2"
+            d="M-2.6 2.5v-1.8M-0.9 2.5v-1.8M0.9 2.5v-1.8M2.6 2.5v-1.8"
             stroke="#B48E48"
             strokeWidth="0.85"
             strokeOpacity="0.9"
@@ -283,10 +284,10 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
         )}
 
         <text
-          y="10.5"
+          y="9.6"
           textAnchor="middle"
           fill={isPortSelected || isCableStart ? 'var(--ng-text)' : 'var(--ng-muted)'}
-          fontSize="5.4"
+          fontSize="4.9"
           fontFamily="JetBrains Mono, monospace"
         >
           {layout.shortLabel}
@@ -301,71 +302,61 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
       className="cursor-grab active:cursor-grabbing"
       onPointerDown={onDevicePointerDown}
       onClick={onDeviceClick}
+      onDoubleClick={onDeviceDoubleClick}
     >
+      {/* Single Clean Selection Highlight (No Double Border / Backing Card) */}
       {selected && (
         <rect
-          x="-61"
-          y="-46"
-          width="122"
-          height="82"
+          x="-50"
+          y="-45"
+          width="100"
+          height="78"
           rx="10"
-          fill="none"
+          fill="var(--ng-accent-soft)"
+          fillOpacity="0.32"
           stroke="var(--ng-accent)"
-          strokeOpacity="0.55"
-          strokeWidth="1.8"
+          strokeWidth="1.4"
         />
       )}
 
-      {compareMismatch && (
+      {compareMismatch && !selected && (
         <rect
-          x="-65"
-          y="-50"
-          width="130"
-          height="90"
-          rx="12"
+          x="-50"
+          y="-45"
+          width="100"
+          height="78"
+          rx="10"
           fill="none"
           stroke="#F59E0B"
-          strokeWidth="1.6"
+          strokeWidth="1.4"
           strokeDasharray="4 3"
         />
       )}
 
-      {/* Clean Studio Hardware Container */}
-      <rect
-        x="-56"
-        y="-41"
-        width="112"
-        height="72"
-        rx="8"
-        fill="var(--ng-node-fill)"
-        stroke={strokeFrame}
-        strokeWidth={selected ? 1.6 : 1}
-      />
+      {/* Subtle Grounded Contact Shadow Under Direct Cutout */}
+      <ellipse cx="0" cy="9.5" rx="35" ry="4.2" fill="#0F172A" fillOpacity="0.18" />
 
-      {/* Subtle Grounded Contact Shadow Under Hardware */}
-      <ellipse cx="0" cy="6" rx="34" ry="3.8" fill="#0F172A" fillOpacity="0.16" />
-
-      {/* Local DSLR Hardware Cutout Photo */}
+      {/* Local DSLR Hardware Cutout Rendered Directly on Canvas */}
       {imgFallbackIdx < assetUrls.length ? (
         <image
           href={assetUrls[imgFallbackIdx]}
-          x="-43"
-          y="-39"
-          width="86"
-          height="49"
+          x="-46"
+          y="-42"
+          width="92"
+          height="53"
           preserveAspectRatio="xMidYMid meet"
           filter="url(#ng-hardware-shadow)"
           onError={() => setImgFallbackIdx((prev) => prev + 1)}
         />
       ) : (
-        <g transform="translate(0, -16)">
+        <g transform="translate(0, -15)">
           <rect
             x="-24"
             y="-14"
             width="48"
             height="28"
             rx="4"
-            fill="var(--ng-node-inner)"
+            fill="var(--ng-surface)"
             stroke="var(--ng-border)"
             strokeWidth="1.2"
           />
@@ -383,13 +374,22 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
       )}
 
       {isStpRoot && (
-        <g transform="translate(50, -33)">
+        <g transform="translate(0, -49)">
+          <rect
+            x="-15"
+            y="-5.5"
+            width="30"
+            height="11"
+            rx="3.5"
+            fill="var(--ng-surface)"
+            stroke="var(--ng-accent)"
+            strokeWidth="0.9"
+          />
           <text
-            x="0"
-            y="3"
-            textAnchor="end"
+            y="2.5"
+            textAnchor="middle"
             fill="var(--ng-accent)"
-            fontSize="5"
+            fontSize="6"
             fontWeight="700"
             fontFamily="JetBrains Mono, monospace"
           >
@@ -398,42 +398,32 @@ export const HardwareChassis: React.FC<HardwareChassisProps> = ({
         </g>
       )}
 
-      {/* Recessed Bottom RJ-45 / SFP / WLAN Port Strip */}
-      <rect
-        x="-50"
-        y="9"
-        width="100"
-        height="20"
-        rx="3"
-        fill="var(--ng-node-inner)"
-        stroke="var(--ng-border)"
-        strokeWidth="0.75"
-      />
+      {/* Compact Lightweight Port Jacks Directly Beneath Cutout (No Heavy Strip Bar) */}
       {layouts.map(renderPortSocket)}
 
-      {/* Minimal Node Label (Link Status Indicator + Hostname for Zoomed-Out Readability) */}
+      {/* Minimal Node Label (Link Status Indicator + Hostname) */}
       <g transform="translate(0, 42)">
         <rect
-          x="-52"
+          x="-47"
           y="-7.5"
-          width="104"
-          height="16.5"
+          width="94"
+          height="16"
           rx="4"
           fill="var(--ng-surface)"
           stroke={selected ? 'var(--ng-accent)' : 'var(--ng-border)'}
           strokeWidth="1"
         />
-        <circle cx="-42" cy="0.8" r="2.7" fill={nodeStatusColor} />
+        <circle cx="-37.5" cy="0.5" r="2.6" fill={nodeStatusColor} />
         <text
           x="4"
-          y="3.8"
+          y="3.5"
           textAnchor="middle"
           fill="var(--ng-text)"
-          fontSize="9.5"
+          fontSize="9.2"
           fontWeight="600"
           fontFamily="Inter, sans-serif"
         >
-          {device.name.length > 13 ? `${device.name.slice(0, 12)}…` : device.name}
+          {device.name.length > 12 ? `${device.name.slice(0, 11)}…` : device.name}
         </text>
       </g>
     </g>

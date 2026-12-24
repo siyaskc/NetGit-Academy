@@ -9,7 +9,7 @@ import {
   Shield,
   Trash2,
 } from 'lucide-react';
-import { AclRule, CableType, DeviceState, NetworkState } from '@netgit/engine';
+import { AclRule, CableType, DeviceState, FirewallPolicy, NetworkState } from '@netgit/engine';
 import {
   computeOspfNeighbors,
   computeStpSummary,
@@ -83,6 +83,9 @@ interface VisualConfigPanelProps {
     direction: 'in' | 'out',
     aclId?: string
   ) => void;
+  onUpsertFirewallPolicy?: (deviceId: string, policy: FirewallPolicy) => void;
+  onRemoveFirewallPolicy?: (deviceId: string, policyId: number) => void;
+  onToggleFirewallPolicy?: (deviceId: string, policyId: number) => void;
   onConnectPorts: (
     fromDevice: string,
     fromInterface: string,
@@ -116,6 +119,9 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
   onAddAclRule,
   onRemoveAclRule,
   onBindInterfaceAcl,
+  onUpsertFirewallPolicy,
+  onRemoveFirewallPolicy,
+  onToggleFirewallPolicy,
   onConnectPorts,
   onDisconnectLink,
 }) => {
@@ -155,6 +161,11 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
   const [aclPort, setAclPort] = useState('80');
   const [aclIface, setAclIface] = useState('Gi0/0');
   const [aclDir, setAclDir] = useState<'in' | 'out'>('in');
+  const [fwName, setFwName] = useState('LAN-to-WAN');
+  const [fwSrcIntf, setFwSrcIntf] = useState('Gi0/0');
+  const [fwDstIntf, setFwDstIntf] = useState('Gi0/1');
+  const [fwAction, setFwAction] = useState<'accept' | 'deny'>('accept');
+  const [fwNat, setFwNat] = useState(true);
 
   const [descDrafts, setDescDrafts] = useState<Record<string, string>>({});
   const [allowedVlanDrafts, setAllowedVlanDrafts] = useState<Record<string, string>>({});
@@ -688,6 +699,137 @@ export const VisualConfigPanel: React.FC<VisualConfigPanelProps> = ({
 
         {mode === 'firewall' && (
           <div className="space-y-3.5">
+            {/* FortiGate Stateful Firewall Policies (Synced with `config firewall policy`) */}
+            {(device.type === 'firewall' || (device.firewallPolicies?.length ?? 0) > 0) && (
+              <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
+                    <Shield className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+                    <span>Stateful Firewall Policies</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[var(--ng-text-muted)]">
+                    CLI: config firewall policy
+                  </span>
+                </div>
+
+                {onUpsertFirewallPolicy && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <input
+                      type="text"
+                      value={fwName}
+                      onChange={(e) => setFwName(e.target.value)}
+                      placeholder="Policy name"
+                      className="w-28 px-2 py-1 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[var(--ng-text)]"
+                    />
+                    <input
+                      type="text"
+                      value={fwSrcIntf}
+                      onChange={(e) => setFwSrcIntf(e.target.value)}
+                      placeholder="srcintf (Gi0/0)"
+                      className="w-24 px-2 py-1 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
+                    />
+                    <input
+                      type="text"
+                      value={fwDstIntf}
+                      onChange={(e) => setFwDstIntf(e.target.value)}
+                      placeholder="dstintf (Gi0/1)"
+                      className="w-24 px-2 py-1 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
+                    />
+                    <select
+                      value={fwAction}
+                      onChange={(e) => setFwAction(e.target.value as 'accept' | 'deny')}
+                      className="px-2 py-1 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
+                    >
+                      <option value="accept">accept</option>
+                      <option value="deny">deny</option>
+                    </select>
+                    <label className="inline-flex items-center gap-1 text-[11px] text-[var(--ng-text)]">
+                      <input
+                        type="checkbox"
+                        checked={fwNat}
+                        onChange={(e) => setFwNat(e.target.checked)}
+                      />
+                      <span>NAT</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existing = device.firewallPolicies ?? [];
+                        const nextId = existing.reduce((mx, p) => Math.max(mx, p.id), 0) + 1;
+                        onUpsertFirewallPolicy(device.id, {
+                          id: nextId,
+                          name: fwName.trim() || `Policy-${nextId}`,
+                          srcintf: fwSrcIntf.trim() || 'any',
+                          dstintf: fwDstIntf.trim() || 'any',
+                          srcaddr: 'all',
+                          dstaddr: 'all',
+                          action: fwAction,
+                          service: 'ALL',
+                          nat: fwNat,
+                          enabled: true,
+                        });
+                      }}
+                      className="px-2.5 py-1 rounded bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white font-semibold"
+                    >
+                      Add Policy
+                    </button>
+                  </div>
+                )}
+
+                {(device.firewallPolicies?.length ?? 0) === 0 ? (
+                  <div className="text-[11px] text-[var(--ng-text-muted)]">
+                    No firewall policies configured yet. Run{' '}
+                    <code className="font-mono text-[var(--ng-accent)]">config firewall policy</code> in Console or add one above.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[var(--ng-border)] rounded border border-[var(--ng-border)] overflow-hidden">
+                    {device.firewallPolicies.map((pol) => (
+                      <div
+                        key={pol.id}
+                        className="px-2.5 py-1.5 bg-[var(--ng-surface)] flex items-center justify-between gap-2 text-[11px] font-mono"
+                      >
+                        <div className="min-w-0 truncate">
+                          <span className="text-[var(--ng-text-muted)] mr-1.5">#{pol.id}</span>
+                          <span className="text-[var(--ng-text)]">
+                            {pol.srcintf} &rarr; {pol.dstintf}
+                          </span>
+                          <span className="text-[var(--ng-text-muted)] ml-1.5">
+                            ({pol.srcaddr} &rarr; {pol.dstaddr})
+                            {pol.nat ? ' NAT' : ''}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {onToggleFirewallPolicy && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleFirewallPolicy(device.id, pol.id)}
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                                pol.action === 'accept'
+                                  ? 'bg-[#10B981]/15 text-[#047857]'
+                                  : 'bg-[#EF4444]/15 text-[#DC2626]'
+                              }`}
+                            >
+                              {pol.action}
+                            </button>
+                          )}
+                          {onRemoveFirewallPolicy && (
+                            <button
+                              type="button"
+                              onClick={() => onRemoveFirewallPolicy(device.id, pol.id)}
+                              className="text-[var(--ng-text-muted)] hover:text-[#EF4444]"
+                              aria-label={`Delete policy ${pol.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Interface ACL Binding */}
             <div className="rounded-lg p-3 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">

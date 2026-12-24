@@ -5,6 +5,7 @@ import {
   DeviceState,
   DeviceType,
   DropCategory,
+  FirewallPolicy,
   InterfaceConfig,
   LabDefinition,
   LabDeviceInitialConfig,
@@ -193,6 +194,7 @@ export function createDeviceState(
     vlans: { 1: { id: 1, name: 'default' } },
     staticRoutes: [],
     acls: {},
+    firewallPolicies: [],
     natStatic: [],
     natOverload: [],
     dhcpPools: {},
@@ -200,7 +202,10 @@ export function createDeviceState(
     stpPriority: 32768,
     sshUsers: [],
     startupConfigSaved: false,
-    cliMode: type === 'pc' || type === 'laptop' || type === 'server' ? 'privileged' : 'user',
+    cliMode:
+      type === 'pc' || type === 'laptop' || type === 'server' || type === 'firewall'
+        ? 'privileged'
+        : 'user',
     commandHistory: [],
     terminalLines: [
       makeTerminalLine(
@@ -303,6 +308,10 @@ function applyInitialDeviceConfig(device: DeviceState, cfg: LabDeviceInitialConf
       };
     }
     device.acls = clonedAcls;
+  }
+
+  if (cfg.firewallPolicies) {
+    device.firewallPolicies = cfg.firewallPolicies.map((p) => ({ ...p }));
   }
 
   if (cfg.natStatic) {
@@ -1046,6 +1055,190 @@ export function lookupRoute(routes: RouteEntry[], destIp: string): RouteEntry | 
   return best;
 }
 
+export function normalizeFirewallInterfaceRef(raw: string, dev?: DeviceState): string {
+  const clean = raw.trim();
+  const lower = clean.toLowerCase();
+  if (lower === 'any' || lower === 'all') return 'any';
+  const portMatch = /^port(\d+)$/.exec(lower);
+  if (portMatch) {
+    const idx = Math.max(0, Number(portMatch[1]) - 1);
+    const candidate = `Gi0/${idx}`;
+    if (!dev || dev.interfaces[candidate]) return candidate;
+    const keys = Object.keys(dev.interfaces).filter((k) => !isConsolePort(k));
+    if (keys[idx]) return keys[idx];
+    return candidate;
+  }
+  const normalized = normalizeInterfaceName(clean);
+  if (dev && !dev.interfaces[normalized]) {
+    // Allow matching named zone alias on firewall interfaces
+    const zoneMatch = Object.values(dev.interfaces).find(
+      (i) => i.zone?.toLowerCase() === lower
+    );
+    if (zoneMatch) return zoneMatch.name;
+    // Keep zone name lowercase if referencing logical zone
+    return lower;
+  }
+  return normalized;
+}
+
+function matchFirewallAddress(spec: string, ip: string): boolean {
+  const s = spec.trim().toLowerCase();
+  if (!s || s === 'all' || s === 'any' || s === '0.0.0.0/0') return true;
+  if (s.includes('/')) {
+    const [net, cidrStr] = s.split('/');
+    const cidr = Number(cidrStr);
+    if (isValidIp(net) && Number.isInteger(cidr) && cidr >= 0 && cidr <= 32) {
+      const maskInt = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+      const mask = intToIp(maskInt);
+      return ipInNetwork(ip, net, mask);
+    }
+  }
+  if (isValidIp(s)) return s === ip;
+  return false;
+}
+
+function matchFirewallInterface(
+  policyRef: string,
+  ifaceName: string | undefined,
+  dev: DeviceState
+): boolean {
+  const ref = policyRef.trim().toLowerCase();
+  if (!ref || ref === 'any' || ref === 'all') return true;
+  if (!ifaceName) return false;
+  if (ref === ifaceName.toLowerCase()) return true;
+  const resolved = normalizeFirewallInterfaceRef(ref, dev).toLowerCase();
+  if (resolved === ifaceName.toLowerCase()) return true;
+  const iface = dev.interfaces[ifaceName];
+  if (iface?.zone && iface.zone.toLowerCase() === ref) return true;
+  if (iface?.natRole && iface.natRole.toLowerCase() === ref) return true;
+  return false;
+}
+
+function matchFirewallService(
+  service: string | undefined,
+  protocol: 'icmp' | 'tcp' | 'udp',
+  destPort?: number
+): boolean {
+  const s = (service ?? 'ALL').trim().toUpperCase();
+  if (!s || s === 'ALL' || s === 'ANY') return true;
+  if (s === 'PING' || s === 'ICMP' || s === 'ALL_ICMP') return protocol === 'icmp';
+  if (s === 'HTTP') return protocol === 'tcp' && (!destPort || destPort === 80);
+  if (s === 'HTTPS') return protocol === 'tcp' && (!destPort || destPort === 443);
+  if (s === 'SSH') return protocol === 'tcp' && (!destPort || destPort === 22);
+  if (s === 'DNS') return (protocol === 'udp' || protocol === 'tcp') && (!destPort || destPort === 53);
+  return true;
+}
+
+export function evaluateFirewallPolicy(
+  dev: DeviceState,
+  inIfaceName: string | undefined,
+  outIfaceName: string,
+  srcIp: string,
+  dstIp: string,
+  protocol: 'icmp' | 'tcp' | 'udp' = 'icmp',
+  destPort?: number
+): { permitted: boolean; matchedPolicy?: FirewallPolicy; reason?: string } {
+  const policies = dev.firewallPolicies ?? [];
+  if (policies.length === 0) return { permitted: true };
+
+  for (const policy of policies) {
+    if (policy.enabled === false) continue;
+    const inOk = matchFirewallInterface(policy.srcintf, inIfaceName, dev);
+    const outOk = matchFirewallInterface(policy.dstintf, outIfaceName, dev);
+    if (!inOk || !outOk) continue;
+    if (!matchFirewallAddress(policy.srcaddr, srcIp)) continue;
+    if (!matchFirewallAddress(policy.dstaddr, dstIp)) continue;
+    if (!matchFirewallService(policy.service, protocol, destPort)) continue;
+
+    if (policy.action === 'accept') {
+      return { permitted: true, matchedPolicy: policy };
+    }
+    return {
+      permitted: false,
+      matchedPolicy: policy,
+      reason: `Blocked by Firewall Policy #${policy.id}${policy.name ? ` (${policy.name})` : ''} on ${dev.name}`,
+    };
+  }
+
+  return {
+    permitted: false,
+    reason: `Blocked by Firewall Policy (implicit deny) on ${dev.name}`,
+  };
+}
+
+export interface ArpTableEntry {
+  ip: string;
+  mac: string;
+  interfaceName: string;
+  peerDeviceName: string;
+}
+
+export function computeArpTable(state: NetworkState, deviceId: string): ArpTableEntry[] {
+  const dev = state.devices[deviceId];
+  if (!dev) return [];
+  const entries: ArpTableEntry[] = [];
+  const seen = new Set<string>();
+
+  for (const iface of Object.values(dev.interfaces)) {
+    if (isConsolePort(iface.name) || !isInterfaceUp(state, dev.id, iface.name)) continue;
+    const peers = findL2Peers(state, dev.id, iface.name);
+    for (const p of peers) {
+      const peerDev = state.devices[p.deviceId];
+      const peerIface = peerDev?.interfaces[p.interfaceName];
+      if (!peerDev || !peerIface?.ipAddress) continue;
+      if (iface.ipAddress && iface.subnetMask && !ipInNetwork(peerIface.ipAddress, iface.ipAddress, iface.subnetMask)) {
+        continue;
+      }
+      const key = `${peerIface.ipAddress}:${iface.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      entries.push({
+        ip: peerIface.ipAddress,
+        mac: getDeviceMac(peerDev.id, peerIface.name),
+        interfaceName: iface.name,
+        peerDeviceName: peerDev.name,
+      });
+    }
+  }
+  return entries;
+}
+
+export interface MacTableEntry {
+  vlan: number;
+  mac: string;
+  port: string;
+  peerName: string;
+}
+
+export function computeMacAddressTable(state: NetworkState, deviceId: string): MacTableEntry[] {
+  const sw = state.devices[deviceId];
+  if (!sw) return [];
+  const entries: MacTableEntry[] = [];
+  const stp = computeStpSummary(state);
+
+  for (const iface of Object.values(sw.interfaces)) {
+    if (isConsolePort(iface.name) || iface.name.startsWith('Vlan') || iface.name.startsWith('Loopback')) {
+      continue;
+    }
+    if (!isInterfaceUp(state, sw.id, iface.name)) continue;
+    if (stp.portStates[`${sw.id}:${iface.name}`]?.state === 'BLK') continue;
+
+    const peer = findPeerEndpoint(state, sw.id, iface.name);
+    if (!peer) continue;
+    const peerDev = state.devices[peer.deviceId];
+    if (!peerDev) continue;
+    const vlan =
+      iface.switchportMode === 'trunk' ? iface.nativeVlan ?? 1 : iface.accessVlan ?? 1;
+    entries.push({
+      vlan,
+      mac: getDeviceMac(peerDev.id, peer.interfaceName),
+      port: iface.name,
+      peerName: peerDev.name,
+    });
+  }
+  return entries;
+}
+
 export function evaluateAcl(
   dev: DeviceState,
   aclId: string | undefined,
@@ -1124,7 +1317,7 @@ export function simulatePacketForward(
   fromDeviceId: string,
   destIp: string,
   forcedSrcIp?: string,
-  opts?: { protocol?: 'icmp' | 'tcp' | 'udp'; destPort?: number }
+  opts?: { protocol?: 'icmp' | 'tcp' | 'udp'; destPort?: number; bypassFirewallPolicies?: boolean }
 ): PacketTraceResult {
   const startDev = state.devices[fromDeviceId];
   if (!startDev) {
@@ -1176,6 +1369,7 @@ export function simulatePacketForward(
 
   const hops: TraceHop[] = [];
   const visitedDevices = new Set<string>();
+  let incomingIfaceName: string | undefined;
 
   for (let ttl = 0; ttl < 16; ttl++) {
     const dev = state.devices[currentDevId];
@@ -1240,6 +1434,30 @@ export function simulatePacketForward(
       };
     }
 
+    // Check stateful Firewall Policy table when forwarding transit packets through firewall
+    let fwMatchedPolicy: FirewallPolicy | undefined;
+    if (!opts?.bypassFirewallPolicies && dev.type === 'firewall' && dev.firewallPolicies.length > 0 && ttl > 0) {
+      const fwRes = evaluateFirewallPolicy(
+        dev,
+        incomingIfaceName,
+        outIface.name,
+        currentSrcIp,
+        effectiveDestIp,
+        opts?.protocol ?? 'icmp',
+        opts?.destPort
+      );
+      if (!fwRes.permitted) {
+        return {
+          reached: false,
+          reason: fwRes.reason ?? `Blocked by Firewall Policy on ${dev.name}`,
+          hops,
+          finalSrcIp: currentSrcIp,
+          targetIp: effectiveDestIp,
+        };
+      }
+      fwMatchedPolicy = fwRes.matchedPolicy;
+    }
+
     // Check outbound ACL on exit interface
     const outAcl = evaluateAcl(
       dev,
@@ -1259,9 +1477,11 @@ export function simulatePacketForward(
       };
     }
 
-    // Apply NAT if configured on outbound outside interface
+    // Apply NAT if configured on outbound outside interface or enabled on firewall policy
     let packetSrcIp: string = currentSrcIp;
-    if (outIface.natRole === 'outside') {
+    if (fwMatchedPolicy?.nat && outIface.ipAddress) {
+      packetSrcIp = outIface.ipAddress;
+    } else if (outIface.natRole === 'outside') {
       const staticMatch = dev.natStatic.find((n) => n.localIp === packetSrcIp);
       if (staticMatch) {
         packetSrcIp = staticMatch.globalIp;
@@ -1353,6 +1573,7 @@ export function simulatePacketForward(
 
     currentDevId = peerDev.id;
     currentSrcIp = packetSrcIp;
+    incomingIfaceName = peerIface.name;
 
     // If next device is non-routing host/L2 switch and its own IP wasn't effectiveDestIp, cannot transit
     if (!peerDev.ipRouting && peerIface.ipAddress !== effectiveDestIp) {
@@ -1403,13 +1624,13 @@ export function simulateReachability(
     };
   }
 
-  // Verify return path from target back to source IP (response traffic uses ICMP or ephemeral return)
+  // Verify return path from target back to source IP (stateful firewalls allow established return replies)
   const reverse = simulatePacketForward(
     state,
     forward.targetDeviceId,
     forward.finalSrcIp,
     resolved.ip,
-    opts?.protocol === 'tcp' ? { protocol: 'tcp' } : opts
+    { ...(opts?.protocol === 'tcp' ? { protocol: 'tcp' } : opts), bypassFirewallPolicies: true }
   );
   if (!reverse.reached) {
     return {
@@ -1826,6 +2047,103 @@ export function removeOspfNetworkVisual(
   return next;
 }
 
+export function upsertFirewallPolicyVisual(
+  prevState: NetworkState,
+  deviceId: string,
+  policy: FirewallPolicy
+): NetworkState {
+  const next = cloneNetworkState(prevState);
+  const dev = next.devices[deviceId];
+  if (!dev) return prevState;
+  const idx = dev.firewallPolicies.findIndex((p) => p.id === policy.id);
+  if (idx >= 0) {
+    dev.firewallPolicies[idx] = { ...policy };
+  } else {
+    dev.firewallPolicies.push({ ...policy });
+    dev.firewallPolicies.sort((a, b) => a.id - b.id);
+  }
+  dev.terminalLines.push(
+    makeTerminalLine(
+      `[GUI -> CLI] config firewall policy -> edit ${policy.id} (${policy.srcintf} -> ${policy.dstintf} ${policy.action})`,
+      'success'
+    )
+  );
+  return next;
+}
+
+export function removeFirewallPolicyVisual(
+  prevState: NetworkState,
+  deviceId: string,
+  policyId: number
+): NetworkState {
+  const next = cloneNetworkState(prevState);
+  const dev = next.devices[deviceId];
+  if (!dev) return prevState;
+  dev.firewallPolicies = dev.firewallPolicies.filter((p) => p.id !== policyId);
+  dev.terminalLines.push(
+    makeTerminalLine(`[GUI -> CLI] config firewall policy -> delete ${policyId}`, 'info')
+  );
+  return next;
+}
+
+export function toggleFirewallPolicyVisual(
+  prevState: NetworkState,
+  deviceId: string,
+  policyId: number
+): NetworkState {
+  const next = cloneNetworkState(prevState);
+  const dev = next.devices[deviceId];
+  const pol = dev?.firewallPolicies.find((p) => p.id === policyId);
+  if (!dev || !pol) return prevState;
+  pol.action = pol.action === 'accept' ? 'deny' : 'accept';
+  dev.terminalLines.push(
+    makeTerminalLine(
+      `[GUI -> CLI] firewall policy #${policyId} set action ${pol.action}`,
+      pol.action === 'accept' ? 'success' : 'error'
+    )
+  );
+  return next;
+}
+
+/**
+ * Ensures any dragged or added device never overlaps an adjacent hardware node cutout/label.
+ */
+export function resolveNonOverlappingPosition(
+  devices: Record<string, DeviceState>,
+  movingId: string,
+  targetX: number,
+  targetY: number,
+  bounds = { minX: 72, maxX: 828, minY: 56, maxY: 344 }
+): { x: number; y: number } {
+  let x = Math.max(bounds.minX, Math.min(bounds.maxX, Math.round(targetX)));
+  let y = Math.max(bounds.minY, Math.min(bounds.maxY, Math.round(targetY)));
+
+  const minDx = 114;
+  const minDy = 104;
+  const others = Object.values(devices).filter((d) => d.id !== movingId);
+
+  for (let pass = 0; pass < 4; pass++) {
+    let adjusted = false;
+    for (const o of others) {
+      const dx = x - o.x;
+      const dy = y - o.y;
+      if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+        const pushX = (minDx - Math.abs(dx) + 4) * (dx >= 0 ? 1 : -1);
+        const pushY = (minDy - Math.abs(dy) + 4) * (dy >= 0 ? 1 : -1);
+        if (Math.abs(pushX) <= Math.abs(pushY)) {
+          x = Math.max(bounds.minX, Math.min(bounds.maxX, Math.round(x + pushX)));
+        } else {
+          y = Math.max(bounds.minY, Math.min(bounds.maxY, Math.round(y + pushY)));
+        }
+        adjusted = true;
+      }
+    }
+    if (!adjusted) break;
+  }
+
+  return { x, y };
+}
+
 export function setPortSecurityVisual(
   prevState: NetworkState,
   deviceId: string,
@@ -2166,6 +2484,7 @@ export function tracePduSimulation(
     let currentDevId = startId;
     let currentSrcIp: string = resolvedSrc;
     const visited = new Set<string>();
+    let incomingIfaceName: string | undefined;
 
     for (let ttlUsed = 0; ttlUsed < 16; ttlUsed++) {
       const currentTtl = Math.max(1, 64 - ttlUsed);
@@ -2246,6 +2565,49 @@ export function tracePduSimulation(
         return { reached: false, finalSrcIp: currentSrcIp, reason: `${dev.name} ${route.exitInterface} down` };
       }
 
+      let fwMatchedPolicy: FirewallPolicy | undefined;
+      if (
+        direction === 'forward' &&
+        dev.type === 'firewall' &&
+        dev.firewallPolicies.length > 0 &&
+        ttlUsed > 0
+      ) {
+        const fwRes = evaluateFirewallPolicy(
+          dev,
+          incomingIfaceName,
+          outIface.name,
+          currentSrcIp,
+          effectiveDestIp,
+          protocol,
+          opts?.destPort
+        );
+        if (!fwRes.permitted) {
+          const reason = fwRes.reason ?? `Blocked by Firewall Policy on ${dev.name}`;
+          hops.push({
+            step: stepNum++,
+            direction,
+            fromDeviceId: dev.id,
+            fromDeviceName: dev.name,
+            fromInterface: outIface.name,
+            toDeviceId: dev.id,
+            toDeviceName: dev.name,
+            toInterface: 'DROP',
+            srcMac: getDeviceMac(dev.id, outIface.name),
+            dstMac: '0000.0000.0000',
+            srcIp: currentSrcIp,
+            dstIp: effectiveDestIp,
+            ttl: currentTtl,
+            l2Summary: 'Firewall policy inspection',
+            l3Summary: reason,
+            status: 'drop',
+            dropCategory: 'ACL deny',
+            dropReason: reason,
+          });
+          return { reached: false, finalSrcIp: currentSrcIp, reason };
+        }
+        fwMatchedPolicy = fwRes.matchedPolicy;
+      }
+
       const outAcl = evaluateAcl(dev, outIface.aclOut, currentSrcIp, effectiveDestIp, protocol, opts?.destPort);
       if (!outAcl.permitted) {
         const reason = `Blocked by outbound ACL ${outIface.aclOut} on ${dev.name} ${outIface.name}`;
@@ -2274,7 +2636,10 @@ export function tracePduSimulation(
 
       let packetSrcIp: string = currentSrcIp;
       let natNote = revStatic ? ` · Un-NAT -> ${effectiveDestIp}` : '';
-      if (outIface.natRole === 'outside') {
+      if (fwMatchedPolicy?.nat && outIface.ipAddress) {
+        packetSrcIp = outIface.ipAddress;
+        natNote = ` · FW NAT -> ${packetSrcIp}`;
+      } else if (outIface.natRole === 'outside') {
         const staticMatch = dev.natStatic.find((n) => n.localIp === packetSrcIp);
         if (staticMatch) {
           packetSrcIp = staticMatch.globalIp;
@@ -2373,6 +2738,7 @@ export function tracePduSimulation(
 
       currentDevId = peerDev.id;
       currentSrcIp = packetSrcIp;
+      incomingIfaceName = peerIface.name;
 
       if (!peerDev.ipRouting && peerIface.ipAddress !== effectiveDestIp) {
         const reason = `${peerDev.name} does not have IP routing enabled`;

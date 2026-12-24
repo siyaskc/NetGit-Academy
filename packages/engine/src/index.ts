@@ -6,3 +6,4 @@ export * from './grader';
 export * from './faultInjector';
 export * from './progression';
 export * from './xpFeedback';
+export * from './applianceBridge';

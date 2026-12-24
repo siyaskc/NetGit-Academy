@@ -19,7 +19,11 @@ export type CliMode =
   | 'ext-nacl'
   | 'dhcp-config'
   | 'vlan-config'
-  | 'line-config';
+  | 'line-config'
+  | 'fg-sys-interface'
+  | 'fg-if-edit'
+  | 'fg-fw-policy'
+  | 'fg-policy-edit';
 
 export type TrackId = 'ZERO' | 'CCENT' | 'CCNA' | 'CCNP' | 'SECURITY';
 
@@ -51,6 +55,8 @@ export interface InterfaceConfig {
   subnetMask?: string;
   adminUp: boolean;
   description?: string;
+  zone?: string;
+  allowAccess?: string[];
   speed?: string;
   duplex?: 'full' | 'half';
   switchportMode?: 'access' | 'trunk' | 'routed';
@@ -109,6 +115,19 @@ export interface AclList {
   rules: AclRule[];
 }
 
+export interface FirewallPolicy {
+  id: number;
+  name?: string;
+  srcintf: string;
+  dstintf: string;
+  srcaddr: string;
+  dstaddr: string;
+  action: 'accept' | 'deny';
+  service?: string;
+  nat?: boolean;
+  enabled?: boolean;
+}
+
 export interface NatStaticRule {
   localIp: string;
   globalIp: string;
@@ -144,6 +163,7 @@ export interface DeviceState {
   staticRoutes: StaticRoute[];
   ospf?: OspfConfig;
   acls: Record<string, AclList>;
+  firewallPolicies: FirewallPolicy[];
   natStatic: NatStaticRule[];
   natOverload: NatOverloadRule[];
   dhcpPools: Record<string, DhcpPool>;
@@ -154,12 +174,15 @@ export interface DeviceState {
   sshUsers: Array<{ username: string }>;
   vtyTransportInput?: 'ssh' | 'telnet' | 'all';
   startupConfigSaved?: boolean;
+  applianceProfileId?: string;
   cliMode: CliMode;
   selectedInterface?: string;
   selectedOspfProcess?: number;
   selectedAclId?: string;
   selectedDhcpPool?: string;
   selectedVlanId?: number;
+  selectedFgInterface?: string;
+  selectedFgPolicyId?: number;
   commandHistory: string[];
   terminalLines: TerminalLine[];
 }
@@ -452,6 +475,7 @@ export interface LabInterfaceInitialConfig {
   subnetMask?: string;
   adminUp?: boolean;
   description?: string;
+  zone?: string;
   switchportMode?: 'access' | 'trunk' | 'routed';
   accessVlan?: number;
   trunkAllowedVlans?: number[];
@@ -482,6 +506,7 @@ export interface LabDeviceInitialConfig {
   staticRoutes?: StaticRoute[];
   ospf?: OspfConfig;
   acls?: Record<string, AclList>;
+  firewallPolicies?: FirewallPolicy[];
   natStatic?: NatStaticRule[];
   natOverload?: NatOverloadRule[];
   dhcpPools?: Record<string, DhcpPool>;

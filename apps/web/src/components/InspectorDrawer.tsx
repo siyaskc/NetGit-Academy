@@ -12,6 +12,7 @@ import {
   AclRule,
   CableType,
   CheckResult,
+  FirewallPolicy,
   GradeReport,
   LabDefinition,
   LabFault,
@@ -109,6 +110,9 @@ interface InspectorDrawerProps {
     direction: 'in' | 'out',
     aclId?: string
   ) => void;
+  onUpsertFirewallPolicy?: (deviceId: string, policy: FirewallPolicy) => void;
+  onRemoveFirewallPolicy?: (deviceId: string, policyId: number) => void;
+  onToggleFirewallPolicy?: (deviceId: string, policyId: number) => void;
   onConnectPorts: (
     fromDevice: string,
     fromInterface: string,
@@ -195,6 +199,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   onAddAclRule,
   onRemoveAclRule,
   onBindInterfaceAcl,
+  onUpsertFirewallPolicy,
+  onRemoveFirewallPolicy,
+  onToggleFirewallPolicy,
   onConnectPorts,
   onDisconnectLink,
   onInsertCommand,
@@ -378,6 +385,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 onAddAclRule={onAddAclRule}
                 onRemoveAclRule={onRemoveAclRule}
                 onBindInterfaceAcl={onBindInterfaceAcl}
+                onUpsertFirewallPolicy={onUpsertFirewallPolicy}
+                onRemoveFirewallPolicy={onRemoveFirewallPolicy}
+                onToggleFirewallPolicy={onToggleFirewallPolicy}
                 onConnectPorts={onConnectPorts}
                 onDisconnectLink={onDisconnectLink}
               />

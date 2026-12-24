@@ -19,7 +19,16 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { LabDefinition } from '@netgit/engine';
+import {
+  ApplianceBridgeEndpoint,
+  ApplianceImageProfile,
+  ApplianceRuntimeMode,
+  DEFAULT_APPLIANCE_CATALOG,
+  DEFAULT_BRIDGE_ENDPOINT,
+  LabDefinition,
+  parseApplianceManifestJson,
+  probeLocalBridge,
+} from '@netgit/engine';
 import { AuthSession, TrialStatus } from '../auth/trialGate';
 
 export type SettingsSectionFocus = 'all' | 'desktop';
@@ -87,9 +96,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const progressFileRef = useRef<HTMLInputElement>(null);
   const packFileRef = useRef<HTMLInputElement>(null);
+  const applianceFileRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [packSha, setPackSha] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [bridgeEndpoint, setBridgeEndpoint] = useState<ApplianceBridgeEndpoint>(DEFAULT_BRIDGE_ENDPOINT);
+  const [applianceProfiles, setApplianceProfiles] = useState<ApplianceImageProfile[]>(DEFAULT_APPLIANCE_CATALOG);
+  const [probingBridge, setProbingBridge] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -518,6 +531,137 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Confirm Wipe
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* 5. Pluggable Appliance Image / Local Bridge Readiness (QEMU / EVE-NG) */}
+          <div className="rounded-lg p-4 bg-[var(--ng-surface-elevated)] border border-[var(--ng-border)] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ng-text)]">
+                <HardDrive className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+                <span>Device Image &amp; Appliance Bridge</span>
+              </div>
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                  bridgeEndpoint.connected
+                    ? 'bg-[#10B981]/10 border-[#10B981]/35 text-[#10B981]'
+                    : 'bg-[var(--ng-surface)] border-[var(--ng-border)] text-[var(--ng-text-muted)]'
+                }`}
+              >
+                {bridgeEndpoint.mode === 'builtin-sim'
+                  ? 'BROWSER SIM'
+                  : bridgeEndpoint.connected
+                    ? 'BRIDGE ONLINE'
+                    : 'STANDALONE FALLBACK'}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
+              Zero-dependency browser simulation runs locally by default. Optionally connect a Desktop QEMU or EVE-NG bridge URL and attach local appliance image descriptors (`.qcow2`, `.ova`, `.vmdk`).
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <select
+                value={bridgeEndpoint.mode}
+                onChange={(e) =>
+                  setBridgeEndpoint((prev) => ({
+                    ...prev,
+                    mode: e.target.value as ApplianceRuntimeMode,
+                    connected: false,
+                  }))
+                }
+                aria-label="Appliance Runtime Mode"
+                className="px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[var(--ng-text)]"
+              >
+                <option value="builtin-sim">Built-in Browser Engine</option>
+                <option value="local-qemu-bridge">Local QEMU Desktop Bridge</option>
+                <option value="eve-ng-remote">EVE-NG Lab Bridge</option>
+              </select>
+
+              <input
+                type="text"
+                value={bridgeEndpoint.bridgeUrl}
+                onChange={(e) =>
+                  setBridgeEndpoint((prev) => ({ ...prev, bridgeUrl: e.target.value }))
+                }
+                placeholder="http://127.0.0.1:41990"
+                className="sm:col-span-2 px-2.5 py-1.5 rounded-md bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[var(--ng-text)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={probingBridge}
+                onClick={async () => {
+                  setProbingBridge(true);
+                  const res = await probeLocalBridge(bridgeEndpoint);
+                  setBridgeEndpoint(res);
+                  setProbingBridge(false);
+                  setNotice({ ok: true, text: res.note ?? 'Appliance bridge checked.' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[var(--ng-accent)] text-[var(--ng-text)]"
+              >
+                <Activity className="w-3.5 h-3.5 text-[var(--ng-accent)]" />
+                <span>{probingBridge ? 'Checking Bridge...' : 'Test Bridge Hook'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => applianceFileRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)]"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Import Image Manifest (.json)</span>
+              </button>
+              <input
+                ref={applianceFileRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const parsed = parseApplianceManifestJson(String(reader.result ?? ''));
+                    if (!parsed.ok) {
+                      setNotice({ ok: false, text: parsed.error });
+                      return;
+                    }
+                    setApplianceProfiles((prev) => {
+                      const merged = new Map(prev.map((p) => [p.id, p]));
+                      for (const item of parsed.profiles) merged.set(item.id, item);
+                      return Array.from(merged.values());
+                    });
+                    setNotice({
+                      ok: true,
+                      text: `Loaded ${parsed.profiles.length} local appliance profile(s).`,
+                    });
+                  };
+                  reader.readAsText(file);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {applianceProfiles.map((prof) => (
+                <div
+                  key={prof.id}
+                  className="px-2.5 py-1.5 rounded bg-[var(--ng-surface)] border border-[var(--ng-border)] text-[10px] font-mono flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-sans text-[11px] font-medium text-[var(--ng-text)] truncate">
+                      {prof.model}
+                    </div>
+                    <div className="text-[var(--ng-text-muted)] truncate">{prof.fileName}</div>
+                  </div>
+                  <span className="uppercase px-1.5 py-0.5 rounded bg-[var(--ng-elevated)] border border-[var(--ng-border)] text-[var(--ng-text-muted)] shrink-0">
+                    {prof.format}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 

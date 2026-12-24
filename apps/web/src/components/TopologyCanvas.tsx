@@ -20,6 +20,7 @@ import {
   getInterfaceStatus,
   isConsolePort,
   isLinkUp,
+  resolveNonOverlappingPosition,
 } from '@netgit/engine';
 import {
   CatalogDeviceId,
@@ -55,6 +56,7 @@ interface TopologyCanvasProps {
   onResetFault?: () => void;
   onBlankCanvas?: () => void;
   onSelectDevice: (deviceId: string, portName?: string) => void;
+  onOpenDeviceConsole?: (deviceId: string) => void;
   onMoveDevice: (deviceId: string, x: number, y: number) => void;
   onSetHostname?: (deviceId: string, hostname: string) => void;
   onConnectPorts: (
@@ -90,6 +92,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onStartTrace,
   onOpenPacketsTab,
   onSelectDevice,
+  onOpenDeviceConsole,
   onMoveDevice,
   onConnectPorts,
   onDisconnectLink,
@@ -215,21 +218,21 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     cableChoice === 'console' || showAdvancedCables || labNeedsConsoleOrAdvanced;
 
   const vbW = 900 / zoom;
-  const vbH = 390 / zoom;
+  const vbH = 410 / zoom;
   const clampPan = (px: number, py: number, z: number) => {
     const maxPanX = Math.max(90, (900 - 900 / z) / 2 + 120);
-    const maxPanY = Math.max(50, (390 - 390 / z) / 2 + 70);
+    const maxPanY = Math.max(60, (410 - 410 / z) / 2 + 80);
     return {
       x: Math.max(-maxPanX, Math.min(maxPanX, px)),
       y: Math.max(-maxPanY, Math.min(maxPanY, py)),
     };
   };
   const vbX = pan.x + (900 - vbW) / 2;
-  const vbY = pan.y + (390 - vbH) / 2;
+  const vbY = pan.y + (410 - vbH) / 2;
 
   const toSvgCoords = (clientX: number, clientY: number, clampToCanvas = true) => {
     const svg = svgRef.current;
-    if (!svg) return { x: 450, y: 195 };
+    if (!svg) return { x: 450, y: 205 };
     const rect = svg.getBoundingClientRect();
     const relX = (clientX - rect.left) / Math.max(rect.width, 1);
     const relY = (clientY - rect.top) / Math.max(rect.height, 1);
@@ -238,7 +241,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     if (!clampToCanvas) return { x: rawX, y: rawY };
     return {
       x: Math.max(72, Math.min(828, Math.round(rawX))),
-      y: Math.max(48, Math.min(330, Math.round(rawY))),
+      y: Math.max(56, Math.min(344, Math.round(rawY))),
     };
   };
 
@@ -283,8 +286,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     }
     if (draggingDeviceId) {
       setDragMoved(true);
-      const { x, y } = toSvgCoords(e.clientX, e.clientY, true);
-      onMoveDevice(draggingDeviceId, x, y);
+      const pt = toSvgCoords(e.clientX, e.clientY, true);
+      const safe = resolveNonOverlappingPosition(state.devices, draggingDeviceId, pt.x, pt.y);
+      onMoveDevice(draggingDeviceId, safe.x, safe.y);
       return;
     }
     if (panDrag) {
@@ -477,7 +481,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           const cid = e.dataTransfer.getData('application/netgit-catalog-device') as CatalogDeviceId;
           if (cid) {
             const pt = toSvgCoords(e.clientX, e.clientY, true);
-            onAddDevice(cid, undefined, pt.x, pt.y);
+            const safe = resolveNonOverlappingPosition(state.devices, '', pt.x, pt.y);
+            onAddDevice(cid, undefined, safe.x, safe.y);
           }
         }}
       >
@@ -753,6 +758,15 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   return;
                 }
                 if (toolMode === 'select') {
+                  onSelectDevice(dev.id);
+                }
+              }}
+              onDeviceDoubleClick={(e) => {
+                e.stopPropagation();
+                setDragMoved(false);
+                if (onOpenDeviceConsole) {
+                  onOpenDeviceConsole(dev.id);
+                } else {
                   onSelectDevice(dev.id);
                 }
               }}

@@ -7,6 +7,8 @@ import {
 } from './types';
 import {
   cloneNetworkState,
+  computeArpTable,
+  computeMacAddressTable,
   computeOspfNeighbors,
   computeStpSummary,
   findPeerEndpoint,
@@ -15,6 +17,7 @@ import {
   isConsolePort,
   isInterfaceUp,
   makeTerminalLine,
+  normalizeFirewallInterfaceRef,
   normalizeInterfaceName,
   resolveDevicePrimaryIp,
   simulatePacketForward,
@@ -57,6 +60,14 @@ export function getCliPrompt(device: DeviceState): string {
       return `${device.name}(config-vlan)#`;
     case 'line-config':
       return `${device.name}(config-line)#`;
+    case 'fg-sys-interface':
+      return `${device.name} (interface) #`;
+    case 'fg-if-edit':
+      return `${device.name} (${device.selectedFgInterface ?? 'port'}) #`;
+    case 'fg-fw-policy':
+      return `${device.name} (policy) #`;
+    case 'fg-policy-edit':
+      return `${device.name} (${device.selectedFgPolicyId ?? '1'}) #`;
   }
 }
 
@@ -84,15 +95,21 @@ function getModeHelpEntries(device: DeviceState): HelpEntry[] {
           { cmd: 'ipconfig', desc: 'Show host IPv4 configuration summary' },
           { cmd: 'ifconfig', desc: 'Show Linux/BSD interface configuration' },
           { cmd: 'ip addr', desc: 'Show IPv4 interface addresses and link status' },
+          { cmd: 'arp -a', desc: 'Show dynamic ARP neighbor cache' },
           { cmd: 'route -n', desc: 'Display kernel IP routing table' }
         );
       }
       if (isFirewall) {
         base.unshift(
+          { cmd: 'config system interface', desc: 'Configure FortiGate interfaces and zones' },
+          { cmd: 'config firewall policy', desc: 'Configure stateful firewall allow/deny policies' },
+          { cmd: 'get firewall policy', desc: 'Display configured firewall policies' },
+          { cmd: 'get router info routing-table all', desc: 'Display active firewall routing table' },
           { cmd: 'diagnose sys status', desc: 'FortiGate system & HA health diagnostics' },
           { cmd: 'get system status', desc: 'Show firewall firmware, serial, and mode' },
           { cmd: 'get system interface', desc: 'Show firewall interface zones and IPs' },
-          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' }
+          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' },
+          { cmd: 'execute traceroute', desc: 'Trace Layer 3 path from firewall' }
         );
       }
       return base;
@@ -106,6 +123,8 @@ function getModeHelpEntries(device: DeviceState): HelpEntry[] {
         { cmd: 'show interfaces', desc: 'Show interface status and config' },
         { cmd: 'show running-config', desc: 'Current operating configuration' },
         { cmd: 'show ip route', desc: 'IP routing table' },
+        { cmd: 'show arp', desc: 'Live IP-to-MAC ARP table' },
+        { cmd: 'show mac address-table', desc: 'Dynamic L2 switch MAC address table' },
         { cmd: 'show vlan brief', desc: 'VLAN database and port assignment' },
         { cmd: 'show spanning-tree', desc: 'Spanning Tree root & port forwarding states' },
         { cmd: 'show etherchannel summary', desc: 'Port-channel link aggregation summary' },
@@ -124,15 +143,21 @@ function getModeHelpEntries(device: DeviceState): HelpEntry[] {
           { cmd: 'ipconfig', desc: 'Show host IPv4 configuration summary' },
           { cmd: 'ifconfig', desc: 'Show Linux/BSD interface configuration' },
           { cmd: 'ip addr', desc: 'Show IPv4 interface addresses and link status' },
+          { cmd: 'arp -a', desc: 'Show dynamic ARP neighbor cache' },
           { cmd: 'route -n', desc: 'Display kernel IP routing table' }
         );
       }
       if (isFirewall) {
         base.unshift(
+          { cmd: 'config system interface', desc: 'Configure FortiGate interfaces and zones' },
+          { cmd: 'config firewall policy', desc: 'Configure stateful firewall allow/deny policies' },
+          { cmd: 'get firewall policy', desc: 'Display configured firewall policies' },
+          { cmd: 'get router info routing-table all', desc: 'Display active firewall routing table' },
           { cmd: 'diagnose sys status', desc: 'FortiGate system & HA health diagnostics' },
           { cmd: 'get system status', desc: 'Show firewall firmware, serial, and mode' },
           { cmd: 'get system interface', desc: 'Show firewall interface zones and IPs' },
-          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' }
+          { cmd: 'execute ping', desc: 'Send ICMP diagnostics from firewall' },
+          { cmd: 'execute traceroute', desc: 'Trace Layer 3 path from firewall' }
         );
       }
       return base;
@@ -224,6 +249,45 @@ function getModeHelpEntries(device: DeviceState): HelpEntry[] {
         { cmd: 'name', desc: 'Assign ASCII name to the VLAN' },
         { cmd: 'end', desc: 'Exit to privileged mode' },
         { cmd: 'exit', desc: 'Exit VLAN configuration mode' },
+      ];
+    case 'fg-sys-interface':
+      return [
+        { cmd: 'edit', desc: 'Select interface (e.g. edit port1 or edit Gi0/0)' },
+        { cmd: 'show', desc: 'Display system interface stanzas' },
+        { cmd: 'end', desc: 'Apply and return to firewall CLI' },
+      ];
+    case 'fg-if-edit':
+      return [
+        { cmd: 'set ip', desc: 'Set interface IP: set ip <ip> <mask> (or <ip>/<cidr>)' },
+        { cmd: 'set status', desc: 'Enable or disable interface (up | down)' },
+        { cmd: 'set alias', desc: 'Assign security zone alias (e.g. lan, wan, dmz)' },
+        { cmd: 'set allowaccess', desc: 'Set management protocols (ping https ssh)' },
+        { cmd: 'show', desc: 'Show current interface stanza' },
+        { cmd: 'next', desc: 'Save stanza and return to interface table' },
+        { cmd: 'end', desc: 'Apply and return to root prompt' },
+      ];
+    case 'fg-fw-policy':
+      return [
+        { cmd: 'edit', desc: 'Create or edit firewall policy ID (e.g. edit 1)' },
+        { cmd: 'delete', desc: 'Delete policy ID (e.g. delete 1)' },
+        { cmd: 'purge', desc: 'Remove all firewall policies' },
+        { cmd: 'show', desc: 'Display firewall policy stanzas' },
+        { cmd: 'end', desc: 'Apply and return to root prompt' },
+      ];
+    case 'fg-policy-edit':
+      return [
+        { cmd: 'set name', desc: 'Set policy name' },
+        { cmd: 'set srcintf', desc: 'Set source interface/zone (e.g. port1, Gi0/0, any)' },
+        { cmd: 'set dstintf', desc: 'Set destination interface/zone (e.g. port2, Gi0/1, any)' },
+        { cmd: 'set srcaddr', desc: 'Set source address (all | ip | cidr)' },
+        { cmd: 'set dstaddr', desc: 'Set destination address (all | ip | cidr)' },
+        { cmd: 'set action', desc: 'Set enforcement action (accept | deny)' },
+        { cmd: 'set service', desc: 'Set service filter (ALL | PING | HTTP | HTTPS | SSH | DNS)' },
+        { cmd: 'set nat', desc: 'Set source NAT (enable | disable)' },
+        { cmd: 'set status', desc: 'Enable or disable rule (enable | disable)' },
+        { cmd: 'show', desc: 'Show current policy stanza' },
+        { cmd: 'next', desc: 'Save policy and return to policy list' },
+        { cmd: 'end', desc: 'Apply and return to root prompt' },
       ];
   }
 }
@@ -790,12 +854,26 @@ export function executeCliCommand(
     dev.selectedAclId = undefined;
     dev.selectedDhcpPool = undefined;
     dev.selectedVlanId = undefined;
-    append([{ text: '%SYS-5-CONFIG_I: Configured from console by console', kind: 'info' }]);
+    dev.selectedFgInterface = undefined;
+    dev.selectedFgPolicyId = undefined;
+    if (!isFirewallDevice(dev)) {
+      append([{ text: '%SYS-5-CONFIG_I: Configured from console by console', kind: 'info' }]);
+    }
     return { state };
   }
 
   if (matchKeyword(cmd0, 'exit') && tokens.length === 1) {
-    if (dev.cliMode === 'global-config') {
+    if (dev.cliMode === 'fg-if-edit') {
+      dev.cliMode = 'fg-sys-interface';
+      dev.selectedFgInterface = undefined;
+    } else if (dev.cliMode === 'fg-policy-edit') {
+      dev.cliMode = 'fg-fw-policy';
+      dev.selectedFgPolicyId = undefined;
+    } else if (dev.cliMode === 'fg-sys-interface' || dev.cliMode === 'fg-fw-policy') {
+      dev.cliMode = 'privileged';
+      dev.selectedFgInterface = undefined;
+      dev.selectedFgPolicyId = undefined;
+    } else if (dev.cliMode === 'global-config') {
       dev.cliMode = 'privileged';
       append([{ text: '%SYS-5-CONFIG_I: Configured from console by console', kind: 'info' }]);
     } else {
@@ -806,6 +884,23 @@ export function executeCliCommand(
       dev.selectedDhcpPool = undefined;
       dev.selectedVlanId = undefined;
     }
+    return { state };
+  }
+
+  if (dev.cliMode === 'fg-sys-interface') {
+    append(executeFgSysInterface(dev, tokens));
+    return { state };
+  }
+  if (dev.cliMode === 'fg-if-edit') {
+    append(executeFgIfEdit(dev, tokens));
+    return { state };
+  }
+  if (dev.cliMode === 'fg-fw-policy') {
+    append(executeFgFwPolicy(dev, tokens));
+    return { state };
+  }
+  if (dev.cliMode === 'fg-policy-edit') {
+    append(executeFgPolicyEdit(dev, tokens));
     return { state };
   }
 
@@ -935,42 +1030,86 @@ function executePrivilegedOrUser(
     return { lines: formatShowIpRoute(state, dev).map((t) => ({ text: t })) };
   }
 
-  // Firewall (FortiGate-style) operational & diagnostic commands
-  if (
-    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
-    ((c0 === 'diagnose' && matchKeyword(c1, 'sys') && (!tokens[2] || matchKeyword(tokens[2].toLowerCase(), 'status'))) ||
-      (c0 === 'get' && matchKeyword(c1, 'system') && tokens[2]?.toLowerCase() === 'status'))
-  ) {
-    const upCount = Object.keys(dev.interfaces).filter((i) => isInterfaceUp(state, dev.id, i)).length;
-    const totalCount = Object.keys(dev.interfaces).length;
-    return {
-      lines: [
-        { text: `Version: ${dev.vendorVariant || 'FortiGate'} Virtual Firewall v7.4`, kind: 'info' },
-        { text: `Hostname: ${dev.name} · Operation Mode: NAT/Route` },
-        { text: `System time: up 00:42:10 · Interfaces UP: ${upCount}/${totalCount}` },
-        { text: `ACL policies active: ${Object.keys(dev.acls).length} · Inspection: Enabled`, kind: 'success' },
-      ],
-    };
+  // Host & Network Device Live ARP Cache (`arp -a` / `arp`)
+  if (c0 === 'arp' && (!c1 || c1 === '-a')) {
+    return { lines: formatShowArp(state, dev).map((t) => ({ text: t })) };
   }
 
-  if (
-    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
-    c0 === 'get' &&
-    matchKeyword(c1, 'system') &&
-    matchKeyword(tokens[2]?.toLowerCase() ?? '', 'interface')
-  ) {
-    return { lines: formatShowIpIntBrief(state, dev).map((t) => ({ text: t })) };
-  }
-
-  if (
-    (dev.type === 'firewall' || dev.catalogId?.startsWith('firewall') || dev.catalogId === 'waf') &&
-    matchKeyword(c0, 'execute') &&
-    matchKeyword(c1, 'ping')
-  ) {
-    if (!tokens[2]) {
-      return { lines: [{ text: '% Incomplete command. Usage: execute ping <ip-or-host>', kind: 'error' }] };
+  // Firewall (FortiGate-style) interactive config & diagnostic commands
+  if (isFirewallDevice(dev)) {
+    if (c0 === 'config' && matchKeyword(c1, 'system') && matchKeyword(tokens[2]?.toLowerCase() ?? '', 'interface')) {
+      dev.cliMode = 'fg-sys-interface';
+      dev.selectedFgInterface = undefined;
+      return { lines: [] };
     }
-    return executePrivilegedOrUser(state, dev, ['ping', ...tokens.slice(2)]);
+    if (c0 === 'config' && matchKeyword(c1, 'firewall') && matchKeyword(tokens[2]?.toLowerCase() ?? '', 'policy')) {
+      dev.cliMode = 'fg-fw-policy';
+      dev.selectedFgPolicyId = undefined;
+      return { lines: [] };
+    }
+    if (
+      (c0 === 'get' || c0 === 'show') &&
+      matchKeyword(c1, 'firewall') &&
+      matchKeyword(tokens[2]?.toLowerCase() ?? '', 'policy')
+    ) {
+      return { lines: formatFirewallPolicies(dev).map((t) => ({ text: t })) };
+    }
+    if (
+      c0 === 'get' &&
+      matchKeyword(c1, 'router') &&
+      matchKeyword(tokens[2]?.toLowerCase() ?? '', 'info')
+    ) {
+      return { lines: formatShowIpRoute(state, dev).map((t) => ({ text: t })) };
+    }
+    if (
+      (c0 === 'diagnose' && matchKeyword(c1, 'sys') && (!tokens[2] || matchKeyword(tokens[2].toLowerCase(), 'status'))) ||
+      (c0 === 'get' && matchKeyword(c1, 'system') && tokens[2]?.toLowerCase() === 'status')
+    ) {
+      const upCount = Object.keys(dev.interfaces).filter((i) => isInterfaceUp(state, dev.id, i)).length;
+      const totalCount = Object.keys(dev.interfaces).length;
+      const activePols = (dev.firewallPolicies ?? []).filter((p) => p.enabled !== false).length;
+      return {
+        lines: [
+          { text: `Version: ${dev.vendorVariant || 'FortiGate'} Virtual Firewall v7.4`, kind: 'info' },
+          { text: `Hostname: ${dev.name} · Operation Mode: NAT/Route` },
+          { text: `System time: up 00:42:10 · Interfaces UP: ${upCount}/${totalCount}` },
+          {
+            text: `Firewall Policies: ${activePols} active (${Object.keys(dev.acls).length} ACL sets) · Stateful Inspection: Enabled`,
+            kind: 'success',
+          },
+        ],
+      };
+    }
+    if (
+      (c0 === 'get' || c0 === 'show') &&
+      matchKeyword(c1, 'system') &&
+      matchKeyword(tokens[2]?.toLowerCase() ?? '', 'interface')
+    ) {
+      return { lines: formatFgInterfaces(state, dev).map((t) => ({ text: t })) };
+    }
+    if (matchKeyword(c0, 'diagnose') && (c1 === 'sniffer' || c1 === 'debug')) {
+      const upIfaces = Object.keys(dev.interfaces)
+        .filter((i) => isInterfaceUp(state, dev.id, i))
+        .join(', ');
+      return {
+        lines: [
+          { text: `Live interfaces UP: ${upIfaces || 'none'}`, kind: 'info' },
+          { text: `Firewall policy count: ${dev.firewallPolicies.length} · ACL sets: ${Object.keys(dev.acls).length}` },
+        ],
+      };
+    }
+    if (matchKeyword(c0, 'execute') && matchKeyword(c1, 'ping')) {
+      if (!tokens[2]) {
+        return { lines: [{ text: '% Incomplete command. Usage: execute ping <ip-or-host>', kind: 'error' }] };
+      }
+      return executePrivilegedOrUser(state, dev, ['ping', ...tokens.slice(2)]);
+    }
+    if (matchKeyword(c0, 'execute') && matchKeyword(c1, 'traceroute')) {
+      if (!tokens[2]) {
+        return { lines: [{ text: '% Incomplete command. Usage: execute traceroute <ip-or-host>', kind: 'error' }] };
+      }
+      return executePrivilegedOrUser(state, dev, ['traceroute', ...tokens.slice(2)]);
+    }
   }
 
   if (
@@ -1158,6 +1297,12 @@ function executePrivilegedOrUser(
     }
     if (matchKeyword(s1, 'access-lists')) {
       return { lines: formatShowAcls(dev).map((t) => ({ text: t })) };
+    }
+    if (matchKeyword(s1, 'arp')) {
+      return { lines: formatShowArp(state, dev).map((t) => ({ text: t })) };
+    }
+    if (matchKeyword(s1, 'mac') || s1 === 'mac-address-table') {
+      return { lines: formatShowMacTable(state, dev).map((t) => ({ text: t })) };
     }
     if (matchKeyword(s1, 'version')) {
       return {
@@ -2046,5 +2191,318 @@ export function getModeBadge(mode: CliMode): string {
       return 'VLAN Config';
     case 'line-config':
       return 'Line VTY';
+    case 'fg-sys-interface':
+      return 'FG Interface';
+    case 'fg-if-edit':
+      return 'FG Interface Edit';
+    case 'fg-fw-policy':
+      return 'FG Policy';
+    case 'fg-policy-edit':
+      return 'FG Policy Edit';
   }
+}
+
+function isFirewallDevice(dev: DeviceState): boolean {
+  return (
+    dev.type === 'firewall' ||
+    Boolean(dev.catalogId?.startsWith('firewall')) ||
+    dev.catalogId === 'waf'
+  );
+}
+
+function cidrToSubnetMask(cidr: number): string {
+  const maskInt = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+  return intToIp(maskInt);
+}
+
+function formatShowArp(state: NetworkState, dev: DeviceState): string[] {
+  const entries = computeArpTable(state, dev.id);
+  const lines = ['Protocol  Address          Age (min)  Hardware Addr   Type   Interface'];
+  for (const e of entries) {
+    lines.push(
+      `Internet  ${e.ip.padEnd(17)}0          ${e.mac.padEnd(16)}ARPA   ${e.interfaceName} (${e.peerDeviceName})`
+    );
+  }
+  if (entries.length === 0) {
+    lines.push('(no resolved dynamic ARP entries — ensure interfaces and links are up)');
+  }
+  return lines;
+}
+
+function formatShowMacTable(state: NetworkState, dev: DeviceState): string[] {
+  const entries = computeMacAddressTable(state, dev.id);
+  const lines = [
+    '          Mac Address Table',
+    '-------------------------------------------',
+    'Vlan    Mac Address       Type        Ports',
+    '----    -----------       --------    -----',
+  ];
+  for (const e of entries) {
+    lines.push(
+      `${String(e.vlan).padStart(3)}     ${e.mac.padEnd(18)}DYNAMIC     ${e.port} (${e.peerName})`
+    );
+  }
+  if (entries.length === 0) {
+    lines.push('(no learned dynamic MAC entries on active ports)');
+  }
+  return lines;
+}
+
+function formatFgInterfaces(state: NetworkState, dev: DeviceState): string[] {
+  const lines = ['== [ System Interfaces ] =='];
+  for (const iface of Object.values(dev.interfaces)) {
+    if (isConsolePort(iface.name)) continue;
+    const st = getInterfaceStatus(state, dev.id, iface.name);
+    const ipStr =
+      iface.ipAddress && iface.subnetMask
+        ? `${iface.ipAddress} ${iface.subnetMask}`
+        : '0.0.0.0 0.0.0.0';
+    lines.push(
+      `name: ${iface.name.padEnd(8)} status: ${(iface.adminUp ? 'up' : 'down').padEnd(5)} link: ${st.protocolText.padEnd(5)} ip: ${ipStr.padEnd(30)} zone: ${iface.zone ?? iface.natRole ?? '-'}${iface.allowAccess?.length ? ` allow: ${iface.allowAccess.join(' ')}` : ''}`
+    );
+  }
+  return lines;
+}
+
+function formatFirewallPolicies(dev: DeviceState): string[] {
+  const policies = dev.firewallPolicies ?? [];
+  if (policies.length === 0) {
+    return ['config firewall policy', '  (no explicit firewall policies configured)', 'end'];
+  }
+  const lines: string[] = ['config firewall policy'];
+  for (const p of policies) {
+    lines.push(`    edit ${p.id}`);
+    if (p.name) lines.push(`        set name "${p.name}"`);
+    lines.push(`        set srcintf "${p.srcintf}"`);
+    lines.push(`        set dstintf "${p.dstintf}"`);
+    lines.push(`        set srcaddr "${p.srcaddr}"`);
+    lines.push(`        set dstaddr "${p.dstaddr}"`);
+    lines.push(`        set action ${p.action}`);
+    lines.push(`        set service "${p.service ?? 'ALL'}"`);
+    lines.push(`        set nat ${p.nat ? 'enable' : 'disable'}`);
+    lines.push(`        set status ${p.enabled === false ? 'disable' : 'enable'}`);
+    lines.push('    next');
+  }
+  lines.push('end');
+  return lines;
+}
+
+function executeFgSysInterface(
+  dev: DeviceState,
+  tokens: string[]
+): Array<{ text: string; kind?: TerminalLine['kind'] }> {
+  const c0 = tokens[0].toLowerCase();
+  if (c0 === 'show') {
+    const lines = ['config system interface'];
+    for (const iface of Object.values(dev.interfaces)) {
+      if (isConsolePort(iface.name)) continue;
+      lines.push(`    edit "${iface.name}"`);
+      if (iface.zone) lines.push(`        set alias "${iface.zone}"`);
+      if (iface.ipAddress && iface.subnetMask) {
+        lines.push(`        set ip ${iface.ipAddress} ${iface.subnetMask}`);
+      }
+      lines.push(`        set status ${iface.adminUp ? 'up' : 'down'}`);
+      if (iface.allowAccess?.length) lines.push(`        set allowaccess ${iface.allowAccess.join(' ')}`);
+      lines.push('    next');
+    }
+    lines.push('end');
+    return lines.map((t) => ({ text: t }));
+  }
+  if (c0 === 'edit' && tokens[1]) {
+    const ref = normalizeFirewallInterfaceRef(tokens[1].replace(/^"|"$/g, ''), dev);
+    if (!dev.interfaces[ref]) {
+      return [{ text: `% Interface '${tokens[1]}' not found`, kind: 'error' }];
+    }
+    dev.selectedFgInterface = ref;
+    dev.cliMode = 'fg-if-edit';
+    return [];
+  }
+  return [{ text: '% Usage: edit <port1|Gi0/0> | show | end', kind: 'error' }];
+}
+
+function executeFgIfEdit(
+  dev: DeviceState,
+  tokens: string[]
+): Array<{ text: string; kind?: TerminalLine['kind'] }> {
+  const ifName = dev.selectedFgInterface;
+  const iface = ifName ? dev.interfaces[ifName] : undefined;
+  if (!iface) {
+    dev.cliMode = 'fg-sys-interface';
+    return [{ text: '% Interface no longer selected', kind: 'error' }];
+  }
+  const c0 = tokens[0].toLowerCase();
+  if (c0 === 'next') {
+    dev.selectedFgInterface = undefined;
+    dev.cliMode = 'fg-sys-interface';
+    return [];
+  }
+  if (c0 === 'show') {
+    const out = [`edit "${iface.name}"`];
+    if (iface.zone) out.push(`    set alias "${iface.zone}"`);
+    if (iface.ipAddress && iface.subnetMask) out.push(`    set ip ${iface.ipAddress} ${iface.subnetMask}`);
+    out.push(`    set status ${iface.adminUp ? 'up' : 'down'}`);
+    if (iface.allowAccess?.length) out.push(`    set allowaccess ${iface.allowAccess.join(' ')}`);
+    out.push('next');
+    return out.map((t) => ({ text: t }));
+  }
+  if (c0 === 'set' && tokens[1]) {
+    const key = tokens[1].toLowerCase();
+    if (key === 'ip') {
+      const arg = tokens[2] ?? '';
+      if (arg.includes('/')) {
+        const [ip, cidrStr] = arg.split('/');
+        const cidr = Number(cidrStr);
+        if (!isValidIp(ip) || !Number.isInteger(cidr) || cidr < 0 || cidr > 32) {
+          return [{ text: '% Invalid CIDR notation', kind: 'error' }];
+        }
+        iface.ipAddress = ip;
+        iface.subnetMask = cidrToSubnetMask(cidr);
+        return [];
+      }
+      const mask = tokens[3];
+      if (!isValidIp(arg) || !mask || !isValidMask(mask)) {
+        return [{ text: '% Usage: set ip <ip> <mask> | <ip>/<cidr>', kind: 'error' }];
+      }
+      iface.ipAddress = arg;
+      iface.subnetMask = mask;
+      return [];
+    }
+    if (key === 'status' && (tokens[2]?.toLowerCase() === 'up' || tokens[2]?.toLowerCase() === 'down')) {
+      iface.adminUp = tokens[2].toLowerCase() === 'up';
+      return [];
+    }
+    if ((key === 'alias' || key === 'role') && tokens[2]) {
+      const cleanVal = tokens.slice(2).join(' ').replace(/^"|"$/g, '');
+      iface.zone = cleanVal;
+      if (cleanVal.toLowerCase() === 'wan') iface.natRole = 'outside';
+      if (cleanVal.toLowerCase() === 'lan' || cleanVal.toLowerCase() === 'internal') iface.natRole = 'inside';
+      return [];
+    }
+    if (key === 'allowaccess') {
+      iface.allowAccess = tokens.slice(2).map((t) => t.toLowerCase());
+      return [];
+    }
+  }
+  return [{ text: '% Invalid FortiOS interface command (use set ip|status|alias|allowaccess, show, next, end)', kind: 'error' }];
+}
+
+function executeFgFwPolicy(
+  dev: DeviceState,
+  tokens: string[]
+): Array<{ text: string; kind?: TerminalLine['kind'] }> {
+  const c0 = tokens[0].toLowerCase();
+  if (c0 === 'show') {
+    return formatFirewallPolicies(dev).map((t) => ({ text: t }));
+  }
+  if (c0 === 'purge') {
+    dev.firewallPolicies = [];
+    return [{ text: 'All firewall policies purged.', kind: 'info' }];
+  }
+  if (c0 === 'delete' && tokens[1]) {
+    const id = Number(tokens[1]);
+    dev.firewallPolicies = dev.firewallPolicies.filter((p) => p.id !== id);
+    return [];
+  }
+  if (c0 === 'edit' && tokens[1]) {
+    const id = Number(tokens[1]);
+    if (!Number.isInteger(id) || id < 1) {
+      return [{ text: '% Policy ID must be a positive integer (e.g. edit 1)', kind: 'error' }];
+    }
+    if (!dev.firewallPolicies.some((p) => p.id === id)) {
+      dev.firewallPolicies.push({
+        id,
+        srcintf: 'any',
+        dstintf: 'any',
+        srcaddr: 'all',
+        dstaddr: 'all',
+        action: 'deny',
+        service: 'ALL',
+        nat: false,
+        enabled: true,
+      });
+      dev.firewallPolicies.sort((a, b) => a.id - b.id);
+    }
+    dev.selectedFgPolicyId = id;
+    dev.cliMode = 'fg-policy-edit';
+    return [];
+  }
+  return [{ text: '% Usage: edit <id> | delete <id> | purge | show | end', kind: 'error' }];
+}
+
+function executeFgPolicyEdit(
+  dev: DeviceState,
+  tokens: string[]
+): Array<{ text: string; kind?: TerminalLine['kind'] }> {
+  const pol = dev.firewallPolicies.find((p) => p.id === dev.selectedFgPolicyId);
+  if (!pol) {
+    dev.cliMode = 'fg-fw-policy';
+    return [{ text: '% Policy entry no longer selected', kind: 'error' }];
+  }
+  const c0 = tokens[0].toLowerCase();
+  if (c0 === 'next') {
+    dev.selectedFgPolicyId = undefined;
+    dev.cliMode = 'fg-fw-policy';
+    return [];
+  }
+  if (c0 === 'show') {
+    return [
+      { text: `edit ${pol.id}` },
+      ...(pol.name ? [{ text: `    set name "${pol.name}"` }] : []),
+      { text: `    set srcintf "${pol.srcintf}"` },
+      { text: `    set dstintf "${pol.dstintf}"` },
+      { text: `    set srcaddr "${pol.srcaddr}"` },
+      { text: `    set dstaddr "${pol.dstaddr}"` },
+      { text: `    set action ${pol.action}` },
+      { text: `    set service "${pol.service ?? 'ALL'}"` },
+      { text: `    set nat ${pol.nat ? 'enable' : 'disable'}` },
+      { text: `    set status ${pol.enabled === false ? 'disable' : 'enable'}` },
+      { text: 'next' },
+    ];
+  }
+  if (c0 === 'set' && tokens[1]) {
+    const key = tokens[1].toLowerCase();
+    const rawVal = tokens.slice(2).join(' ').replace(/^"|"$/g, '').trim();
+    if (!rawVal) return [{ text: `% Missing value for set ${key}`, kind: 'error' }];
+    if (key === 'name') {
+      pol.name = rawVal;
+      return [];
+    }
+    if (key === 'srcintf') {
+      pol.srcintf = normalizeFirewallInterfaceRef(rawVal, dev);
+      return [];
+    }
+    if (key === 'dstintf') {
+      pol.dstintf = normalizeFirewallInterfaceRef(rawVal, dev);
+      return [];
+    }
+    if (key === 'srcaddr') {
+      pol.srcaddr = rawVal;
+      return [];
+    }
+    if (key === 'dstaddr') {
+      pol.dstaddr = rawVal;
+      return [];
+    }
+    if (key === 'action') {
+      const act = rawVal.toLowerCase();
+      if (act !== 'accept' && act !== 'deny') {
+        return [{ text: '% Action must be accept or deny', kind: 'error' }];
+      }
+      pol.action = act;
+      return [];
+    }
+    if (key === 'service') {
+      pol.service = rawVal.toUpperCase();
+      return [];
+    }
+    if (key === 'nat') {
+      pol.nat = rawVal.toLowerCase() === 'enable';
+      return [];
+    }
+    if (key === 'status') {
+      pol.enabled = rawVal.toLowerCase() !== 'disable';
+      return [];
+    }
+  }
+  return [{ text: '% Invalid FortiOS policy command (set name|srcintf|dstintf|srcaddr|dstaddr|action|service|nat|status, show, next, end)', kind: 'error' }];
 }
