@@ -11,6 +11,7 @@ import {
 import { LabDefinition, XpProgressSummary } from '@netgit/engine';
 import { inferCatalogIdFromDevice } from '../devices/deviceCatalog';
 import { DeviceArtwork } from './DeviceArtwork';
+import { APP_VERSION } from '../version';
 
 interface HomeViewProps {
   labs: LabDefinition[];
@@ -232,7 +233,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             className="inline-flex items-center gap-1.5 hover:text-[var(--ng-text)] transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download Desktop App</span>
+            <span>Download Desktop App (v{APP_VERSION} · Win &amp; Linux)</span>
           </button>
         </div>
       </div>

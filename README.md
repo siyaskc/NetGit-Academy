@@ -89,8 +89,8 @@ npm run build:desktop
 cd desktop
 npm install
 npm run start          # Launch Electron desktop window against local dist/
-npm run dist:win       # Output Windows NSIS Installer (.exe) + Portable (.exe) into ../release/
-npm run dist:linux     # Output Linux AppImage + tar.gz into ../release/
+npm run dist:win       # Output Windows Setup + Portable (.exe) into ../release/
+npm run dist:linux     # Output Linux .AppImage + .deb (Ubuntu/Debian/Kali) + .tar.gz into ../release/
 ```
 
 **Python / PyInstaller standalone launcher (`desktop/launcher.py`):**
@@ -101,14 +101,18 @@ pyinstaller desktop/netgit-academy.spec
 ```
 
 **Publishing Desktop Installers on GitHub Releases:**
-1. Trigger the automated `.github/workflows/release-desktop.yml` pipeline via a version tag push (or manual `workflow_dispatch`):
+1. Trigger the multi-OS `.github/workflows/release-desktop.yml` pipeline via a version tag push (or manual `workflow_dispatch`):
    ```bash
-   git tag v5.3.0 && git push origin v5.3.0
+   git tag v5.4.0 && git push origin v5.4.0
    ```
-2. The Windows runner builds the web bundle (`npm run build:web`), offline pack (`npm run build:desktop`), NSIS installer & Portable executable in `release/`, computes `release/SHA256SUMS.txt`, and publishes `/releases/latest`.
+2. GitHub Actions builds across two runners:
+   - `windows-latest`: `NetGit-Academy-5.4.0-win-x64-Setup.exe` and `NetGit-Academy-5.4.0-win-x64-Portable.exe`
+   - `ubuntu-latest`: `NetGit-Academy-5.4.0-linux-amd64.deb` (Ubuntu / Debian / Kali), `NetGit-Academy-5.4.0-linux-x86_64.AppImage`, and `NetGit-Academy-5.4.0-linux-x86_64.tar.gz`
+   - Both runners + `netgit-academy-offline-pack.json` converge into `publish-release`, generating clean LF `release/SHA256SUMS.txt` and publishing `/releases/latest`.
 3. Verify checksums locally:
-   - Windows PowerShell: `Get-FileHash NetGit-Academy-Setup-x64.exe -Algorithm SHA256`
-   - Linux / macOS: `sha256sum -c desktop/SHA256SUMS.txt`
+   - Windows PowerShell (Release installer): `Get-FileHash NetGit-Academy-5.4.0-win-x64-Setup.exe -Algorithm SHA256`
+   - Linux / macOS (Release directory): `sha256sum -c SHA256SUMS.txt`
+   - Local repo offline pack (`desktop/`): `cd desktop && sha256sum -c SHA256SUMS.txt`
 
 ### 4. Cloudflare Pages (GitHub Auto-Deploy) & Static Hosting
 Configure **Cloudflare Pages** (Connect to Git -> `siyaskc/NetGit-Academy`) with these exact settings:

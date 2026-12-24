@@ -988,8 +988,57 @@ async function runAsyncEndpointTests() {
     assert.ok(offlineProbe.note?.toLowerCase().includes('browser simulator'));
   }
 
+  // Verify Unified Web/Desktop Packaging Versions, Icons & Linux .deb/.AppImage Pipeline
+  {
+    const rootPkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { version: string };
+    const webPkg = JSON.parse(fs.readFileSync(path.resolve('apps/web/package.json'), 'utf8')) as { version: string };
+    const desktopPkg = JSON.parse(fs.readFileSync(path.resolve('desktop/package.json'), 'utf8')) as {
+      version: string;
+      author?: string;
+    };
+    const enginePkg = JSON.parse(fs.readFileSync(path.resolve('packages/engine/package.json'), 'utf8')) as {
+      version: string;
+    };
+    const labsPkg = JSON.parse(fs.readFileSync(path.resolve('packages/labs/package.json'), 'utf8')) as {
+      version: string;
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.resolve('manifest.json'), 'utf8')) as {
+      version: string;
+      desktopTargets?: { linux?: string[]; windows?: string[] };
+    };
+    const expectedVersion = rootPkg.version;
+    assert.match(expectedVersion, /^\d+\.\d+\.\d+$/);
+    assert.equal(webPkg.version, expectedVersion, 'apps/web/package.json version must match root');
+    assert.equal(desktopPkg.version, expectedVersion, 'desktop/package.json version must match root');
+    assert.equal(enginePkg.version, expectedVersion, 'packages/engine/package.json version must match root');
+    assert.equal(labsPkg.version, expectedVersion, 'packages/labs/package.json version must match root');
+    assert.equal(manifest.version, expectedVersion, 'manifest.json version must match root');
+    assert.ok(desktopPkg.author && desktopPkg.author.includes('@'), 'desktop/package.json author required for Linux .deb');
+
+    const versionTs = fs.readFileSync(path.resolve('apps/web/src/version.ts'), 'utf8');
+    assert.ok(versionTs.includes(`APP_VERSION = '${expectedVersion}'`), 'version.ts must match unified package version');
+
+    const builderYml = fs.readFileSync(path.resolve('desktop/electron-builder.yml'), 'utf8');
+    assert.ok(builderYml.includes('- AppImage') && builderYml.includes('- deb') && builderYml.includes('- tar.gz'));
+    assert.ok(builderYml.includes('- nsis') && builderYml.includes('- portable'));
+    assert.ok(fs.existsSync(path.resolve('desktop/build/icon.png')), 'desktop/build/icon.png must exist');
+    assert.ok(fs.existsSync(path.resolve('desktop/build/icon.ico')), 'desktop/build/icon.ico must exist');
+
+    const workflowYml = fs.readFileSync(path.resolve('.github/workflows/release-desktop.yml'), 'utf8');
+    assert.ok(workflowYml.includes('build-windows:') && workflowYml.includes('build-linux:'));
+    assert.ok(workflowYml.includes('*.deb') && workflowYml.includes('*.AppImage') && workflowYml.includes('*.exe'));
+
+    const sumsPath = path.resolve('desktop/SHA256SUMS.txt');
+    assert.ok(fs.existsSync(sumsPath), 'desktop/SHA256SUMS.txt must exist');
+    const sumLines = fs.readFileSync(sumsPath, 'utf8').trim().split(/\r?\n/);
+    assert.ok(sumLines.length >= 4);
+    for (const line of sumLines) {
+      assert.match(line, /^[0-9a-f]{64}  \S+$/);
+    }
+  }
+
   console.log(
-    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Stateful IOS/FortiGate CLI + Policies, Appliance Bridge, Email OTP + 429 Guard, Voice Mentor, Bilingual AI Tutor, Offline Pack, and Live Sim verified!`
+    `✓ All ${labs.length} labs, briefings, 90-Day Track, XP/Gotcha Engine, Stateful IOS/FortiGate CLI + Policies, Appliance Bridge, Email OTP + 429 Guard, Voice Mentor, Bilingual AI Tutor, Offline Pack, Desktop/Linux Packaging Parity, and Live Sim verified!`
   );
 }
 

@@ -3,7 +3,7 @@ productName: NetGit Academy
 copyright: Independent educational platform aligned with NetGit Ecosystem
 directories:
   output: ../release
-  buildResources: ../public
+  buildResources: build
 files:
   - main.js
   - preload.js
@@ -18,18 +18,28 @@ extraResources:
     filter:
       - "**/*"
 win:
+  icon: build/icon.ico
   target:
     - nsis
     - portable
 nsis:
-  artifactName: NetGit-Academy-Setup-${arch}.${ext}
+  artifactName: NetGit-Academy-${version}-win-${arch}-Setup.${ext}
 portable:
-  artifactName: NetGit-Academy-Portable-${arch}.${ext}
+  artifactName: NetGit-Academy-${version}-win-${arch}-Portable.${ext}
 linux:
+  icon: build/icon.png
   target:
     - AppImage
+    - deb
     - tar.gz
   category: Education
-  artifactName: NetGit-Academy-${arch}.${ext}
+  synopsis: Offline Interactive Network Lab Simulator (CCENT, CCNA, CCNP & Security)
+  description: Interactive offline network lab simulator and multi-track learning platform from NetGit Academy.
+  maintainer: NetGit Academy <siyaskc@users.noreply.github.com>
+  artifactName: NetGit-Academy-${version}-linux-x86_64.${ext}
+appImage:
+  artifactName: NetGit-Academy-${version}-linux-x86_64.${ext}
+deb:
+  artifactName: NetGit-Academy-${version}-linux-amd64.${ext}
 asar: true
 generateUpdatesFilesForAllChannels: true

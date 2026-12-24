@@ -1,5 +1,6 @@
 import React from 'react';
-import { ExternalLink, Github } from 'lucide-react';
+import { Download, ExternalLink, Github } from 'lucide-react';
+import { RELEASE_TAG, RELEASES_LATEST_URL } from '../version';
 
 export const FooterBar: React.FC = () => {
   return (
@@ -33,6 +34,16 @@ export const FooterBar: React.FC = () => {
         >
           <Github className="w-3 h-3" />
           <span>siyaskc/NetGit-Academy</span>
+        </a>
+        <span className="opacity-30">•</span>
+        <a
+          href={RELEASES_LATEST_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 hover:text-[var(--ng-text)] transition-colors"
+        >
+          <Download className="w-3 h-3" />
+          <span>Releases ({RELEASE_TAG})</span>
         </a>
       </div>
       <p className="text-center sm:text-right text-[11px] text-[var(--ng-text-muted)]">

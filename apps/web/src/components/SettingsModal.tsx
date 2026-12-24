@@ -30,6 +30,13 @@ import {
   probeLocalBridge,
 } from '@netgit/engine';
 import { AuthSession, TrialStatus } from '../auth/trialGate';
+import {
+  APP_VERSION,
+  RELEASE_ARTIFACTS,
+  RELEASE_TAG,
+  RELEASES_ALL_URL,
+  RELEASES_LATEST_URL,
+} from '../version';
 
 export type SettingsSectionFocus = 'all' | 'desktop';
 
@@ -197,14 +204,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
                   <span>Downloadable Desktop App &amp; Offline Lab Pack</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                    {isDesktop ? 'Desktop Native' : `${totalLabs} Bundled`}
+                    {isDesktop ? `v${APP_VERSION} Desktop` : `v${APP_VERSION} · ${totalLabs} Labs`}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--ng-text-muted)] leading-relaxed">
-                  Installers attached to GitHub Releases run this exact NetGit Academy interface offline on Windows (<code>.exe</code>) and Linux (<code>.AppImage</code>). Links open{' '}
-                  <code className="font-mono">/releases/latest</code> — if no release tag has been published yet, push a version tag (<code>git tag v5.3.0 &amp;&amp; git push origin v5.3.0</code>) or browse{' '}
+                  GitHub Releases (<code>{RELEASE_TAG}</code>) distribute native offline installers for Windows (<code>{RELEASE_ARTIFACTS.windowsSetup}</code>, portable <code>.exe</code>) and Linux (Ubuntu / Debian / Kali <code>{RELEASE_ARTIFACTS.linuxDeb}</code>, universal <code>{RELEASE_ARTIFACTS.linuxAppImage}</code>, and <code>.tar.gz</code>). Download links open{' '}
+                  <code className="font-mono">/releases/latest</code> — push <code>git tag {RELEASE_TAG} &amp;&amp; git push origin {RELEASE_TAG}</code> to trigger CI builds, or browse{' '}
                   <a
-                    href="https://github.com/siyaskc/NetGit-Academy/releases"
+                    href={RELEASES_ALL_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--ng-accent)] hover:underline"
@@ -229,25 +236,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <a
-                href="https://github.com/siyaskc/NetGit-Academy/releases/latest"
+                href={RELEASES_LATEST_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--ng-accent)] hover:bg-[var(--ng-accent-hover)] text-white transition-colors"
               >
                 <Monitor className="w-3.5 h-3.5" />
-                <span>Windows Release (.exe)</span>
+                <span>Windows ({RELEASE_TAG} .exe)</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
               <a
-                href="https://github.com/siyaskc/NetGit-Academy/releases/latest"
+                href={RELEASES_LATEST_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)] transition-colors"
               >
                 <Terminal className="w-3.5 h-3.5 text-[#10B981]" />
-                <span>Linux Release (.AppImage)</span>
+                <span>Ubuntu/Kali (.deb)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href={RELEASES_LATEST_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--ng-border)] bg-[var(--ng-surface)] hover:border-[#10B981] text-[var(--ng-text)] transition-colors"
+              >
+                <Terminal className="w-3.5 h-3.5 text-[#38BDF8]" />
+                <span>Linux (.AppImage)</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
@@ -288,10 +305,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="rounded p-2.5 bg-[var(--ng-surface)] border border-[var(--ng-border)] font-mono text-[10px] text-[var(--ng-text-muted)] space-y-1">
               <div className="flex items-center gap-1 text-[var(--ng-text)] font-sans text-[11px] font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-                <span>SHA-256 Verification Commands</span>
+                <span>SHA-256 Verification Commands ({RELEASE_TAG})</span>
               </div>
-              <div>Windows: Get-FileHash NetGit-Academy-Setup-x64.exe -Algorithm SHA256</div>
-              <div>Linux: sha256sum -c desktop/SHA256SUMS.txt</div>
+              <div>Windows: Get-FileHash {RELEASE_ARTIFACTS.windowsSetup} -Algorithm SHA256</div>
+              <div>Linux Release: sha256sum -c {RELEASE_ARTIFACTS.checksums}</div>
+              <div>Local Offline Pack: cd desktop &amp;&amp; sha256sum -c {RELEASE_ARTIFACTS.checksums}</div>
             </div>
           </div>
 

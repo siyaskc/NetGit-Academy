@@ -1,6 +1,6 @@
 {
   "name": "NetGit-Academy",
-  "version": "2.0.0",
+  "version": "5.4.0",
   "description": "Web + Offline Desktop Interactive Network Lab Simulator and Structured Learning Platform (Zero-to-Basics -> CCENT -> CCNA -> CCNP -> Hard Security).",
   "repository": "https://github.com/siyaskc/NetGit-Academy",
   "parentProduct": "https://net-git.pages.dev/",
@@ -178,8 +178,20 @@
     "locked-secret-hints-and-walkthroughs"
   ],
   "desktopTargets": {
-    "windows": ["installer-x64-exe", "portable-exe", "pyinstaller-launcher"],
-    "linux": ["AppImage-x64", "tar.gz", "pyinstaller-launcher"],
+    "version": "5.4.0",
+    "releaseTag": "v5.4.0",
+    "windows": [
+      "NetGit-Academy-5.4.0-win-x64-Setup.exe",
+      "NetGit-Academy-5.4.0-win-x64-Portable.exe",
+      "pyinstaller-launcher"
+    ],
+    "linux": [
+      "NetGit-Academy-5.4.0-linux-amd64.deb",
+      "NetGit-Academy-5.4.0-linux-x86_64.AppImage",
+      "NetGit-Academy-5.4.0-linux-x86_64.tar.gz",
+      "pyinstaller-launcher"
+    ],
+    "offlinePack": "desktop/dist-pack/netgit-academy-offline-pack.json",
     "checksumFile": "desktop/SHA256SUMS.txt"
   },
   "theme": {

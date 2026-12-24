@@ -72,14 +72,37 @@ if (!fs.existsSync(path.join(DESKTOP_DIST_DIR, 'index.html'))) {
   process.exit(1);
 }
 
-const checksumLines = [
-  `${sha256File(path.join(PACK_OUT_DIR, 'netgit-academy-offline-pack.json'))}  dist-pack/netgit-academy-offline-pack.json`,
-  `${sha256File(path.join(ROOT, 'desktop', 'launcher.py'))}  launcher.py`,
-  `${sha256File(path.join(ROOT, 'desktop', 'main.js'))}  main.js`,
-  `${sha256File(distIndexPath)}  ../dist/index.html`,
+const checksumTargets = [
+  'dist-pack/netgit-academy-offline-pack.json',
+  'dist/index.html',
+  'dist/offline-lab-pack.json',
+  'launcher.py',
+  'main.js',
+  'preload.js',
 ];
 
-fs.writeFileSync(path.join(ROOT, 'desktop', 'SHA256SUMS.txt'), checksumLines.join('\n') + '\n', 'utf8');
+const checksumLines = checksumTargets.map(
+  (relPath) => `${sha256File(path.join(ROOT, 'desktop', relPath))}  ${relPath}`
+);
+
+const checksumOutPath = path.join(ROOT, 'desktop', 'SHA256SUMS.txt');
+fs.writeFileSync(checksumOutPath, checksumLines.join('\n') + '\n', 'utf8');
+
+// Verify every SHA-256 line just written matches the actual file on disk
+const writtenLines = fs.readFileSync(checksumOutPath, 'utf8').trim().split('\n');
+for (const line of writtenLines) {
+  const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
+  if (!match) {
+    console.error(`ERROR: Malformed SHA256SUMS line: ${line}`);
+    process.exit(1);
+  }
+  const actual = sha256File(path.join(ROOT, 'desktop', match[2]));
+  if (actual !== match[1]) {
+    console.error(`ERROR: Checksum mismatch for ${match[2]}: expected ${match[1]}, got ${actual}`);
+    process.exit(1);
+  }
+}
+
 console.log(
-  `Built Offline Lab Pack (${labs.length} labs, SHA-256=${packSha256}), mirrored desktop/dist/index.html, and updated SHA256SUMS.txt.`
+  `Built Offline Lab Pack (${labs.length} labs, SHA-256=${packSha256}), mirrored desktop/dist/index.html, and verified ${writtenLines.length} entries in desktop/SHA256SUMS.txt.`
 );
